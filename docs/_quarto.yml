@@ -36,7 +36,7 @@ website:
   # for one, then writes that over whatever the configuration set.
   # _scripts/pre-render.sh compiles the file from assets/social/og-image.typ;
   # see assets/social/README.md.
-  image: /assets/social/og-image.png
+  image: assets/social/og-image.png
   image-alt: "The Keisen seal and wordmark, with the Japanese 罫線 in brackets, above the tagline “Display tables for Typst, built from data, not by hand”, beside a tilted regional sales table with rows grouped by continent, subtotal rows, and quarterly figures shaded from pale to deep blue."
   page-navigation: true
   # A section is a set of pages, so a reader reaching the end of one wants the
@@ -96,7 +96,11 @@ website:
 # One sidebar per section, each in a file of its own. Quarto merges these into
 # the configuration above, which is the only way to declare more than one
 # sidebar; a second `website.sidebar` block here would replace the first.
+# Sets `extensions.atelier.version`, the version atelier shows beside the site
+# title. _scripts/pre-render.sh writes _atelier-version.yml from CITATION.cff,
+# and _scripts/post-render.sh removes it. A missing file is skipped.
 metadata-files:
+  - _atelier-version.yml
   - _sidebar-reference.yml
   - _sidebar-examples.yml
   - _sidebar-gallery.yml
