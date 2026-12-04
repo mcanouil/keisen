@@ -10,12 +10,12 @@
 #import "parts/summaries.typ": infinite-columns
 #import "parts/stub.typ": stub-column-names
 #import "format/apply.typ": (
-  check-rows, check-selector, matches-column, matches-label, matches-row, named, nanoplot-columns,
+  check-rows, check-selector, matches-column, matches-label, matches-row, named, names-column, nanoplot-columns,
 )
 #import "spec/order.typ": apply-alignments, apply-combines, apply-moves
 #import "theme/options.typ": validate-options
 #import "utils/columns.typ": check-addressable
-#import "utils/errors.typ": check, check-column, fail
+#import "utils/errors.typ": check, check-column, column-name, fail
 
 // Every directive kind the fold below handles, named once so the hint it prints
 // cannot fall behind the branches it describes. It listed thirteen while the
@@ -330,6 +330,25 @@
       check-column(known, directive.at("scope", default: "format"), name)
     }
     check-selector(directive.rows, int)
+  }
+
+  // A group label has no row behind it, so a format that addresses rows, reads
+  // the row, or plots a series never reaches it, and on a column that only
+  // groups the rows it did nothing and said nothing. The same column as row name
+  // has rows for it to format.
+  let group = spec.stub.group
+  if group != none and group != spec.stub.rowname {
+    for directive in spec.formats.filter(directive => names-column(directive.columns, group)) {
+      check(
+        directive.rows == auto and not directive.cell and "nanoplot" not in directive,
+        directive.at("scope", default: "format"),
+        "the group column " + column-name(group) + " has no rows to format",
+        value: group,
+        hint: "A group label takes a format with rows: auto that names the column, such as format("
+          + repr(group)
+          + ", upper).",
+      )
+    }
   }
   for directive in spec.substitutions {
     for name in named(directive.columns, str) {

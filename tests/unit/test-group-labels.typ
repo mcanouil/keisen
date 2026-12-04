@@ -4,8 +4,8 @@
 // for the body, and reaching the labels would break tables that compile today.
 
 #import "../../lib.typ": (
-  aggregate-sum, cells-row-groups, format, format-integer, format-number, substitute-missing, summary-rows,
-  table-row-group, table-stub,
+  aggregate-sum, cells-row-groups, format, format-cell, format-integer, format-nanoplot, format-number, nanoplot-line,
+  substitute-missing, summary-rows, table-row-group, table-stub,
 )
 #import "../../src/locations.typ": expand
 #import "../../src/render/layout.typ": group-labels, stub-cells
@@ -63,6 +63,18 @@
 #let shared = build-spec(data, (table-stub(rowname: "section", group: "section"), format("section", upper)), (:))
 #assert.eq(group-labels(shared), ([REVENUE], [COSTS]))
 #assert.eq(stub-cells(shared), ([REVENUE], [REVENUE], [COSTS]))
+
+// A row format on a column that only groups the rows is refused, see
+// tests/expect-fail/format-*-group-column.typ. The same column as row name has
+// rows to format, so the directive is kept.
+#for directive in (
+  format("section", upper, rows: 0),
+  format-cell("section", row => row.section),
+  format-nanoplot("section", plot: nanoplot-line()),
+) {
+  let spec = build-spec(data, (table-stub(rowname: "section", group: "section"), directive), (:))
+  assert.eq(spec.formats.len(), 1)
+}
 
 // A declared group is labelled by hand, and no column holds it.
 #assert.eq(
