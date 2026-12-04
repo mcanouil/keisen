@@ -5,7 +5,7 @@
 
 #import "../../lib.typ": (
   aggregate-sum, cells-row-groups, columns-combine, format, format-cell, format-integer, format-nanoplot, format-number, nanoplot-line,
-  substitute-missing, summary-rows, table-row-group, table-stub,
+  substitute-missing, substitute-zero, summary-rows, table-row-group, table-stub,
 )
 #import "../../src/locations.typ": expand
 #import "../../src/render/layout.typ": column-cells, group-labels, slots-to-content, stub-cells
@@ -74,6 +74,24 @@
 ) {
   let spec = build-spec(data, (table-stub(rowname: "section", group: "section"), directive), (:))
   assert.eq(spec.formats.len(), 1)
+}
+
+// The same holds for a substitution with a rows selector: refused on a column
+// that only groups the rows, kept where the column has row cells.
+#for spec in (
+  build-spec(data, (table-stub(rowname: "section", group: "section"), substitute-missing("section", rows: 0)), (:)),
+  build-spec(data, (stub, substitute-missing(("section", "amount"), rows: 0)), (:)),
+  build-spec(
+    data,
+    (
+      table-stub(group: "section"),
+      columns-combine("tag", ("section", "line"), (section, line) => [#section / #line]),
+      substitute-zero("section", rows: 0),
+    ),
+    (:),
+  ),
+) {
+  assert.eq(spec.substitutions.len(), 1)
 }
 
 // A group column that feeds a combined column still has row cells, so a row

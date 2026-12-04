@@ -333,14 +333,16 @@
     check-selector(directive.rows, int)
   }
 
-  // A format that cannot reach a group label, and names no other column, has
-  // nothing to format on a column that only groups the rows. As the row-name
-  // column or a combine source, the same column has row cells.
+  // A format or a substitution that cannot reach a group label, and names no
+  // other column, has nothing to act on in a column that only groups the rows.
+  // As the row-name column or a combine source, the same column has row cells.
   let group = spec.stub.group
   let feeds-cells = group == spec.stub.rowname or spec.combines.any(directive => group in directive.from)
   if group != none and not feeds-cells {
-    let names-only-group(directive) = named(directive.columns, str).all(name => name == group)
-    for directive in spec.formats.filter(directive => names-column(directive.columns, group) and names-only-group(directive)) {
+    let names-only-group(directive) = (
+      names-column(directive.columns, group) and named(directive.columns, str).all(name => name == group)
+    )
+    for directive in spec.formats.filter(names-only-group) {
       check(
         reaches-group-label(directive, group),
         directive.at("scope", default: "format"),
@@ -349,6 +351,20 @@
         hint: "A group label takes a format with rows: auto that names the column, such as format("
           + repr(group)
           + ", upper).",
+      )
+    }
+    for directive in spec.substitutions.filter(names-only-group) {
+      let scope = "substitute-" + directive.test
+      check(
+        reaches-group-label(directive, group),
+        scope,
+        "the group column " + column-name(group) + " has no rows to substitute",
+        value: group,
+        hint: "A group label takes a substitution with rows: auto that names the column, such as "
+          + scope
+          + "("
+          + repr(group)
+          + ").",
       )
     }
   }
