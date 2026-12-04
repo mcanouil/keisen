@@ -243,7 +243,7 @@
   spec.row-groups.map(directive => directive.label) + spec.groups.map(group => group.label)
 ).dedup()
 
-#let _expand-one(location, spec, with-gaps) = {
+#let _expand-one(location, spec) = {
   let part = location.part
 
   if part == PARTS.body {
@@ -283,10 +283,9 @@
       .filter(spanner => matches-label(location.spanners, spanner.label))
       .map(spanner => _address(PARTS.column-spanners, row: spanner.level, column: spanner.label))
     // The cells of a spanner row that no spanner covers, the one over the stub
-    // included, share one address per level. Only a style asks for them, and
-    // only through a location naming every spanner, so a filled spanner row is
-    // filled from edge to edge.
-    if with-gaps and location.spanners == auto {
+    // included, share one address per level. Only a location naming every
+    // spanner reaches them, so styling every spanner styles the whole row.
+    if location.spanners == auto {
       for level in spec.spanners.map(spanner => spanner.level).dedup() {
         addresses.push(_address(PARTS.column-spanners, row: level))
       }
@@ -366,7 +365,7 @@
 
 // Locations may be given singly or as an array, so a directive takes one
 // argument either way.
-#let expand(locations, spec, with-gaps: false) = {
+#let expand(locations, spec) = {
   let given = if type(locations) == dictionary { (locations,) } else { locations }
   for location in given {
     if type(location) != dictionary or location.at("kind", default: none) != "location" {
@@ -378,5 +377,5 @@
       )
     }
   }
-  given.map(location => _expand-one(location, spec, with-gaps)).flatten()
+  given.map(location => _expand-one(location, spec)).flatten()
 }

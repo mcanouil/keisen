@@ -4,6 +4,8 @@
 
 #import "../../src/locations.typ": cells-column-spanners, expand
 #import "../../src/spec.typ": build-spec
+#import "../../src/parts/marks.typ": assign-marks
+#import "../../src/parts/notes.typ": table-footnote
 #import "../../src/parts/spanners.typ": table-spanner
 #import "../../src/parts/stub.typ": table-stub
 #import "../../src/style.typ": build-index, style, style-for, table-style
@@ -25,12 +27,21 @@
 #assert.eq(style-for(index, "column-spanners", 1, none), (fill: red))
 #assert.eq(style-for(index, "column-spanners", 2, none), (fill: red))
 
-// The unlabelled cells are a styling address only: a footnote on every spanner
-// marks the spanners, and nothing else.
+// Every spanner means the whole row, but a footnote on every spanner marks the
+// spanners only: the unlabelled cells hold no text to carry a mark.
 #assert.eq(
   expand(cells-column-spanners(), spec).map(cell => cell.column),
-  ([coords], [all]),
+  ([coords], [all], none, none),
 )
+#let noted = build-spec(
+  data,
+  (
+    table-spanner([coords], ("x", "y")),
+    table-footnote([Measured.], locations: cells-column-spanners()),
+  ),
+  (:),
+)
+#assert.eq(assign-marks(noted).first().addresses.map(cell => cell.column), ([coords],))
 
 #let named = build-spec(
   data,

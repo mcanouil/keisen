@@ -72,8 +72,9 @@
 #assert.eq(expand(cells-column-labels(), spec).len(), 2)
 
 // A spanner is addressed by its label, which is content: it has no column of
-// its own to be named by.
-#assert.eq(expand(cells-column-spanners(), spec).map(cell => cell.column), ([Figures],))
+// its own to be named by. Every spanner also means the unlabelled cells of the
+// row, at one address per level.
+#assert.eq(expand(cells-column-spanners(), spec).map(cell => cell.column), ([Figures], none))
 #assert.eq(expand(cells-column-spanners(spanners: [Figures]), spec).len(), 1)
 #assert.eq(expand(cells-column-spanners(spanners: label => false), spec), ())
 

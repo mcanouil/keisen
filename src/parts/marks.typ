@@ -76,8 +76,11 @@
   let columns = spec.columns
 
   let resolved = spec.footnotes.map(directive => {
+    // The unlabelled cells of a spanner row hold no text, so no mark goes there.
     let addresses = if directive.locations == none { () } else {
-      expand(directive.locations, spec)
+      expand(directive.locations, spec).filter(address => (
+        address.part != PARTS.column-spanners or address.column != none
+      ))
     }
     let ranks = addresses.map(address => _rank(address, spec, display, columns))
     (
