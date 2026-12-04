@@ -24,3 +24,17 @@ Declared groups need not cover the data: rows no group claims lead the body as a
 Later groups win on overlap, so a second group correcting the first leaves it with the rows it still owns, and a group left with none of its own is dropped rather than printed as a label over nothing.
 A row index outside the data is an error; a predicate that matches no row is not, since a table built from filtered data legitimately has fewer rows on some renderings than on others.
 A specification built elsewhere cannot declare groups this way, and names its group column on the stub instead.
+
+A format that names the group column formats the group labels, as a format that names the row-name column formats the row names.
+
+```typst
+table-stub(rowname: "line", group: "section"),
+format("section", upper),
+```
+
+A group label is one value for many rows, so it takes only a format with `rows: auto`.
+The format must name the column, as `"section"` or in an array.
+A format with `auto` or a predicate as its column selector does not change the labels, because it was written for the body.
+On a column that only groups the rows, a format with a `rows` selector, `format-cell` and `format-nanoplot` are errors, because a label has no row.
+Summaries and locations select a group by its raw value, so `cells-row-groups(groups: "Revenue")` still names the group after `upper`.
+Labels from `table-row-group` are content that you write, and no format changes them.
