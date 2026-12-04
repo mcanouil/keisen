@@ -182,6 +182,7 @@
   source("../visual/gallery-income-statement-keisen.typ"),
   source("../visual/gallery-population-keisen.typ"),
   source("../visual/gallery-regression-keisen.typ"),
+  source("../visual/group-label-format.typ"),
   source("../visual/grouped.typ"),
   source("../visual/nanoplots.typ"),
   source("../visual/nanoplots-axis.typ"),
