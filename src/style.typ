@@ -52,7 +52,7 @@
         hint: "Name cells with cells-body(), cells-column-labels(), and the rest.",
       )
     }
-    for address in expand(directive.locations, spec) {
+    for address in expand(directive.locations, spec, with-gaps: true) {
       let key = _key(address.part, address.row, address.column)
       // Later directives win property by property, which makes "style the
       // column, then override one row" read in the order it is written.

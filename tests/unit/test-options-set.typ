@@ -158,6 +158,7 @@
   source("test-selector-names.typ"),
   source("test-serialised-surface.typ"),
   source("test-serialised.typ"),
+  source("test-spanner-fill.typ"),
   source("test-spanners.typ"),
   source("test-spec.typ"),
   source("test-stub-groups.typ"),

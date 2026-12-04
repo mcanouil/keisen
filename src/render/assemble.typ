@@ -216,8 +216,10 @@
   // how many there are and in which order.
   let labels = ()
   for entry in plan.filter(entry => entry.part == "spanner") {
-    if has-stub { labels.push(table.cell([])) }
     let row = levels.at(entry.source)
+    if has-stub {
+      labels.push(_cell(style-for(index, PARTS.column-spanners, row.level, none), []))
+    }
     for cell in row.cells {
       let body = if cell.label == none { [] } else {
         _marked(
