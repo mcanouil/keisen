@@ -89,6 +89,12 @@
 )
 #assert(repr(slots-to-content(column-cells(combined).first().first())).contains("REVENUE"))
 
+// A row format that also names a column with cells is kept for that column, and
+// the labels stay as they are.
+#let mixed = build-spec(data, (stub, format(("section", "amount"), repr, rows: 0)), (:))
+#assert.eq(group-labels(mixed), ([Revenue], [Costs]))
+#assert.eq(slots-to-content(column-cells(mixed).first().first()), [10])
+
 // A declared group is labelled by hand, and no column holds it.
 #assert.eq(
   labels(data, table-stub(rowname: "line"), table-row-group([Top], (0, 1)), format("line", upper)),

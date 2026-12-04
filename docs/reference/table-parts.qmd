@@ -37,6 +37,7 @@ The format must name the column, as `"section"` or in an array.
 A format with `auto` or a predicate as its column selector does not change the labels, because it was written for the body.
 On a column that only groups the rows, a format with a `rows` selector, `format-cell` and `format-nanoplot` are errors, because a label has no row.
 If the same column is also the row-name column or a source of `columns-combine`, these formats apply to its row cells.
+If such a format also names other columns, it applies to those columns and does not change the labels.
 A substitution that names the group column with `rows: auto` replaces a label that it matches, and takes priority over a format.
 A substitution with a `rows` selector does not change the labels.
 Summaries and locations select a group by its raw value, so `cells-row-groups(groups: "Revenue")` still names the group after `upper`.
