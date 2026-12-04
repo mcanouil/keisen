@@ -7,8 +7,8 @@
 #import "../data.typ": column
 #import "../format/align.typ": align-slots, column-metrics
 #import "../format/compound.typ": align-compound, compound-metrics, split-matches, split-pattern, value-marker
-#import "../format/apply.typ": apply-formats, formatter-for, matches-column, names-column
-#import "../parts/substitutions.typ": is-missing, is-zero
+#import "../format/apply.typ": apply-formats, formatter-for, matches-column, reaches-group-label
+#import "../parts/substitutions.typ": is-missing, substitution-applies
 #import "../theme/options.typ": option
 
 // Directives that cover a whole column rather than picking rows out of it.
@@ -188,24 +188,18 @@
   ).map(slots-to-content)
 }
 
-// The group labels, ready to render, one per group. A label has no row behind
-// it, so it takes only what covers its whole column, and only from a directive
-// that names that column. A derived label is a `group-by` key, which is always
-// a string, so the formatter reads the typed value from the first row of the
-// group instead.
-//
-// `spec.groups` keeps the raw labels, which summaries and locations select by.
+// The group labels, ready to render, one per group. A derived label is a
+// `group-by` key, which is always a string, so a directive reads the typed value
+// from the first row of the group. `spec.groups` keeps the raw labels, which
+// summaries and locations select by.
 #let group-labels(spec) = {
   let name = spec.stub.group
   if name == none { return spec.groups.map(group => [#group.label]) }
-  let reaching(directives) = covering(directives, name).filter(directive => names-column(directive.columns, name))
-  let formats = reaching(spec.formats).filter(directive => "nanoplot" not in directive)
-  let substitutions = reaching(spec.substitutions)
+  let formats = spec.formats.filter(directive => reaches-group-label(directive, name))
+  let substitutions = spec.substitutions.filter(directive => reaches-group-label(directive, name))
   spec.groups.map(group => {
     let value = spec.data.at(group.rows.first()).at(name, default: none)
-    let substituted = substitutions.filter(directive => (
-      if directive.test == "missing" { is-missing(value) } else { is-zero(value) }
-    ))
+    let substituted = substitutions.filter(directive => substitution-applies(directive, value))
     if substituted.len() > 0 { return slots-to-content(substituted.last().replacement) }
     if formats.len() == 0 { return slots-to-content(value) }
     slots-to-content(formatter-for(formats.last(), spec.options)(value))
@@ -256,8 +250,7 @@
 
   // A substitution that covers the whole column covers its summary too.
   for directive in covering(spec.substitutions, name) {
-    let applies = if directive.test == "missing" { is-missing(value) } else { is-zero(value) }
-    if applies { return directive.replacement }
+    if substitution-applies(directive, value) { return directive.replacement }
   }
 
   let slots = summary-slots(spec, entry, name)

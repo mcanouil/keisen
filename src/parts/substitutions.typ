@@ -33,3 +33,7 @@
   if type(value) == decimal { return value == decimal(0) }
   false
 }
+
+#let substitution-applies(directive, value) = {
+  if directive.test == "missing" { is-missing(value) } else { is-zero(value) }
+}

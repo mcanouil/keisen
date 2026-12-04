@@ -1,7 +1,7 @@
 // A format that names the group column formats the group labels. A label is one
 // value shared by many rows, so only a directive over the whole column reaches
 // it, and only one that names the column: a blanket `auto` format was written
-// for the body, and reaching the labels would break tables that compile today.
+// for the body.
 
 #import "../../lib.typ": (
   aggregate-sum, cells-row-groups, format, format-cell, format-integer, format-nanoplot, format-number, nanoplot-line,

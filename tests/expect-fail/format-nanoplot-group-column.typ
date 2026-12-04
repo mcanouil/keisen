@@ -1,5 +1,5 @@
 // A group label has no row behind it, so format-nanoplot on a column that only groups the
-// rows can never apply. It did nothing and said nothing.
+// rows can never apply.
 // expect: format-nanoplot: the group column section has no rows to format
 // expect: got "section".
 // expect: A group label takes a format with rows: auto that names the column, such as format("section", upper).

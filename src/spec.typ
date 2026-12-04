@@ -11,6 +11,7 @@
 #import "parts/stub.typ": stub-column-names
 #import "format/apply.typ": (
   check-rows, check-selector, matches-column, matches-label, matches-row, named, names-column, nanoplot-columns,
+  reaches-group-label,
 )
 #import "spec/order.typ": apply-alignments, apply-combines, apply-moves
 #import "theme/options.typ": validate-options
@@ -332,15 +333,13 @@
     check-selector(directive.rows, int)
   }
 
-  // A group label has no row behind it, so a format that addresses rows, reads
-  // the row, or plots a series never reaches it, and on a column that only
-  // groups the rows it did nothing and said nothing. The same column as row name
-  // has rows for it to format.
+  // A format that cannot reach a group label has nothing to format on a column
+  // that only groups the rows. As the row-name column, the same column has rows.
   let group = spec.stub.group
   if group != none and group != spec.stub.rowname {
     for directive in spec.formats.filter(directive => names-column(directive.columns, group)) {
       check(
-        directive.rows == auto and not directive.cell and "nanoplot" not in directive,
+        reaches-group-label(directive, group),
         directive.at("scope", default: "format"),
         "the group column " + column-name(group) + " has no rows to format",
         value: group,

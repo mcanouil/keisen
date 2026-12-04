@@ -6,7 +6,7 @@
 ///! a second parameter.
 
 #import "../data.typ": column
-#import "../parts/substitutions.typ": is-missing, is-zero
+#import "../parts/substitutions.typ": substitution-applies
 #import "../theme/options.typ": option
 #import "../utils/errors.typ": check, fail, fail-type
 #import "nanoplot.typ": nanoplot-cell, shared-domain
@@ -50,11 +50,18 @@
 }
 
 // Whether a selector spells the column out, as against matching it through
-// `auto` or a predicate. A group label is reached only by a directive that names
-// its column: a blanket format was written for the body.
-#let names-column(selector, name) = {
-  if type(selector) == str { selector == name } else if type(selector) == array { name in selector } else { false }
-}
+// `auto` or a predicate.
+#let names-column(selector, name) = selector == name or (type(selector) == array and name in selector)
+
+// A group label is one value for many rows, so it takes only a directive that
+// names its column and addresses neither rows nor the row: a blanket format was
+// written for the body.
+#let reaches-group-label(directive, name) = (
+  names-column(directive.columns, name)
+    and directive.rows == auto
+    and not directive.at("cell", default: false)
+    and "nanoplot" not in directive
+)
 
 // `field` names what the selector addresses. Notes ride this matcher on a
 // synthetic row carrying only `_index`, and say so, so a bad note selector is
@@ -165,8 +172,7 @@
   for directive in substitutions {
     if not matches-column(directive.columns, name) { continue }
     if not matches-row(directive.rows, row) { continue }
-    let applies = if directive.test == "missing" { is-missing(value) } else { is-zero(value) }
-    if applies { chosen = directive }
+    if substitution-applies(directive, value) { chosen = directive }
   }
   chosen
 }
