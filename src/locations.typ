@@ -283,8 +283,8 @@
       .filter(spanner => matches-label(location.spanners, spanner.label))
       .map(spanner => _address(PARTS.column-spanners, row: spanner.level, column: spanner.label))
     // The cells of a spanner row that no spanner covers, the one over the stub
-    // included, share one address per level. Only a location naming every
-    // spanner reaches them, so styling every spanner styles the whole row.
+    // included, share one address per level. Only the default `auto` selector
+    // reaches them: a name, an array or a predicate reaches spanners only.
     if location.spanners == auto {
       for level in spec.spanners.map(spanner => spanner.level).dedup() {
         addresses.push(_address(PARTS.column-spanners, row: level))

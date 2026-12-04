@@ -18,7 +18,7 @@ A summary row answers to the label that names it and to its position within the 
 
 A style on `cells-column-spanners()` covers each spanner row from edge to edge.
 This includes the empty cells over columns that no spanner covers, and the cell over the stub.
-A style on a named spanner, as in `spanners: [Coordinates]`, reaches that spanner only.
+Any other selector, whether a name, an array of names or a predicate, reaches the spanners it matches and nothing else.
 A footnote marks the spanners and never the empty cells.
 
 ## Names and filters
