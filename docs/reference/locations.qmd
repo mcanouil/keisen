@@ -16,6 +16,11 @@ A footnote cannot mark a footnote row: which row a note lands on is decided by n
 A summary row answers to the label that names it and to its position within the group, so `rows: "Subtotal"` and `rows: 0` reach the same row.
 `columns: none` is the cell carrying the row's own label, which is how a note goes on the row once rather than on every cell of it.
 
+A style on `cells-column-spanners()` covers each spanner row from edge to edge.
+This includes the empty cells over columns that no spanner covers, and the cell over the stub.
+Any other selector, whether a name, an array of names or a predicate, reaches the spanners it matches and nothing else.
+A footnote marks the spanners and never the empty cells.
+
 ## Names and filters
 
 A selector that spells a name out is held to it, and one that filters is not.
