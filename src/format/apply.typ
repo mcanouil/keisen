@@ -49,6 +49,13 @@
   }
 }
 
+// Whether a selector spells the column out, as against matching it through
+// `auto` or a predicate. A group label is reached only by a directive that names
+// its column: a blanket format was written for the body.
+#let names-column(selector, name) = {
+  if type(selector) == str { selector == name } else if type(selector) == array { name in selector } else { false }
+}
+
 // `field` names what the selector addresses. Notes ride this matcher on a
 // synthetic row carrying only `_index`, and say so, so a bad note selector is
 // not reported as a bad row selector.

@@ -7,7 +7,7 @@
 #import "../data.typ": column
 #import "../format/align.typ": align-slots, column-metrics
 #import "../format/compound.typ": align-compound, compound-metrics, split-matches, split-pattern, value-marker
-#import "../format/apply.typ": apply-formats, formatter-for, matches-column
+#import "../format/apply.typ": apply-formats, formatter-for, matches-column, names-column
 #import "../parts/substitutions.typ": is-missing, is-zero
 #import "../theme/options.typ": option
 
@@ -186,6 +186,30 @@
     options: spec.options,
     widths: spec.widths,
   ).map(slots-to-content)
+}
+
+// The group labels, ready to render, one per group. A label has no row behind
+// it, so it takes only what covers its whole column, and only from a directive
+// that names that column. A derived label is a `group-by` key, which is always
+// a string, so the formatter reads the typed value from the first row of the
+// group instead.
+//
+// `spec.groups` keeps the raw labels, which summaries and locations select by.
+#let group-labels(spec) = {
+  let name = spec.stub.group
+  if name == none { return spec.groups.map(group => [#group.label]) }
+  let reaching(directives) = covering(directives, name).filter(directive => names-column(directive.columns, name))
+  let formats = reaching(spec.formats).filter(directive => "nanoplot" not in directive)
+  let substitutions = reaching(spec.substitutions)
+  spec.groups.map(group => {
+    let value = spec.data.at(group.rows.first()).at(name, default: none)
+    let substituted = substitutions.filter(directive => (
+      if directive.test == "missing" { is-missing(value) } else { is-zero(value) }
+    ))
+    if substituted.len() > 0 { return slots-to-content(substituted.last().replacement) }
+    if formats.len() == 0 { return slots-to-content(value) }
+    slots-to-content(formatter-for(formats.last(), spec.options)(value))
+  })
 }
 
 // One indentation level per row, taken from the column the stub names. A table

@@ -144,6 +144,7 @@
   source("test-format-number-defaults.typ"),
   source("test-format-number-limits.typ"),
   source("test-group-label-numeric.typ"),
+  source("test-group-labels.typ"),
   source("test-label-alignment.typ"),
   source("test-locations-footnotes.typ"),
   source("test-locations.typ"),
