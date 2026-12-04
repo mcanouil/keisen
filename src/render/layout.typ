@@ -7,8 +7,8 @@
 #import "../data.typ": column
 #import "../format/align.typ": align-slots, column-metrics
 #import "../format/compound.typ": align-compound, compound-metrics, split-matches, split-pattern, value-marker
-#import "../format/apply.typ": apply-formats, formatter-for, matches-column
-#import "../parts/substitutions.typ": is-missing, is-zero
+#import "../format/apply.typ": apply-formats, formatter-for, matches-column, reaches-group-label
+#import "../parts/substitutions.typ": is-missing, substitution-applies
 #import "../theme/options.typ": option
 
 // Directives that cover a whole column rather than picking rows out of it.
@@ -188,6 +188,24 @@
   ).map(slots-to-content)
 }
 
+// The group labels, ready to render, one per group. A derived label is a
+// `group-by` key, which is always a string, so a directive reads the typed value
+// from the first row of the group. `spec.groups` keeps the raw labels, which
+// summaries and locations select by.
+#let group-labels(spec) = {
+  let name = spec.stub.group
+  if name == none { return spec.groups.map(group => [#group.label]) }
+  let formats = spec.formats.filter(directive => reaches-group-label(directive, name))
+  let substitutions = spec.substitutions.filter(directive => reaches-group-label(directive, name))
+  spec.groups.map(group => {
+    let value = spec.data.at(group.rows.first()).at(name, default: none)
+    let substituted = substitutions.filter(directive => substitution-applies(directive, value))
+    if substituted.len() > 0 { return slots-to-content(substituted.last().replacement) }
+    if formats.len() == 0 { return slots-to-content(value) }
+    slots-to-content(formatter-for(formats.last(), spec.options)(value))
+  })
+}
+
 // One indentation level per row, taken from the column the stub names. A table
 // with no indent column has no levels at all, and a row that carries no value in
 // that column sits flat rather than failing: a sparse row store is data with a
@@ -232,8 +250,7 @@
 
   // A substitution that covers the whole column covers its summary too.
   for directive in covering(spec.substitutions, name) {
-    let applies = if directive.test == "missing" { is-missing(value) } else { is-zero(value) }
-    if applies { return directive.replacement }
+    if substitution-applies(directive, value) { return directive.replacement }
   }
 
   let slots = summary-slots(spec, entry, name)

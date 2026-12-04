@@ -15,7 +15,7 @@
 #import "../style.typ": build-index, style-for
 #import "../theme/options.typ": option
 #import "layout.typ": (
-  align-cell, column-alignments, column-cells, label-alignment, metrics, slots-to-content,
+  align-cell, column-alignments, column-cells, group-labels, label-alignment, metrics, slots-to-content,
   stub-alignment, stub-body, stub-cells, stub-depths, summarised, summary-label-alignment,
 )
 #import "plan.typ": build-plan
@@ -291,16 +291,17 @@
   // Group labels are their own headers, so the body is assembled entry by entry
   // rather than as one block of rows.
   let rows = ()
+  let group-names = group-labels(spec)
   for entry in plan {
     if entry.part == "group" {
-      let label = spec.groups.at(entry.source).label
+      let label = group-names.at(entry.source)
       rows.push(table.header(
         level: entry.level,
         repeat: setting("row-group-repeat"),
         _cell(
           style-for(index, PARTS.row-groups, entry.source, none),
           _marked(
-            text(weight: setting("row-group-weight"), [#label]),
+            text(weight: setting("row-group-weight"), label),
             marks-for(footnotes, PARTS.row-groups, entry.source, none),
           ),
           align: start,
