@@ -4,11 +4,11 @@
 // for the body.
 
 #import "../../lib.typ": (
-  aggregate-sum, cells-row-groups, format, format-cell, format-integer, format-nanoplot, format-number, nanoplot-line,
+  aggregate-sum, cells-row-groups, columns-combine, format, format-cell, format-integer, format-nanoplot, format-number, nanoplot-line,
   substitute-missing, summary-rows, table-row-group, table-stub,
 )
 #import "../../src/locations.typ": expand
-#import "../../src/render/layout.typ": group-labels, stub-cells
+#import "../../src/render/layout.typ": column-cells, group-labels, slots-to-content, stub-cells
 #import "../../src/spec.typ": build-spec
 #import "../../src/spec/serialised.typ": resolve-serialised
 
@@ -75,6 +75,19 @@
   let spec = build-spec(data, (table-stub(rowname: "section", group: "section"), directive), (:))
   assert.eq(spec.formats.len(), 1)
 }
+
+// A group column that feeds a combined column still has row cells, so a row
+// format on it is kept and reaches those cells.
+#let combined = build-spec(
+  data,
+  (
+    table-stub(group: "section"),
+    columns-combine("tag", ("section", "line"), (section, line) => [#section / #line]),
+    format-cell("section", row => upper(row.section)),
+  ),
+  (:),
+)
+#assert(repr(slots-to-content(column-cells(combined).first().first())).contains("REVENUE"))
 
 // A declared group is labelled by hand, and no column holds it.
 #assert.eq(

@@ -334,9 +334,11 @@
   }
 
   // A format that cannot reach a group label has nothing to format on a column
-  // that only groups the rows. As the row-name column, the same column has rows.
+  // that only groups the rows. As the row-name column or a combine source, the
+  // same column has row cells.
   let group = spec.stub.group
-  if group != none and group != spec.stub.rowname {
+  let feeds-cells = group == spec.stub.rowname or spec.combines.any(directive => group in directive.from)
+  if group != none and not feeds-cells {
     for directive in spec.formats.filter(directive => names-column(directive.columns, group)) {
       check(
         reaches-group-label(directive, group),
