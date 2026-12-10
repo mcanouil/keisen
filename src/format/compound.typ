@@ -37,12 +37,17 @@
   (body,)
 }
 
-// The marker an element wraps, when the marker is its only content: `strong`,
-// `emph` and `highlight` hold it as `body`. A `text(..)` call with settings
-// returns a styled element instead, whose settings cannot be compared with
-// another row's, so a pattern that picks them from its values would go
-// unnoticed; it is not a wrapper, and the cell does not split.
+// Wrappers that add no width of their own. Each slot is measured inside its
+// wrapper but the wrapper renders once, so any other element, such as `box`
+// with an inset or `pad`, would count its extra space once per slot.
+#let _inline-wrappers = (strong, emph, highlight, underline, overline, strike, smallcaps, sub, super, link)
+
+// The marker an element wraps, when the marker is its only content and the
+// element is an inline wrapper. A `text(..)` call with settings returns a
+// styled element instead, whose settings cannot be compared with another row's,
+// so it is not a wrapper, and the cell does not split.
 #let _wrapped-index(element) = {
+  if element.func() not in _inline-wrappers { return none }
   let fields = element.fields()
   if "body" in fields { _marker-index(fields.body) } else { none }
 }
