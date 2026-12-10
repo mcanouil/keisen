@@ -37,9 +37,9 @@
   plan.push(entry("labels", level: 2))
 
   // A renderer may draw an axis above the first body row and below the last.
-  // The rows exist only when some column has one, and neither takes a stripe.
+  // The rows exist only when some column has one and the body has a row, and neither takes a stripe.
   let axes = if axes == auto { column-axes(spec) } else { axes }
-  if axes.any(pair => pair.top != none) { plan.push(entry("axis-top", level: 2)) }
+  if spec.data.len() > 0 and axes.any(pair => pair.top != none) { plan.push(entry("axis-top", level: 2)) }
 
   // Striping is computed from the body row position here rather than from a
   // show rule at render time, so its phase survives a page break. It counts
