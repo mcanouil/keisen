@@ -2,13 +2,13 @@
 
 ## Unreleased
 
-- fix: A sign or a leading currency symbol stays beside its digits, so a signed number no longer opens a gap in a column of wider integers. (#135)
-- feat: `columns-combine` takes `align: false`, so a pattern that converts its values, such as `float(value.text)`, runs while the other columns stay aligned. (#136)
-- fix: A style on `cells-column-spanners()` fills the whole spanner row, including the empty cells beside the spanners and the cell over the stub. (#141)
-- feat: A format that names the group column of `table-stub` now formats the group labels. A format with a `rows` selector, `format-cell` or `format-nanoplot` on a column that only groups the rows is now an error. (#143)
-- feat: A substitution that names the group column of `table-stub` with `rows: auto` now replaces a matching group label, and wins over a format. A substitution with a `rows` selector on a column that only groups the rows is now an error. (#143)
+- fix: A sign or a leading currency symbol stays beside its digits. A signed number no longer opens a gap in a column of wider integers. (#135)
+- feat: `columns-combine` accepts `align: false`. A pattern that converts its values, such as `float(value.text)`, can then run while the other columns stay aligned. (#136)
+- fix: A style on `cells-column-spanners()` fills the whole spanner row. That includes the empty cells beside the spanners and the cell over the stub. (#141)
+- feat: A format that names the group column of `table-stub` now formats the group labels. A format with a `rows` selector, or a `format-cell` or `format-nanoplot` format, on a column that only groups the rows is now an error. (#143)
+- feat: A substitution that names the group column of `table-stub` with `rows: auto` now replaces a matching group label and wins over a format. A `rows` selector on a column that only groups the rows is now an error. (#143)
 - fix: A nanoplot with a fixed domain on a table with no rows no longer draws a lone axis above the empty body. (#146)
-- fix: A combined value wrapped in an element that adds space, such as `box` or `pad`, no longer splits the column out of line. The cell keeps the layout of the pattern. (#147)
+- fix: A combined value wrapped in an element that adds space, such as `box` or `pad`, no longer splits the column out of line. The cell keeps the pattern's own layout. (#147)
 - fix: In a combined column, the text after a value sits right beside it, even beside a bold row or a value with fewer decimals. (#147)
 
 ## 0.2.0 (2026-10-26)
