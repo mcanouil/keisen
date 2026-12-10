@@ -4,7 +4,10 @@
 
 #import "../../lib.typ": display-table, format-nanoplot, nanoplot-line
 #import "../../src/format/apply.typ": column-axes
-#import "../../src/locations.typ": PARTS
+#import "../../src/locations.typ": (
+  cells-body, cells-column-labels, cells-column-spanners, cells-footnotes, cells-grand-summary, cells-row-groups,
+  cells-source-notes, cells-stub, cells-stubhead, cells-summary, cells-title, expand,
+)
 #import "../../src/parts/stub.typ": table-row-group
 #import "../../src/parts/summaries.typ": aggregate-sum, grand-summary-rows, summary-rows
 #import "../../src/render/plan.typ": build-plan
@@ -43,6 +46,12 @@
 #let empty-spec = spec-for(with-axis, data: (units: (1, 2), trend: ((), ())))
 #assert("axis-top" not in parts(empty-spec))
 #assert("axis-bottom" not in parts(empty-spec))
+
+// The empty column renders as tall as one without an axis.
+#context assert.eq(
+  measure(display-table((units: (1, 2), trend: ((), ())), format-nanoplot("trend", plot: with-axis))).height,
+  measure(display-table((units: (1, 2), trend: ((), ())), format-nanoplot("trend", plot: nanoplot-line()))).height,
+)
 
 // A fixed domain with no rows: no body row, so neither axis row.
 #let no-rows = build-spec(
@@ -96,8 +105,25 @@
 )
 
 // No location reaches the axis rows.
-#assert("axis-top" not in PARTS.values())
-#assert("axis-bottom" not in PARTS.values())
+#let builders = (
+  cells-body(),
+  cells-stub(),
+  cells-stubhead(),
+  cells-row-groups(),
+  cells-column-labels(),
+  cells-column-spanners(),
+  cells-title(),
+  cells-summary(),
+  cells-grand-summary(),
+  cells-source-notes(),
+  cells-footnotes(),
+)
+#let footed-spec = axis-spec + (footnote-rows: 1)
+#for location in builders {
+  for address in expand(location, footed-spec) {
+    assert(not address.part.starts-with("axis"))
+  }
+}
 
 // The table assembles with the axis rows in it.
 #context {

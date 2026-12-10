@@ -78,6 +78,9 @@ A column with no readings has no domain and gets no axis.
 The axis rows are not body rows.
 Striping, summaries, `rows` selectors, locations and styles do not see them.
 
+The theme key `column-labels-border-bottom` draws its rule between the column labels and the top axis row.
+If the theme also sets `body-border-top`, the table draws a rule on both sides of the top axis row.
+
 The table below draws an axis that writes the domain of the `trend` column.
 The `plain` column beside it has no axis.
 
