@@ -7,7 +7,7 @@
 - fix: A style on `cells-column-spanners()` fills the whole spanner row, including the empty cells beside the spanners and the cell over the stub. (#141)
 - feat: A format that names the group column of `table-stub` now formats the group labels. A format with a `rows` selector, `format-cell` or `format-nanoplot` on a column that only groups the rows is now an error. (#143)
 - feat: A substitution that names the group column of `table-stub` with `rows: auto` now replaces a matching group label, and wins over a format. A substitution with a `rows` selector on a column that only groups the rows is now an error. (#143)
-- fix: A nanoplot with a fixed domain on a table with no rows no longer draws a lone axis above the empty body.
+- fix: A nanoplot with a fixed domain on a table with no rows no longer draws a lone axis above the empty body. (#146)
 
 ## 0.2.0 (2026-10-26)
 
