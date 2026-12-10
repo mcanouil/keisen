@@ -137,6 +137,7 @@
   source("test-columns-align.typ"),
   source("test-columns-combine.typ"),
   source("test-compound-align.typ"),
+  source("test-compound-slack.typ"),
   source("test-decimal-metrics.typ"),
   source("test-direction.typ"),
   source("test-directive-order.typ"),

@@ -57,7 +57,15 @@
 // The order the pattern writes its values in is the order of the pieces.
 #assert.eq(kinds(split-pattern(call((low, high) => [#high, #low]), 2)), (1, "glue", 0))
 
+// A link adds no width of its own.
+#assert.eq(split-pattern(call((low, high) => [#link("https://typst.app", low) #high]), 2).first().wrapper.func(), link)
+
 // --- patterns that do not split ---
+
+// A wrapper that adds width of its own.
+#assert.eq(split-pattern(call((low, high) => [#box(inset: 2pt, low) #high]), 2), none)
+#assert.eq(split-pattern(call((low, high) => [#pad(x: 2pt, low) #high]), 2), none)
+#assert.eq(split-pattern(call((low, high) => [#footnote(low) #high]), 2), none)
 
 // Nested deeper than one wrapper.
 #assert.eq(split-pattern(call((low, high) => [#box(strong(low)) #high]), 2), none)

@@ -1,8 +1,9 @@
 // Each value of a combined cell sits in a box as wide as the widest rendering
 // of that value down the column, and each piece of glue in a box as wide as
-// its widest rendering. Every row is then the same run of boxes, so a value or
-// a delimiter starts at the same place in every row. What breaks that is a
-// piece wider than its box, which pushes everything after it along.
+// its widest rendering. A number leaves the width it does not fill to the glue
+// after it. Every row is then a run of the same total width, so a value starts
+// at the same place in every row. What breaks that is a piece wider than its
+// box, which pushes everything after it along.
 
 #import "../../lib.typ": columns-combine, format-number, substitute-missing
 #import "../../src/format/compound.typ": compound-pieces

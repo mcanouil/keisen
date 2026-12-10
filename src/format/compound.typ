@@ -5,7 +5,9 @@
 ///! marker in place of each source value, and the content it returns is split
 ///! at the markers: the markers are the values, everything between them is
 ///! glue. Each value then lines up down the column on its own separator, and
-///! each piece of glue lines up with the glue at the same place in other rows.
+///! each piece of glue starts right after its value. Glue lines up with the
+///! glue at the same place in other rows only where their values are the same
+///! width.
 
 #import "align.typ": align-slots, column-metrics
 
@@ -37,12 +39,17 @@
   (body,)
 }
 
-// The marker an element wraps, when the marker is its only content: `strong`,
-// `emph` and `highlight` hold it as `body`. A `text(..)` call with settings
-// returns a styled element instead, whose settings cannot be compared with
-// another row's, so a pattern that picks them from its values would go
-// unnoticed; it is not a wrapper, and the cell does not split.
+// Wrappers that add no width of their own. Each slot is measured inside its
+// wrapper but the wrapper renders once, so any other element, such as `box`
+// with an inset or `pad`, would count its extra space once per slot.
+#let _inline-wrappers = (strong, emph, highlight, underline, overline, strike, smallcaps, sub, super, link)
+
+// The marker an element wraps, when the marker is its only content and the
+// element is an inline wrapper. A `text(..)` call with settings returns a
+// styled element instead, whose settings cannot be compared with another row's,
+// so it is not a wrapper, and the cell does not split.
 #let _wrapped-index(element) = {
+  if element.func() not in _inline-wrappers { return none }
   let fields = element.fields()
   if "body" in fields { _marker-index(fields.body) } else { none }
 }
@@ -180,37 +187,76 @@
   (kind: "compound", pieces: pieces)
 }
 
-// Each piece of a compound cell as it renders inside its box: a number padded
-// to its position's decimal metrics, anything else as it is, both inside the
+// A value as it renders inside its box: a number padded to `number`, the
+// decimal metrics of its position, anything else as it is, both inside the
 // pattern's wrapper.
+#let _value-body(piece, number) = _dressed(
+  if _is-number(piece.value) and number != none { align-slots(piece.value, number) } else { _opaque(piece.value) },
+  piece,
+)
+
+// Each piece of a compound cell as it renders inside its box, padded to the
+// column's metrics.
 #let compound-pieces(cell, metric) = cell.pieces.enumerate().map(((position, piece)) => {
   if piece.kind == "glue" { return _glue(piece.body) }
-  let measures = metric.pieces.at(position)
-  let body = if _is-number(piece.value) and measures.number != none {
-    align-slots(piece.value, measures.number)
-  } else {
-    _opaque(piece.value)
-  }
-  _dressed(body, piece)
+  _value-body(piece, metric.pieces.at(position).number)
 })
 
+// A number's decimal metrics with its trailing slots shrunk to its own
+// rendering, and the width they lose. The walk goes back from the end and
+// stops after the first slot the number fills, so the slots before it keep
+// their width and the separators still line up. The separator is in the walk:
+// an integer among decimals has none, and its empty box would open a gap.
+// Widths are measured in the text style in force, so this runs where the row
+// renders.
+#let compound-slack(piece, measures) = {
+  let number = measures.number
+  let value = piece.value
+  if not _is-number(value) or number == none { return (number: number, slack: 0pt) }
+  let own = (
+    trail: if value.suffix == none { [] } else { value.suffix },
+    exponent: if value.exponent == none { [] } else { value.exponent },
+    fraction: [#(value.fraction)],
+    separator: [#(value.separator)],
+  )
+  let slack = 0pt
+  for (name, body) in own {
+    let width = measure(_dressed(body, piece)).width
+    slack += number.at(name) - width
+    number.insert(name, width)
+    if width > 0pt { break }
+  }
+  (number: number, slack: slack)
+}
+
 // A compound cell laid out as a run of boxes, one per piece, each as wide as
-// its position is down the column. Values sit against the end of their box, as
-// a number does in its column, and glue against the start of its box, so a
-// comma stays beside the value before it when a bold row widens the box. The run is pinned left to right like
-// a single number, which reads left to right in every script. Overhang is off:
-// it lets a value's last full stop hang past its box, where the glue that
-// follows covers it, and `n.e.` reads as `n.e`.
+// its position is down the column. A number hugs the end of its value, and the
+// width it leaves moves into the glue after it, so glue starts right after its
+// value. Glue lines up with other rows only where their values are the same
+// width. A value with no glue after it is followed by a box of that width, not
+// `h`, which a line end would drop. The run keeps its total width, and is
+// pinned left to right like a single number, which reads left to right in
+// every script. Overhang is off: it lets a value's last full stop hang past
+// its box, where the glue that follows covers it, and `n.e.` reads as `n.e`.
 //
 // A run of boxes cannot wrap, so in a column narrower than the run the cell
 // falls back to the pattern's own content, which can.
 #let align-compound(cell, metric) = layout(size => {
   if metric.pieces.map(piece => piece.width).sum() > size.width { return cell.real }
   text(dir: ltr, overhang: false, {
-    for (position, body) in compound-pieces(cell, metric).enumerate() {
+    let slack = 0pt
+    for (position, piece) in cell.pieces.enumerate() {
       let measures = metric.pieces.at(position)
-      let placement = if measures.kind == "glue" { left } else { right }
-      box(width: measures.width, align(placement, body))
+      if piece.kind == "glue" {
+        box(width: measures.width + slack, align(left, _glue(piece.body)))
+        slack = 0pt
+        continue
+      }
+      if slack > 0pt { box(width: slack) }
+      let hugged = compound-slack(piece, measures)
+      slack = hugged.slack
+      box(width: measures.width - slack, align(right, _value-body(piece, hugged.number)))
     }
+    if slack > 0pt { box(width: slack) }
   })
 })
