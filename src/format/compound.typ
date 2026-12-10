@@ -211,20 +211,13 @@
 // renders.
 #let compound-slack(piece, measures) = {
   let number = measures.number
-  let value = piece.value
-  if not _is-number(value) or number == none { return (number: number, slack: 0pt) }
-  let own = (
-    trail: if value.suffix == none { [] } else { value.suffix },
-    exponent: if value.exponent == none { [] } else { value.exponent },
-    fraction: [#(value.fraction)],
-    separator: [#(value.separator)],
-  )
+  if not _is-number(piece.value) or number == none { return (number: number, slack: 0pt) }
+  let own = column-metrics((piece.value,), dress: body => _dressed(body, piece))
   let slack = 0pt
-  for (name, body) in own {
-    let width = measure(_dressed(body, piece)).width
-    slack += number.at(name) - width
-    number.insert(name, width)
-    if width > 0pt { break }
+  for name in ("trail", "exponent", "fraction", "separator") {
+    slack += number.at(name) - own.at(name)
+    number.insert(name, own.at(name))
+    if own.at(name) > 0pt { break }
   }
   (number: number, slack: slack)
 }

@@ -8,8 +8,8 @@
 - feat: A format that names the group column of `table-stub` now formats the group labels. A format with a `rows` selector, `format-cell` or `format-nanoplot` on a column that only groups the rows is now an error. (#143)
 - feat: A substitution that names the group column of `table-stub` with `rows: auto` now replaces a matching group label, and wins over a format. A substitution with a `rows` selector on a column that only groups the rows is now an error. (#143)
 - fix: A nanoplot with a fixed domain on a table with no rows no longer draws a lone axis above the empty body. (#146)
-- fix: A combined value wrapped in an element that adds space, such as `box` or `pad`, no longer splits the column out of line. The cell keeps the layout of the pattern.
-- fix: In a combined column, the text after a value sits right beside it, even beside a bold row or a value with fewer decimals.
+- fix: A combined value wrapped in an element that adds space, such as `box` or `pad`, no longer splits the column out of line. The cell keeps the layout of the pattern. (#147)
+- fix: In a combined column, the text after a value sits right beside it, even beside a bold row or a value with fewer decimals. (#147)
 
 ## 0.2.0 (2026-10-26)
 
