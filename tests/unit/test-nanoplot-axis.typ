@@ -44,6 +44,14 @@
 #assert("axis-top" not in parts(empty-spec))
 #assert("axis-bottom" not in parts(empty-spec))
 
+// A fixed domain with no rows: no body row, so neither axis row.
+#let no-rows = build-spec(
+  (units: (), trend: ()),
+  (format-nanoplot("trend", plot: with-axis, domain: (0, 2)),),
+  (:),
+)
+#assert.eq(parts(no-rows), ("labels",))
+
 // One row, and the column without an axis has none there.
 #let mixed-spec = build-spec(
   (first: trends, second: trends),
