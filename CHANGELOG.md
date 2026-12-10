@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.3.0 (2026-12-10)
+
 - feat: `columns-combine` accepts `align: false`. A pattern that converts its values, such as `float(value.text)`, can then run while the other columns stay aligned. (#136)
 - feat: A format that names the group column of `table-stub` now formats the group labels. A format with a `rows` selector, or a `format-cell` or `format-nanoplot` format, on a column that only groups the rows is now an error. (#143)
 - feat: A substitution that names the group column of `table-stub` with `rows: auto` now replaces a matching group label and wins over a format. A `rows` selector on a column that only groups the rows is now an error. (#143)
