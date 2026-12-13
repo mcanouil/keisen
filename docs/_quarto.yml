@@ -106,10 +106,10 @@ metadata-files:
   - _sidebar-gallery.yml
 
 filters:
-  - typst-render
   # Rewrites the "/lib.typ" import in the listings typst-render echoes, in
-  # place, so it runs after typst-render. The code-window atelier bundles runs
-  # earlier, in its own pre-quarto pass, and wraps the listing without hiding it.
+  # place, so it runs after the typst-render atelier bundles. The code-window
+  # atelier bundles runs earlier, in its own pre-quarto pass, and wraps the
+  # listing without hiding it.
   # _scripts/typst-render-check.sh fails a render whose listing still shows
   # "/lib.typ".
   - _filters/package-import.lua
