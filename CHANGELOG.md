@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- docs: The README example defines its data and passes `columns:` to `cells-column-labels`, so it compiles as written. (#150)
+
 ## 0.3.0 (2026-12-10)
 
 - feat: `columns-combine` accepts `align: false`. A pattern that converts its values, such as `float(value.text)`, can then run while the other columns stay aligned. (#136)

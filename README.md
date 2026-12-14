@@ -12,6 +12,14 @@ Documentation: <https://m.canouil.dev/keisen>.
 ```typst
 #import "@preview/keisen:0.3.0": *
 
+#let sales = (
+  product: ("Bolt", "Nut", "Beam", "Plate"),
+  region: ("North", "North", "South", "South"),
+  units: (1250, 860, 430, none),
+  revenue: (18750, 12900, 21500, 31500),
+  margin: (0.124, 0.038, 0.091, 0.157),
+)
+
 #display-table(
   sales,
   table-header(
@@ -47,7 +55,7 @@ Documentation: <https://m.canouil.dev/keisen>.
   ),
   table-footnote(
     [Excludes intra-group sales.],
-    locations: cells-column-labels("revenue"),
+    locations: cells-column-labels(columns: "revenue"),
   ),
   table-source-note([Source: internal ledger, extracted 2026-04-01.]),
   theme: theme-booktabs(),
