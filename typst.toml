@@ -27,3 +27,8 @@ exclude = [
   "CONTRIBUTING.md",
   "GLOSSARY.md",
 ]
+
+# typst-package-check 0.8.0 flags a name with a leading underscore as not kebab case.
+# The underscore marks a module-private name.
+[tool.package-check.lints]
+"src/kebab-case" = { allow.matches = ["_[a-z0-9-]+", "_[A-Z0-9-]+"] }
