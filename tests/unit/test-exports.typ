@@ -31,6 +31,17 @@
   assert(name in exported, message: "missing from lib.typ: " + name)
 }
 
+// The skill names every public symbol, so a symbol added to the grammar
+// without a line in skills/keisen/SKILL.md fails here.
+#let skill = read("/skills/keisen/SKILL.md")
+
+#for name in public {
+  assert(
+    skill.contains("`" + name + "`"),
+    message: "missing from skills/keisen/SKILL.md: " + name,
+  )
+}
+
 // The internal aliases are listed rather than exempted by their prefix: an
 // exemption for every underscore name would let a genuine leak through as long
 // as it happened to be named like an alias.

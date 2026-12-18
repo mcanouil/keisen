@@ -1,0 +1,14 @@
+{
+  "name": "keisen",
+  "owner": {
+    "name": "Mickaël Canouil"
+  },
+  "description": "Author Keisen display tables in Typst: a skill for display-table calls, formatters, summaries, styling and nanoplot cells.",
+  "plugins": [
+    {
+      "name": "keisen",
+      "source": "./",
+      "description": "Author Keisen display tables in Typst: a skill for display-table calls, formatters, summaries, styling and nanoplot cells."
+    }
+  ]
+}
