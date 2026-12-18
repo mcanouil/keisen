@@ -3,6 +3,7 @@
 ## Unreleased
 
 - docs: The README example defines its data and passes `columns:` to `cells-column-labels`, so it compiles as written. (#150)
+- feat: Add the `keisen` Claude Code plugin and skill, which teach coding agents to author Keisen tables against the reference pages.
 
 ## 0.3.0 (2026-12-10)
 

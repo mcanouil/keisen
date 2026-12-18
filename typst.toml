@@ -14,11 +14,13 @@ keywords = ["table", "display-table", "formatting", "reporting"]
 # template packages: this is a library a document uses.
 categories = ["visualization", "components"]
 exclude = [
+  ".claude-plugin",
   ".editorconfig",
   ".github",
   ".gitignore",
   "docs",
   "examples",
+  "skills",
   "tests",
   "tools",
   "ARCHITECTURE.md",

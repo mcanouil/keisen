@@ -39,6 +39,10 @@ jobs:
       targets: |
         - file: README.md
           pattern: '@preview/keisen:{version}'
+        - file: skills/keisen/SKILL.md
+          pattern: '@preview/keisen:{version}'
+        - file: .claude-plugin/plugin.json
+          pattern: '"version": "{version}"'
       after-bump: tools/version-check.sh
       needs-quarto: true
       shellcheck-paths: "tools/*.sh docs/_scripts/*.sh"

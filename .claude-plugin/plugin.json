@@ -1,0 +1,18 @@
+{
+  "name": "keisen",
+  "version": "0.3.0",
+  "description": "Author Keisen display tables in Typst: a skill for display-table calls, formatters, summaries, styling and nanoplot cells.",
+  "author": {
+    "name": "Mickaël Canouil"
+  },
+  "homepage": "https://m.canouil.dev/keisen",
+  "repository": "https://github.com/mcanouil/keisen",
+  "license": "MIT",
+  "keywords": [
+    "typst",
+    "table",
+    "display-table",
+    "formatting",
+    "reporting"
+  ]
+}

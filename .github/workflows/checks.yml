@@ -46,6 +46,8 @@ on:
       - "README.md"
       - "CITATION.cff"
       - "CHANGELOG.md"
+      - ".claude-plugin/plugin.json"
+      - "skills/keisen/SKILL.md"
       - ".editorconfig"
       - ".github/workflows/checks.yml"
   pull_request:
@@ -73,6 +75,8 @@ on:
       - "README.md"
       - "CITATION.cff"
       - "CHANGELOG.md"
+      - ".claude-plugin/plugin.json"
+      - "skills/keisen/SKILL.md"
       - ".editorconfig"
       - ".github/workflows/checks.yml"
   workflow_dispatch:

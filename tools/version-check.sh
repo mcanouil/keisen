@@ -177,10 +177,11 @@ citation_date() {
   fi
 }
 
-# The import lines a scan read: README.md alone, naming the manifest's version.
+# The import lines a scan read: README.md and the skill, naming the manifest's
+# version.
 #
-# README.md is the one file that writes the version into an import, and the
-# release bump rewrites it. Every other listing imports "/lib.typ", and the
+# README.md and skills/keisen/SKILL.md are the files that write the version into
+# an import, and the release bump rewrites both. Every other listing imports "/lib.typ", and the
 # documentation and tools/dry-release.sh show or compile it as the package. A
 # version written anywhere else is a line the bump does not know about.
 #
@@ -199,9 +200,9 @@ import_versions() {
     return 1
   fi
 
-  outside="$(grep -v '^README\.md:' <<<"${lines}" || true)"
+  outside="$(grep -v -e '^README\.md:' -e '^skills/keisen/SKILL\.md:' <<<"${lines}" || true)"
   if [[ -n "${outside}" ]]; then
-    printf 'version: an import names a version outside README.md\n' >&2
+    printf 'version: an import names a version outside README.md and the skill\n' >&2
     printf '%s\n' "${outside}" |
       awk -F'@preview/keisen:' '{ sub(/:$/, "", $1); printf "  %s names %s\n", $1, $2 }' >&2
     printf '  import "/lib.typ" instead; the documentation shows it as the package\n' >&2
@@ -407,7 +408,11 @@ website:
 docs/index.qmd:4:${mark}:0.1.0" 'a second file that agrees'
   imported 1 'outside README.md' "README.md:12:${mark}:0.1.0
 tests/visual/minimal.typ:3:${mark}:0.0.9" 'a second file that drifted'
-  imported 1 'outside README.md' "docs/index.qmd:4:${mark}:0.1.0" 'a file other than README.md alone'
+  imported 1 'outside README.md' "docs/index.qmd:4:${mark}:0.1.0" 'a file other than README.md and the skill'
+  imported 0 '' "README.md:12:${mark}:0.1.0
+skills/keisen/SKILL.md:9:${mark}:0.1.0" 'the skill agrees with the manifest'
+  imported 1 'a version the manifest does not' "README.md:12:${mark}:0.1.0
+skills/keisen/SKILL.md:9:${mark}:0.0.9" 'a skill that drifted'
   imported 1 'read at all' '' 'a scan that read nothing'
 
   # The pre-release wording, refused wherever the scan finds it.
@@ -477,6 +482,14 @@ if [[ "${manifest}" != "${citation}" ]]; then
   printf 'version: typst.toml and CITATION.cff disagree\n' >&2
   printf '  typst.toml:   %s\n' "${manifest}" >&2
   printf '  CITATION.cff: %s\n' "${citation:-<none>}" >&2
+  exit 1
+fi
+
+plugin="$(sed -nE 's/^[[:space:]]*"version"[[:space:]]*:[[:space:]]*"([^"]+)".*/\1/p' .claude-plugin/plugin.json | head -1)"
+if [[ "${manifest}" != "${plugin}" ]]; then
+  printf 'version: typst.toml and .claude-plugin/plugin.json disagree\n' >&2
+  printf '  typst.toml:                   %s\n' "${manifest}" >&2
+  printf '  .claude-plugin/plugin.json:   %s\n' "${plugin:-<none>}" >&2
   exit 1
 fi
 

@@ -71,8 +71,19 @@ A row group spanning a page break reprints its label, because groups are rendere
 The documentation ships a machine-readable copy for large language models at <https://m.canouil.dev/keisen/llms.txt>.
 Every page also has a `.llms.md` companion.
 
-An installable skill will follow once the API settles.
-A skill that documents a moving surface is worse than none.
+An installable skill teaches coding agents to author _Keisen_ tables against that reference.
+Install it with the agent-neutral [`skills`](https://github.com/vercel-labs/skills) CLI:
+
+```bash
+npx skills add mcanouil/keisen
+```
+
+The repository also doubles as a plugin marketplace:
+
+```text
+/plugin marketplace add mcanouil/keisen
+/plugin install keisen@keisen
+```
 
 ## Dependencies
 
