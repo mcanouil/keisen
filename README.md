@@ -117,7 +117,6 @@ If you use _Keisen_ in your work, cite it.
 Citation metadata is provided in [`CITATION.cff`](CITATION.cff).
 GitHub renders it via the "Cite this repository" widget on the repository sidebar.
 
-## License
+## Licence
 
-This project is licensed under the MIT License.
-See the [LICENSE](LICENSE) file for details.
+[MIT](https://github.com/mcanouil/keisen?tab=MIT-1-ov-file#readme).
