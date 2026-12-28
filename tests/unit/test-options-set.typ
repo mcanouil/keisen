@@ -173,6 +173,7 @@
   source("test-summaries.typ"),
   source("test-summary-format.typ"),
   source("test-summary-label-alignment.typ"),
+  source("test-summary-label-column.typ"),
   source("test-summary-locations.typ"),
   source("test-table-font-metrics.typ"),
   source("test-theme-rounding.typ"),
@@ -195,6 +196,7 @@
   source("../visual/row-groups.typ"),
   source("../visual/rules.typ"),
   source("../visual/summaries.typ"),
+  source("../visual/summary-label-column.typ"),
 )
 
 // The options no test gives a value, in the order they are declared.

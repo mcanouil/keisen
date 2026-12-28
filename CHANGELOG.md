@@ -8,6 +8,7 @@
 - fix: Numeric strings, such as a CSV column, now take the colours of `data-colour`, under `columns: auto` too. A named column with no number is now an error. (#155)
 - fix: In `data-colour`, NaN is a gap and takes the `missing` colour, which now accepts a hex string. An infinite value with an automatic domain, even in a column of only infinities, and a domain with an infinite or NaN edge are now clear errors. (#155)
 - fix: Text on a translucent fill is now black or white according to how the fill looks over a white page, so a pale fill keeps black text. (#155)
+- fix: On a table with no stub, a summary that names the first column now shows its value there. The label moves to a column of its own. (#156)
 - docs: The README example defines its data and passes `columns:` to `cells-column-labels`, so it compiles as written. (#150)
 
 ## 0.3.0 (2026-12-10)

@@ -36,3 +36,5 @@ The second table in the picture above is this one.
   grand-summary-rows(functions: (Total: aggregate-sum), columns: ("units",)),
 )
 ```
+
+If a summary names that first column and has a value for it, the label moves to [a column of its own](../reference/aggregations.qmd#summary-labels-without-a-stub).
