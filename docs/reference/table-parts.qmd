@@ -81,7 +81,7 @@ Put all the stub columns in one call.
 | `rowname` | `none` | The name of the column that holds the row names. |
 | `group` | `none` | The name of the column that holds the group labels, as strings or numbers. |
 | `label` | `none` | The content of the stubhead, which is the header of the stub. It needs `rowname`. With `none`, the stubhead shows the `columns-label` of the row-name column, or nothing. |
-| `indent` | `none` | The name of a column of integers from zero, one indentation level for each row. It indents the row names, so use it with `rowname`. |
+| `indent` | `none` | The name of a column of integers from zero, one indentation level for each row. It indents the row names. It needs `rowname`. |
 
 Name the column of row names, and give a label for its header.
 

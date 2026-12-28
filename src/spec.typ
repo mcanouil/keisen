@@ -456,6 +456,13 @@
         "label needs a rowname",
         hint: "A stubhead labels the row-name column, so name one with rowname.",
       )
+      check(
+        directive.rowname != none or directive.indent == none,
+        "table-stub",
+        "indent needs a rowname",
+        value: directive.indent,
+        hint: "An indent column indents the row names, so name one with rowname.",
+      )
       spec.stub = directive
       // The stub columns label the table rather than carry data, so they leave
       // the column list while staying in the row store for predicates.
