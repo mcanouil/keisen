@@ -41,7 +41,7 @@ package_description() {
     -e 's/^[[:space:]]\{1,\}description:[[:space:]]*\([^"'"'"'[:space:]].*[^[:space:]]\)[[:space:]]*$/\1/p' |
     head -1)"
 
-  if printf '%s\n' "${block}" | grep -qE '^[[:space:]]+description:' && [[ -z "${site}" ]]; then
+  if grep -qE '^[[:space:]]+description:' <<<"${block}" && [[ -z "${site}" ]]; then
     printf 'description: %s carries a website description this cannot read\n' "${quarto}" >&2
     printf '%s\n' "${block}" | grep -nE '^[[:space:]]+description:' | sed 's/^/  /' >&2
     return 1
