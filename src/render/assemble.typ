@@ -12,7 +12,7 @@
 #import "../parts/marks.typ": assign-marks, footer-notes, marks-for
 #import "../parts/summaries.typ": has-leading-column, summary-values
 #import "../locations.typ": PARTS
-#import "../style.typ": build-index, style-for
+#import "../style.typ": build-index, merge-styles, style-for
 #import "../theme/options.typ": option
 #import "layout.typ": (
   align-cell, column-alignments, column-cells, group-labels, label-alignment, metrics, slots-to-content,
@@ -104,14 +104,9 @@
 
   let index = colours.pairs().fold(build-index(addressable), (styles, pair) => {
     let (key, properties) = pair
-    let explicit = styles.at(key, default: (:))
-    // Deep-merge the text dictionary: a shallow merge would replace it wholesale
-    // and take the contrast fill with it, leaving black on black.
-    let merged = properties + explicit
-    if "text" in properties and "text" in explicit {
-      merged.insert("text", properties.text + explicit.text)
-    }
-    styles.insert(key, merged)
+    // The colour is the earlier style, so an explicit `text` keeps the contrast
+    // fill. Without it, a dark cell has black text.
+    styles.insert(key, merge-styles(properties, styles.at(key, default: (:))))
     styles
   })
   let alignments = column-alignments(spec, cells: cells)
