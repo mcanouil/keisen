@@ -140,7 +140,6 @@ Give these names to `table-options`.
 The function itself is on [Table parts](table-parts.qmd#table-options).
 Option names are Typst identifiers, so write them without quotes: `table-options(row-striping: true)`.
 An unknown key is an error.
-The table does not ignore it.
 The test `tests/unit/test-options-read.typ` makes sure that the code reads every declared key.
 It searches the code with the comments removed, for the key as the argument of the call that reads it.
 Thus a key that only a comment or a message names does not count.
