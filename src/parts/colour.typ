@@ -2,6 +2,7 @@
 
 #import "../data.typ": column
 #import "../format/apply.typ": matches-row
+#import "../format/number.typ": to-decimal
 #import "../utils/colour.typ": fraction-of, readable-on, sample-palette
 #import "../utils/errors.typ": check
 
@@ -39,14 +40,25 @@
   )
 }
 
+// Where a value sits on the scale, or none for a value the scale cannot place.
+// A number never goes through `to-decimal`: it refuses magnitudes past 28
+// digits, such as a p-value of 1e-40. A string does, so it reads as a formatter
+// reads it.
+#let colour-number(value) = {
+  if type(value) in (int, float, decimal) { return float(value) }
+  if type(value) != str { return none }
+  let number = to-decimal(value)
+  if number == none { none } else { float(number) }
+}
+
 // The domain spans every matching row in the column, not each group separately:
 // per-group scaling is one data-colour per group with a rows predicate, which
 // keeps one rule rather than adding an option.
 #let _domain(directive, rows, name) = {
   if directive.domain != auto { return directive.domain }
   let values = column(rows.filter(row => matches-row(directive.rows, row)), name)
-    .filter(value => type(value) in (int, float, decimal))
-    .map(value => if type(value) == decimal { float(value) } else { value })
+    .map(colour-number)
+    .filter(number => number != none)
   if values.len() == 0 { return none }
   (calc.min(..values), calc.max(..values))
 }
@@ -64,7 +76,8 @@
   for row in rows {
     if not matches-row(directive.rows, row) { continue }
     let value = row.at(name, default: none)
-    if type(value) not in (int, float, decimal) {
+    let number = colour-number(value)
+    if number == none {
       if directive.missing != none {
         styles.insert(
           str(row._index),
@@ -78,7 +91,6 @@
       continue
     }
 
-    let number = if type(value) == decimal { float(value) } else { value }
     let fraction = fraction-of(number, domain.first(), domain.last())
     if directive.reverse { fraction = 1.0 - fraction }
     let colour = sample-palette(directive.palette, fraction)

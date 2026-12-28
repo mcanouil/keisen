@@ -11,6 +11,7 @@
 
 #import "../../src/data.typ": normalise
 #import "../../src/parts/colour.typ": colour-styles, data-colour
+#import "../../src/spec.typ": build-spec
 #import "../../src/utils/colour.typ": fraction-of
 
 #let palette = (rgb("#ff0000"), rgb("#00ff00"))
@@ -135,3 +136,16 @@
 ).at("1")
 #assert("fill" not in lettered-gap, message: "a text target leaves a gap's cell unfilled")
 #assert.eq(lettered-gap.text.fill.to-hex(), "#00ffff")
+
+// --- a number written as a string takes its place on the scale ---
+
+#let written = normalise((units: ("0", "50", "100")))
+#assert.eq(fills(data-colour(palette, columns: "units"), rows: written), fills(data-colour(palette, columns: "units")))
+// A magnitude past what a decimal holds still takes its place on the scale.
+#let tiny = normalise((units: (1e-40, 0.5, 1.0)))
+#assert.eq(fills(data-colour(palette, columns: "units"), rows: tiny).first(), "#ff0000")
+
+// A column of gaps only is what filtered data looks like, and `columns: auto`
+// names no column, so neither is refused.
+#let _ = build-spec((units: (none, none)), (data-colour(palette, columns: "units"),), (:))
+#let _ = build-spec((name: ("a", "b")), (data-colour(palette),), (:))
