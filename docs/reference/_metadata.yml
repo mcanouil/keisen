@@ -4,6 +4,9 @@
 # the choice is made here rather than inferred.
 sidebar: reference
 
+# Lets assets/theme.scss style the reference pages alone.
+body-classes: keisen-reference
+
 # typst-render names each page's images after the page, and two sections hold an
 # index.qmd, so each section writes into a directory of its own.
 extensions:
