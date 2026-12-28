@@ -1,29 +1,90 @@
 ---
+engine: markdown
 title: "Entry point"
 subtitle: "The one function a document calls, and the three selectors every directive takes."
 description: "display-table, the shape of the data it accepts, the order directives apply in, and the column, row, and group selectors."
+extensions:
+  typst-render:
+    preamble: "/reference/_data/display-table.typ"
 ---
 
-## Entry point
+## Data used on this page
 
-```typst
-display-table(
-  data,                    // first positional: rows or columns
-  ..directives,            // any number of directives, applied in order
-  theme: theme-default(),  // option dictionary
-  spec: none,              // a built specification, rendered instead
-)
+The examples on this page use this dataset.
+To run an example, put this code before it.
+
+```{typst}
+//| file: _data/display-table.typ
+//| echo: true
+//| output: false
 ```
 
-`data` is either an array of dictionaries, one per row, or a dictionary of equal-length arrays, one per column.
-Every row gains a reserved `_index` key holding its position in the input, which is what row predicates read.
+## Functions
 
-Directives are plain dictionaries applied in the order written.
-For a given cell and property the last matching directive wins, so "format the column, then override a few rows" reads the way it is written.
+| Function | Effect |
+| --- | --- |
+| [`display-table`](#display-table) | Builds a table from data and directives. |
 
-## Selectors
+: Entry point {.striped .hover tbl-colwidths="[30,70]"}
 
-Three arguments recur throughout, and all three accept the same shapes.
+## `display-table` {#display-table}
+
+`display-table(data, ..directives, theme: theme-default(), spec: none)`
+
+Use this function to build a table.
+A directive is a call, such as `columns-label`, that changes one thing in the table.
+
+| Argument | Default | Meaning |
+| --- | --- | --- |
+| `data` | | The first positional argument: an array of dictionaries, one for each row, or a dictionary of arrays of equal length, one for each column. |
+| `..directives` | | Any number of directives. |
+| `theme` | `theme-default()` | A dictionary of options, such as the result of `theme-booktabs()`. A `table-options` directive replaces its values. |
+| `spec` | `none` | A [serialised specification](serialised.qmd) that Keisen renders instead of the data and the directives of the call. |
+
+Each row gets the key `_index`, which is its position in the data, counted from zero.
+Row predicates can read it, and your data cannot have a column with this name.
+A named argument other than `theme` and `spec` stops the compilation with an error, such as `display-table: unknown argument them. The named arguments are theme and spec.`
+
+Keisen applies the directives in the order in which you write them.
+For labels, widths, alignments, formats, substitutions, styles, colours, row groups and options, a later directive wins where two set the same thing for the same column or cell.
+Two cases do not follow this order: a substitution wins over a format, and `table-style` wins over `data-colour`.
+
+Give the rows as an array of dictionaries.
+The columns come in the order in which their names first appear in the rows.
+
+```{typst}
+//| echo: true
+//| alt: "A table of four cities with the columns region, city, units and price."
+#display-table(sales)
+```
+
+Give the columns as a dictionary of arrays, when your data is already in columns.
+The columns come in the order of the keys.
+
+```{typst}
+//| echo: true
+//| alt: "A table of two cities with the columns city and units."
+#display-table((
+  city: ("Lille", "Nice"),
+  units: (1240, 2310),
+))
+```
+
+Give a theme to change the look of the whole table.
+See [Themes](themes.qmd) for the presets and their option keys.
+
+```{typst}
+//| echo: true
+//| alt: "A table of four cities with a light rule under the column labels and no rule above or below the table."
+#display-table(sales, theme: theme-minimal())
+```
+
+To build a table from a specification, for example one that `json()` reads, give it as `spec:`, as [Serialised specifications](serialised.qmd) describes.
+
+## Selectors {#selectors}
+
+Formats, substitutions, `data-colour`, summaries and locations take selectors.
+Three arguments recur, and they accept the same shapes.
 
 | Argument | Accepts |
 | --- | --- |
@@ -35,3 +96,62 @@ Three arguments recur throughout, and all three accept the same shapes.
 
 Every predicate takes exactly one argument.
 Typst closures fail on arity mismatch, and `row => row.margin < 0.05` is what people write, so row position travels on `row._index` rather than as a second parameter.
+
+In [`cells-summary`](locations.qmd#cells-summary) and [`cells-grand-summary`](locations.qmd#cells-grand-summary), `rows` selects summary rows, by label or by position, and a predicate reads the label.
+
+The examples use [`table-style`](table-parts.qmd#table-style) to show which cells a selector reaches.
+`auto`, the default, selects everything: here, all the columns of the first row.
+
+```{typst}
+//| echo: true
+//| alt: "A table of four cities where all four cells of the first row, Lille, have a yellow fill."
+#display-table(
+  sales,
+  table-style(
+    style(fill: yellow.lighten(60%)),
+    locations: cells-body(columns: auto, rows: 0),
+  ),
+)
+```
+
+A name selects one column.
+
+```{typst}
+//| echo: true
+//| alt: "A table of four cities where the four cells of the price column have a yellow fill."
+#display-table(
+  sales,
+  table-style(
+    style(fill: yellow.lighten(60%)),
+    locations: cells-body(columns: "price"),
+  ),
+)
+```
+
+An array selects several, here two row positions, counted from zero.
+
+```{typst}
+//| echo: true
+//| alt: "A table of four cities where the units of Lille and of Nice have a yellow fill."
+#display-table(
+  sales,
+  table-style(
+    style(fill: yellow.lighten(60%)),
+    locations: cells-body(columns: "units", rows: (0, 2)),
+  ),
+)
+```
+
+A predicate selects by a test, here on the values of each row.
+
+```{typst}
+//| echo: true
+//| alt: "A table of four cities where the rows of Lille and Nice, which have more than 1000 units, have a yellow fill."
+#display-table(
+  sales,
+  table-style(
+    style(fill: yellow.lighten(60%)),
+    locations: cells-body(rows: row => row.units > 1000),
+  ),
+)
+```
