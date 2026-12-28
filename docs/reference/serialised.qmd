@@ -87,7 +87,10 @@ This one adds a stub with groups, a summary for each group and a footnote on a c
   kind: "display-table",
   data: sales,
   stub: (rowname: "city", group: "region"),
-  summaries: ((name: "aggregate-sum", label: "Subtotal", columns: "units"),),
+  summaries: ((
+    name: "aggregate-sum",
+    label: "Subtotal", columns: "units",
+  ),),
   footnotes: ((
     note: "Price per unit.",
     locations: (part: "column-labels", columns: "price"),
