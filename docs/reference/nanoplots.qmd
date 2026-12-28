@@ -46,6 +46,8 @@ The line is scaled to [the domain of the column](#shared-scale), and [a gap](#ga
 | `stroke` | `auto` | The colour of the line. With `auto`, the [colour of the text](#colour-and-zero) around the plot. |
 | `thickness` | `0.6pt` | The thickness of the line. A reading with no reading beside it shows as a dot with this radius. |
 
+: {tbl-colwidths="[22,13,65]"}
+
 With the defaults, the line has the colour of the text.
 All the rows share one scale, so the line for Hull stays almost flat.
 
@@ -67,7 +69,10 @@ Give `stroke` to set the colour of the line.
 #display-table(
   shops,
   columns-hide("profit"),
-  format-nanoplot("visits", plot: nanoplot-line(stroke: red), width: 6em),
+  format-nanoplot(
+    "visits", plot: nanoplot-line(stroke: red),
+    width: 6em,
+  ),
 )
 ```
 
@@ -84,6 +89,8 @@ A reading with no reading beside it shows as its mark only.
 | `stroke` | `auto` | The colour of the line and of the marks. With `auto`, the [colour of the text](#colour-and-zero) around the plot. |
 | `thickness` | `0.6pt` | The thickness of the line. |
 | `radius` | `1pt` | The radius of each mark. |
+
+: {tbl-colwidths="[22,13,65]"}
 
 With the defaults, each mark has a radius of `1pt`.
 
@@ -105,7 +112,10 @@ Give `radius` to change the size of the marks.
 #display-table(
   shops,
   columns-hide("profit"),
-  format-nanoplot("visits", plot: nanoplot-points(radius: 1.6pt), width: 6em),
+  format-nanoplot(
+    "visits", plot: nanoplot-points(radius: 1.6pt),
+    width: 6em,
+  ),
 )
 ```
 
@@ -130,7 +140,10 @@ With the defaults, the bars of the `profit` column go up from zero for a profit 
 #display-table(
   shops,
   columns-hide("visits"),
-  format-nanoplot("profit", plot: nanoplot-bar(), width: 6em, height: 1.6em),
+  format-nanoplot(
+    "profit", plot: nanoplot-bar(),
+    width: 6em, height: 1.6em,
+  ),
 )
 ```
 
@@ -142,7 +155,10 @@ Give `fill` to set the colour of the bars.
 #display-table(
   shops,
   columns-hide("visits"),
-  format-nanoplot("profit", plot: nanoplot-bar(fill: teal), width: 6em, height: 1.6em),
+  format-nanoplot(
+    "profit", plot: nanoplot-bar(fill: teal),
+    width: 6em, height: 1.6em,
+  ),
 )
 ```
 
@@ -166,7 +182,10 @@ With the defaults, each cell has a bar and its value.
 //| alt: "A table of four items with a bar and its value for each. Lamp 41, Desk 17 and Chair 88 go right from zero, Chair the longest. Shelf -6 has a short bar that goes left from zero."
 #display-table(
   stock,
-  format-nanoplot("units", plot: nanoplot-value-bar(), width: 8em),
+  format-nanoplot(
+    "units", plot: nanoplot-value-bar(),
+    width: 8em,
+  ),
 )
 ```
 
@@ -177,7 +196,10 @@ Set `axis: true` to show the ends of the track.
 //| alt: "The same table of four items, with -6 and 88 written above and below the bars at the two ends of the track."
 #display-table(
   stock,
-  format-nanoplot("units", plot: nanoplot-value-bar(axis: true), width: 8em),
+  format-nanoplot(
+    "units", plot: nanoplot-value-bar(axis: true),
+    width: 8em,
+  ),
 )
 ```
 
