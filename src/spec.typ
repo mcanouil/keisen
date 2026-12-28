@@ -5,8 +5,10 @@
 ///! emitting markup. Validation runs once on the folded spec rather than inside
 ///! each directive, which is what makes directive order free.
 
-#import "data.typ": column-names, group-rows, normalise
+#import "data.typ": column, column-names, group-rows, normalise
+#import "parts/colour.typ": colour-number
 #import "parts/spanners.typ": validate-spanners
+#import "parts/substitutions.typ": is-missing
 #import "parts/summaries.typ": infinite-columns
 #import "parts/stub.typ": stub-column-names
 #import "format/apply.typ": (
@@ -391,7 +393,9 @@
         or (
           type(directive.domain) == array
             and directive.domain.len() == 2
-            and directive.domain.all(edge => type(edge) in (int, float, decimal))
+            and directive.domain.all(edge => (
+              type(edge) in (int, float, decimal) and not float(edge).is-nan() and not float(edge).is-infinite()
+            ))
         ),
       "data-colour",
       "domain must be auto or a low and a high",
@@ -400,6 +404,21 @@
     )
     for name in named(directive.columns, str) { check-column(known, "data-colour", name) }
     check-selector(directive.rows, int)
+    // A column spelled out that holds text and no number would stay plain. A
+    // column of gaps only, or no matching row, is what filtered data looks like,
+    // and a missing colour has something to draw in every cell.
+    if directive.missing == none and named(directive.columns, str).len() > 0 {
+      let rows = spec.data.filter(row => matches-row(directive.rows, row))
+      for name in named(directive.columns, str) {
+        let values = column(rows, name).filter(value => not is-missing(value))
+        check(
+          values.len() == 0 or values.any(value => colour-number(value) != none),
+          "data-colour",
+          "column " + column-name(name) + " holds no number to colour",
+          hint: "Name a column of numbers, or give a missing colour for the cells the scale cannot place.",
+        )
+      }
+    }
   }
 
   spec

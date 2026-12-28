@@ -2,10 +2,13 @@
 
 ## Unreleased
 
-- docs: The README example defines its data and passes `columns:` to `cells-column-labels`, so it compiles as written. (#150)
 - feat: Add the `keisen` Claude Code plugin and skill, which teach coding agents to author Keisen tables against the reference pages.
 - fix: Numbers stay aligned when a table sets `table-font` or `table-font-size`, or uses `theme-compact`. They no longer wrap, overlap or leave gaps. (#153)
 - fix: In a column with a bold row, the unit or exponent of a regular row sits right beside its digits. (#154)
+- fix: Numeric strings, such as a CSV column, now take the colours of `data-colour`, under `columns: auto` too. A named column with no number is now an error. (#155)
+- fix: In `data-colour`, NaN is a gap and takes the `missing` colour, which now accepts a hex string. An infinite value with an automatic domain, even in a column of only infinities, and a domain with an infinite or NaN edge are now clear errors. (#155)
+- fix: Text on a translucent fill is now black or white according to how the fill looks over a white page, so a pale fill keeps black text. (#155)
+- docs: The README example defines its data and passes `columns:` to `cells-column-labels`, so it compiles as written. (#150)
 
 ## 0.3.0 (2026-12-10)
 

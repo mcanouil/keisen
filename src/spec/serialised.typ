@@ -50,6 +50,7 @@
   aggregate-count, aggregate-max, aggregate-mean, aggregate-median, aggregate-min,
   aggregate-standard-deviation, aggregate-sum,
 )
+#import "../utils/colour.typ": is-hex-colour, resolve-colour
 #import "../utils/errors.typ": check, fail, fail-enum
 
 // Every formatter that takes no closure. `format`, `format-cell` and
@@ -218,35 +219,9 @@
 // Text arrives as strings, since JSON has no content type.
 #let _content(value) = if type(value) == str { [#value] } else { value }
 
-// A hex colour, which is also how a stroke written as one string is told apart
-// from a stroke written as a thickness: both are strokes Typst takes, and JSON
-// has one spelling for the two.
-//
-// The lengths are the ones `rgb` reads: three or four digits, six, or eight. A
-// looser range let "#12345" through this test and into `rgb`, which reported it
-// in Typst's words rather than in the package's.
-#let _is-colour(value) = (
-  type(value) == str and value.match(regex("^#([0-9A-Fa-f]{3,4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$")) != none
-)
-
-// Colours arrive as strings too, since JSON has no way to spell rgb(). A
-// string that is not a colour is reported here rather than inside the renderer.
-//
-// The scope is the caller's, since a palette belongs to `data-colour` while a
-// fill belongs to no public directive at all. `key` names the key the caller
-// wrote, which is what tells one colour in a style from another.
-#let _colour(value, scope, key) = {
-  if type(value) != str { return value }
-  if not _is-colour(value) {
-    fail(
-      scope,
-      key + " is not a colour",
-      value: value,
-      hint: "Write it as a hex string, for example \"#08519c\".",
-    )
-  }
-  rgb(value)
-}
+// JSON has no `rgb()`, so a colour arrives as a string. The string must start
+// with a hash, and a string that is not a colour stops with an error here.
+#let _colour = resolve-colour.with(require-hash: true)
 
 #let _selector(value) = if value == none { auto } else { value }
 
@@ -378,7 +353,7 @@
   if type(value) == str {
     // `rgb` rather than `_colour`: the string was just read as a colour, so the
     // check `_colour` would run again cannot fail.
-    return if _is-colour(value) { rgb(value) } else {
+    return if is-hex-colour(value) { rgb(value) } else {
       _length(value, "display-table", what: "a thickness")
     }
   }

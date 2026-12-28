@@ -2,15 +2,12 @@
 
 #import "../data.typ": column
 #import "../format/apply.typ": matches-row
-#import "../utils/colour.typ": fraction-of, readable-on, sample-palette
-#import "../utils/errors.typ": check
+#import "../format/number.typ": to-decimal
+#import "../utils/colour.typ": fraction-of, readable-on, resolve-colour, sample-palette
+#import "../utils/errors.typ": check, column-name, fail
 
 // `palette` is a positional argument for the same reason `columns` is on the
 // format family: a positional parameter cannot carry a default.
-// A palette entry may be written as a hex string, which reads better in a
-// document than rgb() around every stop.
-#let _colour(value) = if type(value) == str { rgb(value) } else { value }
-
 #let data-colour(
   palette,
   columns: auto,
@@ -20,7 +17,11 @@
   missing: none,
   reverse: false,
 ) = {
-  let stops = if type(palette) == array { palette.map(_colour) } else { (_colour(palette),) }
+  let stops = (if type(palette) == array { palette } else { (palette,) }).map(stop => resolve-colour(
+    stop,
+    "data-colour",
+    "palette",
+  ))
   check(
     stops.len() > 0,
     "data-colour",
@@ -34,19 +35,43 @@
   rows: rows,
   domain: domain,
   target: target,
-  missing: missing,
+  missing: resolve-colour(missing, "data-colour", "missing"),
   reverse: reverse,
   )
+}
+
+// Where a value sits on the scale, or none for a value the scale cannot place.
+// A number never goes through `to-decimal`: it refuses magnitudes past 28
+// digits, such as a p-value of 1e-40. A string does, so it reads as a formatter
+// reads it.
+#let colour-number(value) = {
+  if type(value) in (int, float, decimal) {
+    // NaN is a gap, as `is-missing` says.
+    let number = float(value)
+    return if number.is-nan() { none } else { number }
+  }
+  if type(value) != str { return none }
+  let number = to-decimal(value)
+  if number == none { none } else { float(number) }
 }
 
 // The domain spans every matching row in the column, not each group separately:
 // per-group scaling is one data-colour per group with a rows predicate, which
 // keeps one rule rather than adding an option.
 #let _domain(directive, rows, name) = {
-  if directive.domain != auto { return directive.domain }
-  let values = column(rows.filter(row => matches-row(directive.rows, row)), name)
-    .filter(value => type(value) in (int, float, decimal))
-    .map(value => if type(value) == decimal { float(value) } else { value })
+  if directive.domain != auto { return directive.domain.map(float) }
+  let matched = rows.filter(row => matches-row(directive.rows, row))
+  let numbers = column(matched, name).map(colour-number)
+  // A span that ends at infinity places no value on the palette.
+  let infinite = numbers.position(number => number != none and number.is-infinite())
+  if infinite != none {
+    fail(
+      "data-colour",
+      "column " + column-name(name) + " holds an infinite value in row " + str(matched.at(infinite)._index),
+      hint: "Give a domain, such as domain: (0, 100), which clamps an infinite value.",
+    )
+  }
+  let values = numbers.filter(number => number != none)
   if values.len() == 0 { return none }
   (calc.min(..values), calc.max(..values))
 }
@@ -64,7 +89,8 @@
   for row in rows {
     if not matches-row(directive.rows, row) { continue }
     let value = row.at(name, default: none)
-    if type(value) not in (int, float, decimal) {
+    let number = colour-number(value)
+    if number == none {
       if directive.missing != none {
         styles.insert(
           str(row._index),
@@ -78,7 +104,6 @@
       continue
     }
 
-    let number = if type(value) == decimal { float(value) } else { value }
     let fraction = fraction-of(number, domain.first(), domain.last())
     if directive.reverse { fraction = 1.0 - fraction }
     let colour = sample-palette(directive.palette, fraction)

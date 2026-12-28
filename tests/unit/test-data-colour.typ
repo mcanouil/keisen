@@ -11,7 +11,8 @@
 
 #import "../../src/data.typ": normalise
 #import "../../src/parts/colour.typ": colour-styles, data-colour
-#import "../../src/utils/colour.typ": fraction-of
+#import "../../src/spec.typ": build-spec
+#import "../../src/utils/colour.typ": fraction-of, readable-on
 
 #let palette = (rgb("#ff0000"), rgb("#00ff00"))
 #let spread = normalise((units: (0, 50, 100)))
@@ -135,3 +136,38 @@
 ).at("1")
 #assert("fill" not in lettered-gap, message: "a text target leaves a gap's cell unfilled")
 #assert.eq(lettered-gap.text.fill.to-hex(), "#00ffff")
+
+// --- a number written as a string takes its place on the scale ---
+
+#let written = normalise((units: ("0", "50", "100")))
+#assert.eq(fills(data-colour(palette, columns: "units"), rows: written), fills(data-colour(palette, columns: "units")))
+// A magnitude past what a decimal holds still takes its place on the scale.
+#let tiny = normalise((units: (1e-40, 0.5, 1.0)))
+#assert.eq(fills(data-colour(palette, columns: "units"), rows: tiny).first(), "#ff0000")
+
+// A column of gaps only is what filtered data looks like, and `columns: auto`
+// names no column, so neither is refused.
+#let _ = build-spec((units: (none, none)), (data-colour(palette, columns: "units"),), (:))
+#let _ = build-spec((name: ("a", "b")), (data-colour(palette),), (:))
+
+// --- NaN is a gap, and takes the missing colour, which may be a hex string ---
+
+#let undefined = normalise((units: (0.0, float.nan, 100.0)))
+#assert.eq(
+  fills(data-colour(palette, columns: "units", missing: "#cccccc"), rows: undefined),
+  ("#ff0000", "#cccccc", "#00ff00"),
+)
+// An explicit domain clamps an infinity, as it does any value outside it.
+#let endless = normalise((units: (0.0, float.inf)))
+#assert.eq(fills(data-colour(palette, columns: "units", domain: (0, 1)), rows: endless).last(), "#00ff00")
+// Typst reads a hex string with no hash, so a palette written so keeps working.
+#assert.eq(fills(data-colour(("ff0000", "00ff00"), columns: "units")).first(), "#ff0000")
+// A decimal edge places a value as a float edge does.
+#assert.eq(fills(data-colour(palette, columns: "units", domain: (decimal("0"), 100))), plain)
+
+// --- Text contrast weighs the alpha of a fill, over a white page ---
+
+#assert.eq(readable-on(rgb(0, 0, 0, 10)), black)
+#assert.eq(readable-on(rgb(0, 0, 0, 240)), white)
+#assert.eq(readable-on(rgb("#08306b")), white)
+#assert.eq(readable-on(luma(95%)), black)
