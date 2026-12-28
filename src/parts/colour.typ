@@ -2,7 +2,7 @@
 
 #import "../data.typ": column
 #import "../format/apply.typ": matches-row
-#import "../format/number.typ": to-decimal
+#import "../format/number.typ": fits-decimal, plain-digits
 #import "../utils/colour.typ": fraction-of, readable-on, resolve-colour, sample-palette
 #import "../utils/errors.typ": check, column-name, fail
 
@@ -41,9 +41,9 @@
 }
 
 // Where a value sits on the scale, or none for a value the scale cannot place.
-// A number never goes through `to-decimal`: it refuses magnitudes past 28
-// digits, such as a p-value of 1e-40. A string does, so it reads as a formatter
-// reads it.
+// Nothing goes through `to-decimal`: it refuses magnitudes past 28 digits, such
+// as a p-value of 1e-40. A string reads as the float of the same value, but one
+// with no exponent and more than 28 digits is an identifier.
 #let colour-number(value) = {
   if type(value) in (int, float, decimal) {
     // NaN is a gap, as `is-missing` says.
@@ -51,8 +51,9 @@
     return if number.is-nan() { none } else { number }
   }
   if type(value) != str { return none }
-  let number = to-decimal(value)
-  if number == none { none } else { float(number) }
+  let text = plain-digits(value)
+  if text == none or (text == value and not fits-decimal(text)) { return none }
+  float(text)
 }
 
 // The domain spans every matching row in the column, not each group separately:

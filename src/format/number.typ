@@ -16,14 +16,42 @@
 
 // The exact largest decimal, which the rounding below measures its shift
 // against. `_limit` above is a conservative float bound that sits under it, and
-// `_fits` closes the gap between the two by counting digits.
+// `fits-decimal` closes the gap between the two by counting digits.
 #let _decimal-max = decimal("79228162514264337593543950335")
 
-#let _numeric = regex("^[+-]?\d+(\.\d+)?$")
+#let _NUMERIC = regex("^([+-]?)([0-9]+)(?:\.([0-9]+))?(?:[eE]([+-]?[0-9]+))?$")
+
+// A numeric string with its exponent written out as digits, so "1e-05" gives
+// "0.00001", or none for a string that is not a number. A string with no
+// exponent is returned as it is.
+//
+// The range of a float bounds the exponent. A value past it is refused, because
+// a float reads "1e400" as infinity and "1e-400" as zero.
+#let plain-digits(text) = {
+  let found = text.match(_NUMERIC)
+  if found == none { return none }
+  let (sign, integer, fraction, exponent) = found.captures
+  if exponent == none { return text }
+
+  let digits = integer + if fraction == none { "" } else { fraction }
+  if digits.trim("0") == "" { return sign + "0" }
+  let number = float(text)
+  if number == 0 or number.is-infinite() { return none }
+
+  let point = integer.len() + int(exponent)
+  let whole = if point > 0 {
+    digits.slice(0, calc.min(point, digits.len())) + "0" * calc.max(0, point - digits.len())
+  } else {
+    "0"
+  }
+  let rest = "0" * calc.max(0, -point) + digits.slice(calc.clamp(point, 0, digits.len()))
+  let rest = rest.trim("0", at: end)
+  sign + whole + if rest == "" { "" } else { "." + rest }
+}
 
 // Digits a decimal literal would need, counting the fractional ones that a
 // leading run of zeroes pushes beyond the scale.
-#let _fits(text) = {
+#let fits-decimal(text) = {
   let parts = text.trim("-", at: start).trim("+", at: start).split(".")
   let integer = parts.first().trim("0", at: start)
   let fraction = if parts.len() > 1 { parts.at(1) } else { "" }
@@ -42,13 +70,13 @@
     let text = str(value)
     // Exponent forms are the scientific formatter's business, not this one's.
     if "e" in text or "E" in text { return none }
-    if not _fits(text) { return none }
+    if not fits-decimal(text) { return none }
     return decimal(text)
   }
   if kind == str {
-    if value.match(_numeric) == none { return none }
-    if not _fits(value) { return none }
-    return decimal(value)
+    let text = plain-digits(value)
+    if text == none or not fits-decimal(text) { return none }
+    return decimal(text)
   }
   none
 }

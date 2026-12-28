@@ -7,7 +7,7 @@
 ///! full, so the digits are always there to read.
 
 #import "../utils/errors.typ": fail, fail-enum
-#import "number.typ": convention, format-family, format-value, resolve-decimals, unbounded
+#import "number.typ": convention, format-family, format-value, plain-digits, resolve-decimals, unbounded
 
 // A decimal holds 28 to 29 significant digits, and a mantissa needs far fewer,
 // so the digit run is cut to what can be constructed.
@@ -27,8 +27,8 @@
     return str(calc.abs(value))
   }
   if kind == str {
-    if value.match(regex("^[+-]?\d+(\.\d+)?$")) == none { return none }
-    return value.trim("-", at: start).trim("+", at: start)
+    let text = plain-digits(value)
+    return if text != none { text.trim("-", at: start).trim("+", at: start) }
   }
   none
 }

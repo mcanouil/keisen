@@ -30,6 +30,8 @@ Doc-only: this file documents names already in the code, it does not change any.
 | location | a set of cell addresses | What `cells-*` expands to: `(part, row-id, column-id)`. |
 | slots | alignment dictionary | `(sign, prefix, integer, separator, fraction, exponent, suffix)` returned by built-in formatters. |
 | accounting form | negative number in parentheses | `negative: "parentheses"`: `(` fills the sign slot and `)` ends the suffix slot. |
+| numeric string | string that reads as a number | Digits, with an optional sign, fraction and exponent, such as `"-1.5e3"`; `plain-digits` holds the test. |
+| plain digits | numeric string with no exponent | What `plain-digits` returns: `"1e-05"` gives `"0.00001"`. |
 | compact number | number with a unit for its size | `compact: true`: `K`, `M`, `B` or `T` starts the suffix slot. |
 | fits | per-style slot widths | `(style, fraction, exponent)` for each text style in a numeric column; part of the metrics `styled-metrics` returns. |
 | value marker | stand-in for a combine source | Text holding the index between two U+F8FF characters; a combine pattern is called with one per source so its output can be split. |
