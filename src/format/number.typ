@@ -200,7 +200,9 @@
 #let unbounded(value, options) = {
   let written = options.at("infinity", default: none)
   if written == none or value not in (float.inf, -float.inf) { return none }
-  if value == -float.inf { [#"\u{2212}"] + written } else { written }
+  if value != -float.inf { return written }
+  // Scientific notation and byte sizes have no `negative` option.
+  if options.at("negative", default: "minus") == "parentheses" { [(] + written + [)] } else { [#"\u{2212}"] + written }
 }
 
 #let format-value(value, options) = {
@@ -253,7 +255,15 @@
   let zero = integer.trim("0") == "" and fraction.trim("0") == ""
   // U+2212 MINUS SIGN rather than a hyphen, as Typst itself writes a negative
   // number and as the exponent of `format-scientific` already reads.
-  let sign = if negative and (not zero or options.negative-zero) {
+  let signed = negative and (not zero or options.negative-zero)
+  // Accounting form: `(` takes the sign slot and `)` ends the suffix slot, so
+  // the digits stay aligned with the positive rows.
+  let parentheses = signed and options.at("negative", default: "minus") == "parentheses"
+  let suffix = options.at("suffix", default: none)
+  if parentheses { suffix = if suffix == none { [)] } else { suffix + [)] } }
+  let sign = if parentheses {
+    "("
+  } else if signed {
     "\u{2212}"
   } else if options.sign and not negative and not zero {
     "+"
@@ -269,7 +279,7 @@
     separator: if shown > 0 { options.decimal-separator } else { "" },
     fraction: fraction,
     exponent: options.at("exponent", default: none),
-    suffix: options.at("suffix", default: none),
+    suffix: suffix,
   )
 }
 
@@ -425,6 +435,8 @@
   // `auto` means the theme decides, through number-rounding.
   rounding: auto,
   negative-zero: false,
+  // "minus" or "parentheses", the accounting form.
+  negative: "minus",
   prefix: none,
   suffix: none,
   exponent: none,
@@ -434,6 +446,9 @@
   scope: "format-number",
 ) = {
   let places = _exclusive(scope, decimals, significant)
+  if negative not in ("minus", "parentheses") {
+    fail-enum(scope, "negative", negative, ("minus", "parentheses"))
+  }
 
   format-family(
     columns,
@@ -454,6 +469,7 @@
         sign: sign,
         rounding: convention(rounding, conventions.rounding),
         negative-zero: negative-zero,
+        negative: negative,
       ),
     ),
     rows: rows,

@@ -1,4 +1,5 @@
 ---
+engine: markdown
 title: "Formatters"
 subtitle: "Turning a value into the notation it is read in."
 description: "Keisen's formatters: numbers, integers, percentages, currency, scientific notation, byte sizes, dates, markup, and substitutions."
@@ -11,10 +12,10 @@ Each takes `columns` as a required first positional argument and `rows` as a nam
 | --- | --- |
 | `format(columns, function, rows: auto)` | Any `value => content`. The escape hatch the others are built on. |
 | `format-cell(columns, function, rows: auto)` | Any `row => content`. Receives the whole input row, hidden columns and `_index` included, for a cell that depends on its neighbours. |
-| `format-number(columns, ..)` | `decimals: auto` (two places), `significant: none`, `grouping: 3`, `group-separator: auto`, `decimal-separator: auto`, `scale: 1`, `sign: false`, `rounding: auto`, `negative-zero: false`, `infinity: none`, `prefix`, `suffix`. |
+| `format-number(columns, ..)` | `decimals: auto` (two places), `significant: none`, `grouping: 3`, `group-separator: auto`, `decimal-separator: auto`, `scale: 1`, `sign: false`, `rounding: auto`, `negative-zero: false`, `negative: "minus"`, `infinity: none`, `prefix`, `suffix`. |
 | `format-integer(columns, ..)` | `format-number` with no fractional part. Passing `decimals` or `significant` is an error. |
-| `format-percent(columns, ..)` | `decimals: auto` (one place), `significant: none`, `scale: 100`, `symbol: [%]`, `space: true`. |
-| `format-currency(columns, ..)` | `currency: "EUR"`, `decimals: auto`, `significant: none`, `symbol: auto`, `position: start`, `space: auto`. |
+| `format-percent(columns, ..)` | `decimals: auto` (one place), `significant: none`, `scale: 100`, `symbol: [%]`, `space: true`, `negative: "minus"`. |
+| `format-currency(columns, ..)` | `currency: "EUR"`, `decimals: auto`, `significant: none`, `symbol: auto`, `position: start`, `space: auto`, `negative: "minus"`. |
 | `format-scientific(columns, ..)` | `decimals: auto` (two places), `exponent: "power"` or `"e"`, `decimal-separator: auto`, `rounding: auto`, `infinity: none`. |
 | `format-bytes(columns, ..)` | `base: 1024`, `decimals: auto` (one place), `group-separator: auto`, `decimal-separator: auto`, `rounding: auto`, `infinity: none`. |
 | `format-date(columns, ..)` | `pattern: auto`. Takes a `datetime` or an ISO-8601 string. |
@@ -29,6 +30,19 @@ A separator left at `auto` is the theme's, through `number-group-separator` and 
 An argument written on the directive wins over the theme, as everywhere else.
 
 A negative value gets the minus sign U+2212 (−), not the hyphen U+002D (-), as Typst writes a negative number.
+
+With `negative: "parentheses"`, a negative number shows in parentheses, as in an accounting table: `(1 500.25)`.
+The parentheses go around the prefix and the suffix, so a currency shows `(€1 500.25)` and a percentage shows `(15.0 %)`.
+The digits and the decimal marks stay aligned with the positive rows.
+`format-number`, `format-integer`, `format-percent` and `format-currency` take `negative`, and a summary row uses the same format as its column.
+A value that rounds to zero gets no parentheses, unless `negative-zero: true` is set.
+A negative infinity that `infinity:` writes also shows in parentheses.
+
+```{typst}
+//| file: ../../tests/visual/accounting.typ
+//| echo: true
+//| alt: "Two tables. In the first, negative amounts, percentages and prices show in parentheses, in the rows and in the total, and their decimal marks line up with the positive values. The second table joins an estimate and its error in one column, with a negative estimate shown as (0.40)."
+```
 
 Only finite numbers are formatted, and an infinite value is an error unless `infinity:` says what to write for one.
 What it writes is opaque content, so it takes no part in the decimal alignment of the column around it.
