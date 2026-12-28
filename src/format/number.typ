@@ -282,6 +282,54 @@
   )
 }
 
+// Divides `value` by `step` while its magnitude reaches `step` and one of the
+// `count` units is larger, then renders it. Past the last unit the number grows
+// instead, since inventing a prefix nobody reads helps nobody.
+//
+// `render(index, value)` returns the slots of the signed number in unit `index`.
+#let in-units(value, step, count, group-separator, render) = {
+  let index = 0
+  while calc.abs(value) >= step and index < count - 1 {
+    value = value / step
+    index += 1
+  }
+
+  let slots = render(index, value)
+
+  // Rounding can carry into the next unit: 999 950 is 999.95 K, and 1000.0 K is
+  // a number that the next unit exists to say. The unit is chosen before the
+  // rounding that decides this, so it is chosen again afterwards.
+  if index < count - 1 and slots.integer.replace(group-separator, "") == str(step) {
+    return render(index + 1, value / step)
+  }
+
+  slots
+}
+
+// The first entry is no unit, for a value below a thousand.
+#let _COMPACT-UNITS = (none, [K], [M], [B], [T])
+
+// `own-places` says that the caller gave neither `decimals` nor `significant` and
+// no formatter brought a count, so the places are for this function to choose.
+// `unit-place` says that a value with a unit takes one place where its count is
+// 0, so the unit does not round the value away.
+#let _compact-value(value, options, own-places, unit-place) = {
+  let number = to-decimal(value)
+  if number == none { return format-value(value, options) }
+  // `scale` applies once, before the unit is chosen.
+  if options.scale != 1 { number = number * decimal(str(options.scale)) }
+
+  let render(index, scaled) = {
+    let changes = (scale: 1, suffix: _COMPACT-UNITS.at(index) + options.suffix)
+    // A whole value below a thousand has nothing after the point to show.
+    if index == 0 and own-places and calc.round(scaled) == scaled { changes.decimals = 0 }
+    if unit-place and index > 0 and options.decimals == 0 { changes.decimals = 1 }
+    format-value(scaled, options + changes)
+  }
+
+  in-units(number, decimal(1000), _COMPACT-UNITS.len(), options.group-separator, render)
+}
+
 // `columns` is a required positional argument throughout the format family:
 // Typst positional parameters cannot carry defaults, so "every column" is
 // written explicitly as `auto`.
@@ -436,6 +484,10 @@
   negative-zero: false,
   // "minus" or "parentheses", the accounting form.
   negative: "minus",
+  // Writes a large number with a unit: K, M, B or T.
+  compact: false,
+  // For the formatters of this family only: see `_compact-value`.
+  unit-place: false,
   prefix: none,
   suffix: none,
   exponent: none,
@@ -445,15 +497,32 @@
   scope: "format-number",
 ) = {
   let places = _exclusive(scope, decimals, significant)
+  if type(compact) != bool {
+    fail-type(scope, "compact", compact, "a boolean")
+  }
+  // A negative count rounds to tens or more, which leaves nothing of a number
+  // that is below a thousand in its unit.
+  check(
+    not compact or places >= 0,
+    scope,
+    "decimals must be 0 or more when compact is true",
+    value: places,
+    hint: "Use significant to round to fewer digits.",
+  )
+  if type(unit-place) != bool {
+    fail-type(scope, "unit-place", unit-place, "a boolean")
+  }
+  // A compact number takes one place of its own, not two.
+  let own-places = compact and decimals == auto and significant == none
+  if own-places { places = 1 }
   if negative not in ("minus", "parentheses") {
     fail-enum(scope, "negative", negative, ("minus", "parentheses"))
   }
 
   format-family(
     columns,
-    conventions => value => format-value(
-      value,
-      (
+    conventions => {
+      let options = (
         scope: scope,
         prefix: prefix,
         suffix: suffix,
@@ -469,8 +538,13 @@
         rounding: convention(rounding, conventions.rounding),
         negative-zero: negative-zero,
         negative: negative,
-      ),
-    ),
+      )
+      if compact {
+        value => _compact-value(value, options, own-places, unit-place)
+      } else {
+        value => format-value(value, options)
+      }
+    },
     rows: rows,
     scope: scope,
   )
@@ -498,5 +572,5 @@
   for (key, value) in named {
     if key not in ("decimals", "significant") { forwarded.insert(key, value) }
   }
-  format-number(columns, rows: rows, decimals: 0, scope: "format-integer", ..forwarded)
+  format-number(columns, rows: rows, decimals: 0, unit-place: true, scope: "format-integer", ..forwarded)
 }
