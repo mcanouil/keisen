@@ -375,6 +375,17 @@
   out
 }
 
+// A stroke is one value, or one per side. Typst takes the same sides for a
+// stroke as for an inset, and each side is read as the single form is.
+#let _strokes(value) = {
+  if type(value) != dictionary or value.len() == 0 or not value.keys().all(key => key in INSET-SIDES) {
+    return _stroke(value)
+  }
+  let out = (:)
+  for (side, stroke) in value { out.insert(side, _stroke(stroke)) }
+  out
+}
+
 // The style properties a cell understands, resolved out of what JSON can write.
 // Colours were resolved and everything else was passed through as written, so
 // `align`, `inset` and `stroke` had no spelling that worked: the string reached
@@ -393,7 +404,7 @@
       } else if key == "inset" {
         _inset(value)
       } else if key == "stroke" {
-        _stroke(value)
+        _strokes(value)
       } else if key == "text" and type(value) == dictionary {
         // The two properties inside `text` that JSON cannot spell: a colour and
         // a length. Everything else Typst reads as written.
