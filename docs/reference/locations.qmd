@@ -39,7 +39,17 @@ This is the part Typst show rules cannot express: they select by element type in
 ## Styles and colour
 
 `style(text: none, fill: none, stroke: none, align: none, inset: none)` builds the properties.
-Only what is set appears, so a later style overrides property by property.
+Only what you set appears.
+When two styles reach the same cell, the later style wins property by property, and the two styles also merge inside `text`, `stroke` and `inset`:
+
+- The `text` keys merge, so a later `text: (fill: red)` keeps an earlier `weight: "bold"`.
+- A later `stroke` or `inset` that names sides (`left`, `right`, `top`, `bottom`, `x`, `y`, `rest`) changes only those sides.
+- An earlier single value, such as `stroke: 1pt`, counts as `rest`.
+- A later `x` replaces an earlier `left` and `right`, a later `y` replaces `top` and `bottom`, and a later `rest` replaces all sides.
+- A later single value, or a stroke dictionary such as `(paint: red, thickness: 1pt)`, replaces the earlier value.
+
+To remove the lines that an earlier style set, give `rest: none` in the later `stroke`.
+`inset` does not accept `none`, so give `rest` a length there.
 
 `data-colour(palette, columns: auto, rows: auto, domain: auto, target: "fill", missing: none, reverse: false)` maps a column onto a palette.
 The domain spans the rows the directive matches, which is every row by default and is what makes per-group scaling a matter of one `data-colour` per group.
