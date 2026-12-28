@@ -107,14 +107,14 @@
 // The positions, among the rows a set of summary directives produces, of the
 // rows that go on one side. A position counts in directive order whatever the
 // side, so a location reaches the same row wherever it is put.
-#let summary-positions(directives, side) = {
+#let summary-positions(directives, side) = (
   directives
     .map(directive => (directive.side,) * directive.functions.len())
     .flatten()
     .enumerate()
-    .filter(((position, placed)) => placed == side)
-    .map(((position, placed)) => position)
-}
+    .filter(((_, placed)) => placed == side)
+    .map(array.first)
+)
 
 // Directives that apply to one group, so a groups selector actually narrows the
 // rows it produces.

@@ -242,6 +242,7 @@
 // than passing them on, which would report them a second time, under the
 // formatter's scope and against a shorter list than the one just offered.
 #let POSITIONS = ("start": start, "end": end)
+#let SIDES = ("top": top, "bottom": bottom)
 
 // `key` is the key the caller wrote, since one directive spells this `alignment`
 // and a currency option spells it `position`, and the scope names neither.
@@ -520,9 +521,6 @@
 // the caller that knows which key it is reading is the one that says so.
 #let _summary(descriptor, scope, directive) = {
   _keys(descriptor, ("name", "label", "columns", "groups", "side"), directive)
-  // A string that names no side is kept as written, for the directive to refuse.
-  let side = descriptor.at("side", default: bottom)
-  if type(side) == str { side = (top: top, bottom: bottom).at(side, default: side) }
   (
   kind: "summary",
   scope: scope,
@@ -530,7 +528,7 @@
   columns: _selector(descriptor.at("columns", default: auto)),
   groups: _selector(descriptor.at("groups", default: auto)),
   format: none,
-  side: side,
+  side: _alignment(descriptor.at("side", default: bottom), directive, "side", names: SIDES),
   )
 }
 
