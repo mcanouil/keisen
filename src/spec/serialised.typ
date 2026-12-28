@@ -102,6 +102,21 @@
   }
 }
 
+// The same for a value that is read as a list.
+#let _list(value, scope, name, expected: "an array") = {
+  if type(value) != array {
+    fail-type(scope, name, value, expected, hint: "Write it as items in square brackets in JSON.")
+  }
+  value
+}
+
+// The entries of a list key of the specification. An empty dictionary carries
+// nothing, and it is what some generators write for no entries.
+#let _entries(serialised, key, scope) = {
+  let value = serialised.at(key, default: ())
+  if value == (:) { () } else { _list(value, scope, key) }
+}
+
 // The two halves of one reading of a descriptor: the keys it may carry, and the
 // keys it must. They sit together because a directive is usually held to both,
 // and because a reader looking for one goes looking for the other.
@@ -140,12 +155,12 @@
 
   if "and" in descriptor {
     _keys(descriptor, ("and",), "predicate")
-    let parts = descriptor.at("and").map(resolve-predicate)
+    let parts = _list(descriptor.at("and"), "predicate", "and").map(resolve-predicate)
     return row => parts.all(test => test(row))
   }
   if "or" in descriptor {
     _keys(descriptor, ("or",), "predicate")
-    let parts = descriptor.at("or").map(resolve-predicate)
+    let parts = _list(descriptor.at("or"), "predicate", "or").map(resolve-predicate)
     return row => parts.any(test => test(row))
   }
   if "not" in descriptor {
@@ -394,14 +409,43 @@
   out
 }
 
+// The keys Typst reads in one stroke written as a dictionary.
+#let STROKE-KEYS = ("paint", "thickness", "cap", "join", "dash", "miter-limit")
+
 // A stroke is one value, or one per side. Typst takes the same sides for a
 // stroke as for an inset, and each side is read as the single form is.
 #let _strokes(value) = {
-  if type(value) != dictionary or value.len() == 0 or not value.keys().all(key => key in INSET-SIDES) {
-    return _stroke(value)
+  if type(value) != dictionary { return _stroke(value) }
+  for key in value.keys() {
+    if key not in INSET-SIDES and key not in STROKE-KEYS {
+      fail(
+        "display-table",
+        "stroke has an unknown key " + key,
+        value: value.at(key),
+        hint: "A stroke takes the sides "
+          + INSET-SIDES.join(", ")
+          + ", or the keys "
+          + STROKE-KEYS.join(", ")
+          + ".",
+      )
+    }
   }
+  let sides = value.keys().filter(key => key in INSET-SIDES)
+  if sides.len() == 0 { return _stroke(value) }
+  check(
+    sides.len() == value.len(),
+    "display-table",
+    "stroke mixes sides and stroke keys",
+    value: value,
+    hint: "Write one stroke for all sides, or one for each side.",
+  )
   let out = (:)
-  for (side, stroke) in value { out.insert(side, _stroke(stroke)) }
+  for (side, stroke) in value {
+    if type(stroke) == dictionary {
+      _keys(stroke, STROKE-KEYS, "display-table", subject: "stroke " + side)
+    }
+    out.insert(side, _stroke(stroke))
+  }
   out
 }
 
@@ -707,7 +751,7 @@
     ))
   }
 
-  for descriptor in serialised.at("row-groups", default: ()) {
+  for descriptor in _entries(serialised, "row-groups", "table-row-group") {
     _keys(descriptor, ("label", "rows"), "table-row-group", name: "a row-groups entry")
     _required(
       descriptor,
@@ -731,10 +775,12 @@
   }
 
   let hidden = serialised.at("hidden", default: ())
-  let hidden = if type(hidden) == str { (hidden,) } else { hidden }
+  let hidden = if type(hidden) == str { (hidden,) } else if hidden == (:) { () } else {
+    _list(hidden, "columns-hide", "hidden", expected: "a column name or an array")
+  }
   if hidden.len() > 0 { directives.push((kind: "hide", columns: hidden)) }
 
-  for descriptor in serialised.at("combines", default: ()) {
+  for descriptor in _entries(serialised, "combines", "columns-combine") {
     _keys(descriptor, ("into", "from", "pattern", "label", "hide-sources"), "columns-combine", name: "a combines entry")
     _required(
       descriptor,
@@ -755,18 +801,20 @@
     ))
   }
 
-  for descriptor in serialised.at("moves", default: ()) {
+  for descriptor in _entries(serialised, "moves", "columns-move") {
     _keys(descriptor, ("columns", "before", "after"), "columns-move", name: "a moves entry")
     let columns = descriptor.at("columns", default: ())
     directives.push((
       kind: "move",
-      columns: if type(columns) == str { (columns,) } else { columns },
+      columns: if type(columns) == str { (columns,) } else {
+        _list(columns, "columns-move", "columns", expected: "a column name or an array")
+      },
       before: descriptor.at("before", default: none),
       after: descriptor.at("after", default: none),
     ))
   }
 
-  for spanner in serialised.at("spanners", default: ()) {
+  for spanner in _entries(serialised, "spanners", "table-spanner") {
     _keys(spanner, ("label", "columns", "level"), "table-spanner", name: "a spanners entry")
     _required(
       spanner,
@@ -777,7 +825,7 @@
     directives.push((
       kind: "spanner",
       label: _content(spanner.label),
-      columns: spanner.columns,
+      columns: _list(spanner.columns, "table-spanner", "columns"),
       level: spanner.at("level", default: 1),
     ))
   }
@@ -790,7 +838,7 @@
     directives.push((kind: "width", widths: mapped))
   }
 
-  for descriptor in serialised.at("alignments", default: ()) {
+  for descriptor in _entries(serialised, "alignments", "columns-align") {
     _keys(descriptor, ("alignment", "columns"), "columns-align", name: "an alignments entry")
     if "alignment" not in descriptor {
       fail(
@@ -807,9 +855,9 @@
     ))
   }
 
-  for descriptor in serialised.at("formats", default: ()) { directives.push(_format(descriptor)) }
+  for descriptor in _entries(serialised, "formats", "display-table") { directives.push(_format(descriptor)) }
 
-  for descriptor in serialised.at("substitutions", default: ()) {
+  for descriptor in _entries(serialised, "substitutions", "display-table") {
     // One key, two directives: `test` picks between `substitute-missing` and
     // `substitute-zero`, so there is no single name to report under. The scope
     // is `display-table` and the key opens the problem, as it does for a format,
@@ -834,7 +882,7 @@
     ))
   }
 
-  for descriptor in serialised.at("colours", default: ()) {
+  for descriptor in _entries(serialised, "colours", "data-colour") {
     _keys(
       descriptor,
       ("palette", "columns", "rows", "domain", "target", "missing", "reverse"),
@@ -871,16 +919,16 @@
     ))
   }
 
-  for descriptor in serialised.at("summaries", default: ()) {
+  for descriptor in _entries(serialised, "summaries", "summary-rows") {
     directives.push(_summary(descriptor, "group", "summary-rows"))
   }
-  for descriptor in serialised.at("grand-summaries", default: ()) {
+  for descriptor in _entries(serialised, "grand-summaries", "grand-summary-rows") {
     directives.push(_summary(descriptor, "grand", "grand-summary-rows"))
   }
 
-  for descriptor in serialised.at("styles", default: ()) { directives.push(_style(descriptor)) }
+  for descriptor in _entries(serialised, "styles", "display-table") { directives.push(_style(descriptor)) }
 
-  for descriptor in serialised.at("footnotes", default: ()) {
+  for descriptor in _entries(serialised, "footnotes", "table-footnote") {
     _keys(descriptor, ("note", "locations", "mark"), "table-footnote", name: "a footnotes entry")
     if "note" not in descriptor {
       fail(
@@ -904,7 +952,7 @@
     ))
   }
 
-  for note in serialised.at("source-notes", default: ()) {
+  for note in _entries(serialised, "source-notes", "table-source-note") {
     directives.push((kind: "source-note", note: _content(note)))
   }
 
