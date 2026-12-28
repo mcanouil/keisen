@@ -49,22 +49,21 @@
   none
 }
 
+#let _ISO-DATE = "[year]-[month]-[day]"
+#let _ISO-TIME = "[hour]:[minute]:[second]"
+
 // The ISO 8601 pattern for the parts that a datetime holds. A datetime with a
 // date only, or a time only, cannot display the other part.
 #let iso-pattern(moment) = {
   let patterns = ()
-  if moment.year() != none { patterns.push("[year]-[month]-[day]") }
-  if moment.hour() != none { patterns.push("[hour]:[minute]:[second]") }
+  if moment.year() != none { patterns.push(_ISO-DATE) }
+  if moment.hour() != none { patterns.push(_ISO-TIME) }
   patterns.join(" ")
 }
 
 // The pattern that `auto` stands for: the date of a value that has one, and the
 // time of a value that holds a time only.
-#let _default-pattern(moment) = iso-pattern(
-  if moment.year() == none { moment } else {
-    datetime(year: moment.year(), month: moment.month(), day: moment.day())
-  },
-)
+#let _default-pattern(moment) = if moment.year() == none { _ISO-TIME } else { _ISO-DATE }
 
 // `pattern` is Typst's own, so anything `datetime.display` accepts works here.
 // An invalid pattern is reported by Typst rather than pre-checked: its grammar
