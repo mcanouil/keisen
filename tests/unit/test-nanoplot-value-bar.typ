@@ -3,9 +3,10 @@
 // own on the right so it never overflows the cell.
 
 #import "../../lib.typ": nanoplot-value-bar
+#import "../../src/format/nanoplot.typ": reading-of
 #import "../../src/format/renderers.typ": (
   _value-bar-axis-labels, _value-bar-fraction, _value-bar-geometry, _value-bar-label, _value-bar-label-x,
-  _value-bar-number, _value-bar-paint, _value-bar-room,
+  _value-bar-paint, _value-bar-room,
 )
 
 #let bar = nanoplot-value-bar(fill: gradient.linear(red, blue))
@@ -14,9 +15,9 @@
 #assert.eq((bar.readings)("x"), ())
 // A decimal column is a column of numbers, drawn like any other.
 #assert.eq((bar.readings)(decimal("4.5")), (4.5,))
-#assert.eq(_value-bar-number(decimal("4.5")), 4.5)
-#assert.eq(_value-bar-number(3), 3.0)
-#assert.eq(_value-bar-number("3"), none)
+#assert.eq(reading-of(decimal("4.5")), 4.5)
+#assert.eq(reading-of(3), 3.0)
+#assert.eq(reading-of("3"), none)
 #assert.eq(bar.axis, none)
 #assert.ne(nanoplot-value-bar(axis: true).axis, none)
 

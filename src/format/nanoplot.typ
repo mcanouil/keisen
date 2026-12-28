@@ -12,17 +12,20 @@
 ///! as an argument, so a directive cannot be handed one column's readings and
 ///! aimed at another.
 
-#import "../utils/errors.typ": check, fail, fail-type
+#import "../utils/errors.typ": check, check-domain, fail, fail-type
 
-// One entry for each element, so that a reading keeps its position: none for a
-// gap, which is any element that is not a number, NaN included.
+// A number as a float, else none, NaN included.
+#let reading-of(entry) = {
+  if type(entry) not in (int, float, decimal) { return none }
+  let number = float(entry)
+  if number.is-nan() { none } else { number }
+}
+
+// One entry for each element, so that a reading keeps its position, and none
+// for a gap.
 #let series-of(value) = {
   if type(value) != array { return () }
-  value.map(entry => {
-    if type(entry) not in (int, float, decimal) { return none }
-    let number = float(entry)
-    if number.is-nan() { none } else { number }
-  })
+  value.map(reading-of)
 }
 
 #let values-of(value) = series-of(value).filter(entry => entry != none)
@@ -116,20 +119,7 @@
       hint: "Give none for no axis.",
     )
   }
-  check(
-    domain == auto
-      or (
-        type(domain) == array
-          and domain.len() == 2
-          and domain.all(edge => (
-            type(edge) in (int, float, decimal) and not float(edge).is-nan() and not float(edge).is-infinite()
-          ))
-      ),
-    "format-nanoplot",
-    "domain must be auto or a low and a high",
-    value: domain,
-    hint: "Write domain: (0, 100), or leave it auto to span the data.",
-  )
+  check-domain("format-nanoplot", domain)
   // A fractional width would have to be resolved inside the cell with layout(),
   // which forbids page breaking there; em and pt need no such thing.
   for (name, size) in (("width", width), ("height", height)) {

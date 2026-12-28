@@ -71,3 +71,20 @@
     },
   )
 }
+
+// A domain is the low and the high that a column is scaled over, so both are
+// finite numbers. NaN fails every comparison, so it is tested by its method.
+#let check-domain(scope, domain) = check(
+  domain == auto
+    or (
+      type(domain) == array
+        and domain.len() == 2
+        and domain.all(edge => (
+          type(edge) in (int, float, decimal) and not float(edge).is-nan() and not float(edge).is-infinite()
+        ))
+    ),
+  scope,
+  "domain must be auto or a low and a high",
+  value: domain,
+  hint: "Write domain: (0, 100), or leave it auto to span the data.",
+)
