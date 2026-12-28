@@ -10,7 +10,7 @@
 #import "../format/date.typ": iso-pattern
 #import "../format/apply.typ": apply-formats, formatter-for, matches-column, reaches-group-label
 #import "../format/number.typ": reading-of
-#import "../parts/substitutions.typ": is-missing, substitution-applies
+#import "../parts/substitutions.typ": is-missing, substitution-for
 #import "../theme/options.typ": option
 #import "../utils/errors.typ": fail
 
@@ -207,8 +207,8 @@
   let substitutions = spec.substitutions.filter(directive => reaches-group-label(directive, name))
   spec.groups.map(group => {
     let value = spec.data.at(group.rows.first()).at(name, default: none)
-    let substituted = substitutions.filter(directive => substitution-applies(directive, value))
-    if substituted.len() > 0 { return slots-to-content(substituted.last().replacement) }
+    let substitution = substitution-for(substitutions, value)
+    if substitution != none { return slots-to-content(substitution.replacement) }
     if formats.len() == 0 { return slots-to-content(value) }
     slots-to-content(formatter-for(formats.last(), spec.options)(value))
   })
@@ -266,9 +266,8 @@
   let value = entry.values.at(name, default: none)
 
   // A substitution that covers the whole column covers its summary too.
-  for directive in covering(spec.substitutions, name) {
-    if substitution-applies(directive, value) { return directive.replacement }
-  }
+  let substitution = substitution-for(covering(spec.substitutions, name), value)
+  if substitution != none { return substitution.replacement }
 
   let slots = summary-slots(spec, entry, name)
   if slots == none { return [] }
