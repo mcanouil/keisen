@@ -422,6 +422,9 @@ A dictionary of sides draws only those lines.
 
 Keisen gives a weight to the title, the column labels, the stubhead, the spanners, the row names, the group labels and the summary labels.
 A `weight` in `text` replaces that weight.
+A `size` in `text` replaces the size option of the title, the subtitle, the column labels, the stubhead or the spanners.
+A size in `em` is relative to the text size of the table, not to the size in the option.
+The options [`column-labels-weight` and `column-labels-size`](themes.qmd#option-keys) apply to the column labels, the stubhead and the spanners.
 Markup in a label, such as `[*bold*]`, stays bold.
 
 ## `data-colour` {#data-colour}

@@ -225,6 +225,16 @@
     ))
   }
 
+  // A column label, a spanner and the stubhead take the same options.
+  let column-label(properties, label) = text(
+    ..label-settings(
+      properties,
+      weight: setting("column-labels-weight"),
+      size: setting("column-labels-size"),
+    ),
+    label,
+  )
+
   // Spanner rows sit above the column labels inside the same repeating header,
   // highest level first, with an empty cell over the stub column. The plan says
   // how many there are and in which order.
@@ -238,7 +248,7 @@
       let properties = style-for(index, PARTS.column-spanners, row.level, cell.label)
       let body = if cell.label == none { [] } else {
         _marked(
-          text(..label-settings(properties, weight: "bold"), cell.label),
+          column-label(properties, cell.label),
           marks-for(footnotes, PARTS.column-spanners, row.level, cell.label),
         )
       }
@@ -270,9 +280,7 @@
       spec.labels.at(spec.stub.rowname, default: none)
     }
     let properties = style-for(index, PARTS.stubhead, none, none)
-    let stubhead = if label == none { [] } else {
-      text(..label-settings(properties, weight: "bold"), label)
-    }
+    let stubhead = if label == none { [] } else { column-label(properties, label) }
     labels.push(_cell(
       properties,
       _marked(stubhead, marks-for(footnotes, PARTS.stubhead, none, none)),
@@ -284,11 +292,10 @@
   }
   for (position, name) in names.enumerate() {
     let properties = style-for(index, PARTS.column-labels, none, name)
-    let settings = label-settings(properties, weight: setting("column-labels-weight"))
     labels.push(_cell(
       properties,
       _marked(
-        text(..settings, size: setting("column-labels-size"), spec.labels.at(name, default: [#name])),
+        column-label(properties, spec.labels.at(name, default: [#name])),
         marks-for(footnotes, PARTS.column-labels, none, name),
       ),
       align: label-alignment(setting("column-labels-align"), alignments.at(position)),

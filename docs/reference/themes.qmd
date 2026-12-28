@@ -161,6 +161,10 @@ Thus a key that only a comment or a message names does not count.
 A document rule such as `show table: set text(size: 8pt)` applies after that measurement, so the numbers do not fit their boxes.
 Use the two options instead of the rule.
 
+`column-labels-weight` and `column-labels-size` apply to the column labels, the spanners and the stubhead.
+A `weight` or a `size` in the `text` of a [style](locations.qmd#style) replaces the option for its cell.
+A `show strong` rule does not change the spanners or the stubhead.
+
 `table-width` is `auto`, which lets the table size itself to its content.
 Given a width, the columns no `columns-width` names share whatever the named ones leave, since a track sized to its content would never fill the width.
 A nanoplot column keeps the width of its plot.

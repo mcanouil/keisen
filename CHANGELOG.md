@@ -26,6 +26,7 @@
 - fix: A footnote on a stub, stubhead, title or subtitle that the table does not have now prints with no mark, so it no longer shifts the marks of the other notes. (#174)
 - fix: The marks and the line of a nanoplot now stay whole at the first, last, highest and lowest reading, where the edge of the plot cut them in half. A mark outside an explicit `domain` is no longer drawn. (#175)
 - fix: A `weight` in a style now applies to the title, column labels, stubhead, spanners, row names, group labels and summary labels. So `style(text: (weight: "regular"))` turns off their bold.
+- fix: Spanners and the stubhead now follow `column-labels-weight` and `column-labels-size`, and no longer follow `show strong` rules. A `size` in a style now wins over the size options of the title, subtitle, column labels, spanners and stubhead.
 - docs: The README example defines its data and passes `columns:` to `cells-column-labels`, so it compiles as written. (#150)
 - docs: Each function now has a section in the reference, with its signature and rendered examples. (#167, #168, #169, #170)
 
