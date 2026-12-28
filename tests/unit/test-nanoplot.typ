@@ -8,7 +8,7 @@
 )
 #import "../../src/format/apply.typ": apply-formats, nanoplot-columns
 #import "../../src/format/nanoplot.typ": nanoplot-cell, series-of, shared-domain, values-of
-#import "../../src/format/renderers.typ": _fractions
+#import "../../src/format/renderers.typ": _fractions, _marked, _position
 #import "../../src/parts/summaries.typ": summary-values
 #import "../../src/spec.typ": build-spec
 
@@ -138,3 +138,21 @@
 #assert.eq(shared-domain((none,), value => (1.0, float.nan, 3.0)), (1.0, 3.0))
 #assert.eq(nanoplot-cell(directive.nanoplot, (0.9, 2.1), 4em)((float.nan, none)), [])
 #assert.eq((nanoplot-value-bar().readings)(float.nan), ())
+
+// Each mark stays whole inside the plot box: a fraction of 0 or 1 sits the
+// inset away from the edge, and the middle stays in the middle.
+#context {
+  let at(fraction) = _position(fraction, 40pt, 8pt, 2pt)
+  assert.eq(at((0.0, 0.0)), (2pt, 2pt))
+  assert.eq(at((1.0, 1.0)), (38pt, 6pt))
+  assert.eq(at((0.5, 0.5)), (20pt, 4pt))
+  // An inset larger than half the box does not turn the plot upside down.
+  assert.eq(_position((0.0, 0.0), 40pt, 8pt, 5pt), (5pt, 4pt))
+  assert.eq(_position((1.0, 1.0), 40pt, 8pt, 5pt), (35pt, 4pt))
+}
+
+// Gaps get no mark, and neither does a reading outside an explicit domain.
+#assert.eq(
+  _marked(_fractions((1.0, none, 9.0, 5.0, 0.0), 1.0, 5.0)),
+  ((0.0, 1.0), (0.75, 0.0)),
+)

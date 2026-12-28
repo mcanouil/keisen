@@ -89,7 +89,8 @@ A reading with no reading beside it shows as its mark only.
 | `radius` | `1pt` | The radius of each mark. |
 
 Each of the six readings of a shop has a mark.
-A mark at the edge of the plot shows only in part, because Keisen does not draw outside the plot.
+The plot keeps a margin of one `radius` inside each edge, so each mark shows whole.
+With an explicit [`domain`](#shared-scale), a reading outside it gets no mark.
 
 ```{typst}
 //| echo: true
