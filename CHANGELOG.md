@@ -13,6 +13,7 @@
 - fix: A `nanoplot-line` sparkline is now drawn at its true height in a vertically aligned cell, such as with `cell-vertical-align: horizon`. (#157)
 - fix: A later `table-style` now keeps the `text` settings and the `stroke` or `inset` sides of an earlier one, so a red text colour no longer drops the bold set before it. (#158)
 - fix: `format-currency` now shows the number of decimal places that ISO 4217 gives each currency, so KRW has none, KWD has three and CLF has four, not two. (#159)
+- fix: A cell with no format now shows a boolean as `true` or `false` and a `datetime` as an ISO 8601 date or time, not as Typst code. A duration, an array or a dictionary in such a cell is now an error, so format its column with `format()`. (#160)
 - docs: The README example defines its data and passes `columns:` to `cells-column-labels`, so it compiles as written. (#150)
 
 ## 0.3.0 (2026-12-10)

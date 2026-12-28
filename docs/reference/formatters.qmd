@@ -76,3 +76,8 @@ A date that does not exist is refused by pre-check rather than handed to `dateti
 `pattern` is Typst's own, so anything `datetime.display` accepts works, and Typst reports a pattern it does not.
 
 `format-date` and `format-markup` both produce opaque content, so neither is decimal-aligned: there is no separator in a date to line up on, and a cell of markup is whatever it evaluates to.
+
+A cell with no format shows a boolean as `true` or `false`.
+It shows a `datetime` in ISO 8601 form, with the parts that the value holds: `2026-08-14`, `09:30:00`, or `2026-08-14 09:30:00`.
+A duration, an array and a dictionary have no display of their own, so such a cell is an error.
+To show one, name its column in `format()` and return the text that you want.
