@@ -50,6 +50,7 @@
   aggregate-count, aggregate-max, aggregate-mean, aggregate-median, aggregate-min,
   aggregate-standard-deviation, aggregate-sum,
 )
+#import "../style.typ": INSET-SIDES
 #import "../utils/colour.typ": is-hex-colour, resolve-colour
 #import "../utils/errors.typ": check, fail, fail-enum
 
@@ -328,12 +329,9 @@
   float(found.captures.first()) * UNITS.at(found.captures.last())
 }
 
-// The sides Typst reads an inset per. Named here so a side the caller invented
-// is reported against the ones that exist rather than handed to Typst, which
-// reads a key it does not know as no inset at all.
-#let INSET-SIDES = ("left", "right", "top", "bottom", "x", "y", "rest")
-
-// An inset is one length, or one per side, and each side is a length.
+// An inset is one length, or one per side, and each side is a length. A side the
+// caller invented is reported against the ones that exist rather than handed to
+// Typst, which reads a key it does not know as no inset at all.
 #let _inset(value) = {
   if type(value) != dictionary { return _length(value, "display-table", what: "an inset") }
   _keys(value, INSET-SIDES, "display-table", subject: "inset")

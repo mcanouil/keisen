@@ -49,6 +49,9 @@
   rest: ("left", "right", "top", "bottom", "x", "y"),
 )
 
+// The serialised spec accepts the same sides for an inset.
+#let INSET-SIDES = _covered-sides.keys()
+
 #let _is-sides(value) = {
   type(value) == dictionary and value.keys().all(key => key in _covered-sides)
 }
@@ -60,7 +63,7 @@
   let out = if _is-sides(earlier) { earlier } else { (rest: earlier) }
   for key in later.keys() {
     for covered in _covered-sides.at(key) {
-      if covered in out { _ = out.remove(covered) }
+      _ = out.remove(covered, default: none)
     }
   }
   out + later
