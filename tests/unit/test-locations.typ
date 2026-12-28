@@ -20,7 +20,7 @@
     price: (1.5, 2.5, 3.5),
   ),
   (
-    table-header(title: [Sales]),
+    table-header(title: [Sales], subtitle: [By region]),
     table-stub(rowname: "product", group: "region"),
     table-spanner([Figures], ("units", "price")),
     table-source-note([Source: ledger.]),

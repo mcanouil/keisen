@@ -8,6 +8,9 @@
 ///! `(part, row, column)`, where `row` is the input row position for body and
 ///! stub cells, the group position for group labels, the note position for
 ///! notes, and `none` where the part has one row.
+///!
+///! An address names a cell that the table draws. A part that the table does not
+///! have expands to nothing, so a footnote there gets no mark.
 
 #import "format/apply.typ": check-rows, matches-column, matches-label, matches-row, named
 #import "parts/stub.typ": stub-column-names
@@ -255,10 +258,14 @@
     rows.map(row => columns.map(name => _address(PARTS.body, row: row._index, column: name))).flatten()
   } else if part == PARTS.stub {
     check-rows("cells-stub", location.rows, spec.data.len())
+    // Only a row-name column makes a stub. A group or indent column alone
+    // does not.
+    if spec.stub.rowname == none { return () }
     spec.data
       .filter(row => matches-row(location.rows, row))
       .map(row => _address(PARTS.stub, row: row._index))
   } else if part == PARTS.stubhead {
+    if spec.stub.rowname == none { return () }
     (_address(PARTS.stubhead),)
   } else if part == PARTS.row-groups {
     _check-labels("cells-row-groups", location.groups, _group-labels(spec), "group")
@@ -336,7 +343,9 @@
         hint: "The title block holds " + TITLE-PARTS.map(repr).join(" and ") + ".",
       )
     }
-    location.parts.map(name => _address(PARTS.title, column: name))
+    location.parts
+      .filter(name => spec.header.at(name) != none)
+      .map(name => _address(PARTS.title, column: name))
   } else if part == PARTS.source-notes {
     _check-notes("cells-source-notes", location.notes, spec.source-notes.len())
     spec.source-notes
