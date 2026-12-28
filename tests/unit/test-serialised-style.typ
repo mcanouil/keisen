@@ -5,6 +5,7 @@
 // pointing into the package and reading as a type error the caller could fix.
 
 #import "../../lib.typ" as keisen
+#import "../../src/style.typ": STYLE-PROPERTIES
 
 #let resolved(style) = keisen._resolve-serialised(
   (
@@ -63,3 +64,8 @@
 // runs over a style a document wrote by hand.
 #assert.eq(resolved((align: center, inset: 4pt)).align, center)
 #assert.eq(resolved((align: center, inset: 4pt)).inset, 4pt)
+
+#assert.eq(
+  keisen.style(text: (:), fill: red, stroke: 1pt, align: left, inset: 0pt).keys(),
+  STYLE-PROPERTIES,
+)

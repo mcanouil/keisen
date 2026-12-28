@@ -22,6 +22,7 @@
 - fix: In a combined column, a value that is not a number, such as `n.e.`, now sits right after the text before it, so `(  n.e.)` becomes `(n.e.)`. (#163)
 - fix: Footnote marks now follow the rows as you read them, with group labels, row names and summaries included, so some tables get different numbers. (#165)
 - fix: `table-stub` with `indent` but no `rowname` is now an error. Before, the indent column left the table and nothing was indented. (#171)
+- fix: `display-table(spec:)` now reports an unknown key in a footnote location, in a style dictionary and in a row predicate. Before, it ignored the key, so a misspelled `columns` in a footnote location marked every column. (#173)
 - docs: The README example defines its data and passes `columns:` to `cells-column-labels`, so it compiles as written. (#150)
 - docs: Each function now has a section in the reference, with its signature and rendered examples. (#167, #168, #169, #170)
 
