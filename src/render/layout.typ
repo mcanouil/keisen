@@ -5,7 +5,7 @@
 ///! cells together; nothing here knows what a `table.cell` is.
 
 #import "../data.typ": column
-#import "../format/align.typ": align-slots, styled-metrics
+#import "../format/align.typ": align-slots, fitted, styled-metrics
 #import "../format/compound.typ": align-compound, compound-metrics, split-matches, split-pattern, value-marker
 #import "../format/apply.typ": apply-formats, formatter-for, matches-column, reaches-group-label
 #import "../parts/substitutions.typ": is-missing, substitution-applies
@@ -256,7 +256,7 @@
 
   let slots = summary-slots(spec, entry, name)
   if slots == none { return [] }
-  slots-to-content(align-slots(slots, metric, style: style))
+  slots-to-content(align-slots(slots, fitted(metric, style)))
 }
 
 // The widest rendering of each slot per column, measured over the body cells and
@@ -304,5 +304,5 @@
     return align-compound(value, metric)
   }
   if metric != none and metric.at("kind", default: none) == "compound" { return slots-to-content(value) }
-  slots-to-content(align-slots(value, metric, style: style))
+  slots-to-content(align-slots(value, fitted(metric, style)))
 }

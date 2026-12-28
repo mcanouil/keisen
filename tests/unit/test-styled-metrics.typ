@@ -3,7 +3,7 @@
 // unit, and the width saved goes after the unit.
 
 #import "../../lib.typ": aggregate-sum, format-percent, grand-summary-rows
-#import "../../src/format/align.typ": align-slots, column-metrics, styled-metrics
+#import "../../src/format/align.typ": align-slots, column-metrics, fitted, styled-metrics
 #import "../../src/parts/summaries.typ": summary-values
 #import "../../src/render/layout.typ": align-cell, column-cells, metrics, summarised
 #import "../../src/spec.typ": build-spec
@@ -39,7 +39,7 @@
   let column = (number("12", "25"), number("3", "5"), number("104", "75"))
   let styles = (none, none, bold)
   let metric = styled-metrics(column, styles)
-  let rows = column.zip(styles).map(((value, style)) => boxes(align-slots(value, metric, style: style)))
+  let rows = column.zip(styles).map(((value, style)) => boxes(align-slots(value, fitted(metric, style))))
 
   let regular = calc.max(width[25], width[5], width[75])
   close(rows.at(0).at(2), regular)
@@ -59,7 +59,7 @@
 #context {
   let column = (number("1", "25", exponent: [× 10], suffix: [ m]), number("4", "75", exponent: [× 10], suffix: [ m]))
   let metric = styled-metrics(column, (none, bold))
-  close(boxes(align-slots(column.first(), metric)).at(3), width[× 10])
+  close(boxes(align-slots(column.first(), fitted(metric, none))).at(3), width[× 10])
   assert(width[× 10] < metric.exponent)
 }
 
@@ -68,7 +68,7 @@
 #context {
   let column = (number("1", "2345"), number("3", "4"))
   let metric = styled-metrics(column, (none, bold))
-  let row = boxes(align-slots(column.last(), metric, style: bold))
+  let row = boxes(align-slots(column.last(), fitted(metric, bold)))
   close(row.at(2), metric.fraction)
   close(row.sum(), column-metrics(column, styles: (none, bold)).values().sum())
 }
@@ -78,7 +78,7 @@
   let column = (number("1", "25"), number("4", "75"))
   let small = (size: 0.5em)
   let metric = styled-metrics(column, (none, small))
-  close(boxes(align-slots(column.last(), metric, style: small)).at(2), calc.max(width([25], style: small), width([75], style: small)))
+  close(boxes(align-slots(column.last(), fitted(metric, small))).at(2), calc.max(width([25], style: small), width([75], style: small)))
 }
 
 // A fill changes no width, so it starts no fit, and a column with one style
@@ -87,13 +87,13 @@
   let column = (number("12", "25"), number("3", "5"))
   let metric = styled-metrics(column, (none, (fill: red)))
   assert.eq(metric.fits, ())
-  assert.eq(align-slots(column.first(), metric), align-slots(column.first(), column-metrics(column)))
+  assert.eq(align-slots(column.first(), fitted(metric, none)), align-slots(column.first(), column-metrics(column)))
 
   let mixed = styled-metrics(column + column, (none, (fill: red), bold, bold + (fill: blue)))
   assert.eq(mixed.fits.len(), 2)
   assert.eq(
-    align-slots(column.first(), mixed, style: bold),
-    align-slots(column.first(), mixed, style: bold + (fill: blue)),
+    align-slots(column.first(), fitted(mixed, bold)),
+    align-slots(column.first(), fitted(mixed, bold + (fill: blue))),
   )
 }
 
@@ -101,7 +101,7 @@
 // metrics.
 #context {
   let metric = styled-metrics(([n.e.], number("3", "5")), (bold, none))
-  assert.eq(align-slots([n.e.], metric, style: bold), [n.e.])
+  assert.eq(align-slots([n.e.], fitted(metric, bold)), [n.e.])
   assert.eq(styled-metrics(([n.e.],), (bold,)), none)
 }
 

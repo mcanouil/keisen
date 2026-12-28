@@ -18,6 +18,19 @@
   [#(value.sign)] + (if value.prefix == none { [] } else { value.prefix }) + [#(value.integer)]
 )
 
+#let _fraction(value) = [#(value.fraction)]
+#let _exponent(value) = if value.exponent == none { [] } else { value.exponent }
+
+// The numbers of a column, each paired with its cell's style.
+#let _numbers(slots, styles) = slots.zip(styles).filter(((value, style)) => (
+  type(value) == dictionary and value.at("kind", default: none) == "number"
+))
+
+// The widest of some fragments, each measured in the style it is paired with.
+#let _widest(pairs) = calc.max(0pt, ..pairs.map(((body, style)) => (
+  measure(if style == none { body } else { text(..style, body) }).width
+)))
+
 // The widest rendering of each slot in a column, measured with the text
 // settings in force where the table sits. `styles`, when given, holds one
 // `text` argument dictionary or `none` per cell: a bold row renders its digits
@@ -25,25 +38,15 @@
 // applied to every fragment before measuring, for a value a combine pattern
 // wraps in an element of its own.
 #let column-metrics(slots, styles: none, dress: body => body) = {
-  let styles = if styles == none { (none,) * slots.len() } else { styles }
-  let numbers = slots.zip(styles).filter(((value, style)) => (
-    type(value) == dictionary and value.at("kind", default: none) == "number"
-  ))
+  let numbers = _numbers(slots, if styles == none { (none,) * slots.len() } else { styles })
   if numbers.len() == 0 { return none }
-
-  let widest(render) = {
-    let widths = numbers.map(((value, style)) => {
-      let body = dress(render(value))
-      measure(if style == none { body } else { text(..style, body) }).width
-    })
-    if widths.len() == 0 { 0pt } else { calc.max(..widths) }
-  }
+  let widest(render) = _widest(numbers.map(((value, style)) => (dress(render(value)), style)))
 
   (
     integer: widest(_leading),
     separator: widest(value => [#(value.separator)]),
-    fraction: widest(value => [#(value.fraction)]),
-    exponent: widest(value => if value.exponent == none { [] } else { value.exponent }),
+    fraction: widest(_fraction),
+    exponent: widest(_exponent),
     trail: widest(value => if value.suffix == none { [] } else { value.suffix }),
   )
 }
@@ -51,9 +54,8 @@
 // The part of a cell's text style that can change a width. A fill never does,
 // and `data-colour` sets one per cell, so it must not count as another style.
 #let _width-style(style) = {
-  if style == none { return none }
-  let kept = style.pairs().filter(((name, _)) => name != "fill").to-dict()
-  if kept.len() == 0 { none } else { kept }
+  if style == none { return (:) }
+  style.pairs().filter(((name, _)) => name != "fill").to-dict()
 }
 
 // The column metrics, with the fraction and exponent widths each text style
@@ -65,37 +67,42 @@
 #let styled-metrics(slots, styles) = {
   let metrics = column-metrics(slots, styles: styles)
   if metrics == none { return none }
-  let distinct = styles.map(_width-style).dedup()
-  let fits = if distinct.len() < 2 { () } else {
-    distinct.map(style => {
-      let own = column-metrics(slots, styles: (style,) * slots.len())
-      (
-        style: style,
-        fraction: calc.min(own.fraction, metrics.fraction),
-        exponent: calc.min(own.exponent, metrics.exponent),
-      )
-    })
-  }
-  metrics + (fits: fits)
+  let numbers = _numbers(slots, styles)
+  let distinct = numbers.map(((_, style)) => _width-style(style)).dedup()
+  if distinct.len() < 2 { return metrics + (fits: ()) }
+
+  // Fragments repeat down a column, so each is measured once per style.
+  let fractions = numbers.map(((value, _)) => _fraction(value)).dedup()
+  let exponents = numbers.map(((value, _)) => _exponent(value)).dedup()
+  let fit(bodies, style, limit) = calc.min(_widest(bodies.map(body => (body, style))), limit)
+  metrics + (fits: distinct.map(style => (
+    style: style,
+    fraction: fit(fractions, style, metrics.fraction),
+    exponent: fit(exponents, style, metrics.exponent),
+  )))
+}
+
+// The metrics a cell in `style` pads to: the column's, with the fraction and
+// exponent widths of its own style. The width this saves goes after the
+// suffix, so every cell keeps the column's width.
+#let fitted(metrics, style) = {
+  if metrics == none { return none }
+  let key = _width-style(style)
+  let fit = metrics.at("fits", default: ()).find(fit => fit.style == key)
+  if fit == none { return metrics }
+  let saved = (metrics.fraction - fit.fraction) + (metrics.exponent - fit.exponent)
+  metrics + (fraction: fit.fraction, exponent: fit.exponent, trail: metrics.trail + saved)
 }
 
 // One cell, padded to the column metrics. Anything that is not a formatted
 // number is opaque: a substitution or a bespoke formatter follows the column
 // alignment instead.
-//
-// `style` is the cell's `text` style, which selects its fit. The width a fit
-// saves goes after the suffix, so every cell keeps the column's width.
-#let align-slots(value, metrics, style: none) = {
+#let align-slots(value, metrics) = {
   if metrics == none { return value }
   if type(value) != dictionary or value.at("kind", default: none) != "number" { return value }
 
   let exponent = if value.exponent == none { [] } else { value.exponent }
   let trail = if value.suffix == none { [] } else { value.suffix }
-
-  let key = _width-style(style)
-  let fit = metrics.at("fits", default: ()).find(fit => fit.style == key)
-  if fit == none { fit = metrics }
-  let saved = (metrics.fraction - fit.fraction) + (metrics.exponent - fit.exponent)
 
   // The slots are absolute, not direction-relative, and the run is pinned to
   // ltr: a number reads left to right in every script, including the
@@ -107,8 +114,8 @@
   text(dir: ltr, {
     box(width: metrics.integer, align(right, _leading(value)))
     box(width: metrics.separator, align(center, [#(value.separator)]))
-    box(width: fit.fraction, align(left, [#(value.fraction)]))
-    box(width: fit.exponent, align(left, exponent))
-    box(width: metrics.trail + saved, align(left, trail))
+    box(width: metrics.fraction, align(left, [#(value.fraction)]))
+    box(width: metrics.exponent, align(left, exponent))
+    box(width: metrics.trail, align(left, trail))
   })
 }
