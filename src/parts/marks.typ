@@ -49,13 +49,8 @@
   (-address.row, if known.len() == 0 { -1 } else { calc.min(..known) })
 }
 
-// The parts that share the rows of the table. They take one rank, so the row a
-// reader is on decides their marks and not the part.
-#let _ROW-PARTS = (PARTS.row-groups, PARTS.stub, PARTS.body, PARTS.summary, PARTS.grand-summary)
-
 #let _rank(address, spec, display, columns) = {
-  let ranked = if address.part in _ROW-PARTS { _ROW-PARTS.first() } else { address.part }
-  let part = MARK-ORDER.position(name => name == ranked)
+  let part = MARK-ORDER.position(group => address.part in group)
   let part-rank = if part == none { MARK-ORDER.len() } else { part }
 
   if address.part == PARTS.column-spanners {

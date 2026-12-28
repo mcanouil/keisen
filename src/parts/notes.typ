@@ -17,27 +17,23 @@
   mark: mark,
 )
 
-// Marks in reading order: title, column spanners, column labels and stubhead,
-// then the rows as displayed, then the source notes. Group labels, stub cells,
-// body cells and summaries share the rows, so `marks.typ` gives them one rank.
-// Identical notes share one mark, so repeating the same caveat does not
-// renumber the table.
+// Marks in reading order. Each entry is one rank, and its parts are numbered
+// together: title, column spanners, column labels, stubhead, the rows as
+// displayed, then the source notes. Group labels, stub cells, body cells and
+// summaries share the rows, so they are one entry. Identical notes share one
+// mark, so repeating the same caveat does not renumber the table.
 //
 // Named from PARTS, so an order naming a part the vocabulary does not have is a
 // compile error rather than a mark nothing ever reaches. `PARTS.footnotes` is
 // the one part left out: the footer rows are added to the spec after the marks
 // are assigned, so a footnote on a footnote has nothing to number.
 #let MARK-ORDER = (
-  PARTS.title,
-  PARTS.column-spanners,
-  PARTS.column-labels,
-  PARTS.stubhead,
-  PARTS.row-groups,
-  PARTS.stub,
-  PARTS.body,
-  PARTS.summary,
-  PARTS.grand-summary,
-  PARTS.source-notes,
+  (PARTS.title,),
+  (PARTS.column-spanners,),
+  (PARTS.column-labels,),
+  (PARTS.stubhead,),
+  (PARTS.row-groups, PARTS.stub, PARTS.body, PARTS.summary, PARTS.grand-summary),
+  (PARTS.source-notes,),
 )
 
 #let numbering-of(style) = {
