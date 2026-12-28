@@ -35,8 +35,10 @@ boundary_scan() {
   # the quoted path, with or without the leading hash and wherever on the line it
   # sits, since code mode writes it without one.
   while IFS= read -r file; do
-    if sed 's|//.*||' "${file}" |
-      grep -qE '(^|[^[:alnum:]_-])(import|include)[[:space:]]*"@[A-Za-z0-9_-]+/'; then
+    # A here-string, not a pipe: `grep -q` exits at the first match, and under
+    # `pipefail` the SIGPIPE that stops `sed` would read as no match.
+    if grep -qE '(^|[^[:alnum:]_-])(import|include)[[:space:]]*"@[A-Za-z0-9_-]+/' \
+      <<<"$(sed 's|//.*||' "${file}")"; then
       offenders+=("${file}")
     fi
   done <<<"${files}"
@@ -105,6 +107,11 @@ if [[ "${1:-}" == "--self-test" ]]; then
   expect 1 "a package import" "an import with no space after the keyword" "#import\"${ns}/other:0.1.0\": *"
   expect 0 "" "a namespace named in a comment" "// The install line reads ${ns}/keisen:0.1.0"
   expect 0 "" "a namespace quoted in a message" "#let hint = \"write ${ns}/keisen:0.1.0\""
+  # A file larger than a pipe holds, with the import on its first line. A match
+  # that stops reading early must not count as no match.
+  padding="$(printf '#let padding = none\n%.0s' {1..20000})"
+  expect 1 "a package import" "an import early in a large file" "#import \"${ns}/other:0.1.0\": *
+${padding}"
   expect 1 "no Typst file was read" "a tree holding no Typst file"
 
   cases=$((cases + 1))

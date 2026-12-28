@@ -461,7 +461,7 @@ expect_fail() {
     local part
     for part in "${value:+got ${value}${hint:+.}}" "${hint}"; do
       [[ -z "${part}" ]] && continue
-      if ! printf '%s\n' "${expected[@]}" | grep -qF "${part}"; then
+      if ! grep -qF "${part}" <<<"$(printf '%s\n' "${expected[@]}")"; then
         if [[ ${missing} -eq 0 ]]; then
           documents_failed=$((documents_failed + 1))
           printf '  FAIL  expect-fail  %s  part of the message is pinned by nothing\n' "${f}"
