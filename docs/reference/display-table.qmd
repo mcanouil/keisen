@@ -39,7 +39,7 @@ A directive is a call, such as `columns-label`, that changes one thing in the ta
 | `data` | | The first positional argument: an array of dictionaries, one for each row, or a dictionary of arrays of equal length, one for each column. |
 | `..directives` | | Any number of directives. |
 | `theme` | `theme-default()` | A dictionary of options, such as the result of `theme-booktabs()`. A `table-options` directive replaces its values. |
-| `spec` | `none` | A [serialised specification](serialised.qmd) that Keisen renders instead of the data and the directives of the call. |
+| `spec` | `none` | A [serialised specification](serialised.qmd), such as one that `json()` reads, that Keisen renders instead of the data and the directives of the call. |
 
 Each row gets the key `_index`, which is its position in the data, counted from zero.
 Row predicates can read it, and your data cannot have a column with this name.
@@ -78,8 +78,6 @@ See [Themes](themes.qmd) for the presets and their option keys.
 //| alt: "A table of four cities with a light rule under the column labels and no rule above or below the table."
 #display-table(sales, theme: theme-minimal())
 ```
-
-To build a table from a specification, for example one that `json()` reads, give it as `spec:`, as [Serialised specifications](serialised.qmd) describes.
 
 ## Selectors {#selectors}
 

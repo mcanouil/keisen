@@ -248,21 +248,6 @@ Name the title to style it alone.
 )
 ```
 
-With no argument, the location covers the title and the subtitle.
-
-```{typst}
-//| echo: true
-//| alt: "The same table, where the title and the subtitle First quarter both have a yellow fill."
-#display-table(
-  sales,
-  table-header(title: [Sales], subtitle: [First quarter]),
-  table-style(
-    style(fill: yellow.lighten(60%)),
-    locations: cells-title(),
-  ),
-)
-```
-
 ## `cells-summary` {#cells-summary}
 
 `cells-summary(groups: auto, columns: auto, rows: auto)`
