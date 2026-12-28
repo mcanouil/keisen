@@ -393,7 +393,9 @@
         or (
           type(directive.domain) == array
             and directive.domain.len() == 2
-            and directive.domain.all(edge => type(edge) in (int, float, decimal))
+            and directive.domain.all(edge => (
+              type(edge) in (int, float, decimal) and float(edge) > -float.inf and float(edge) < float.inf
+            ))
         ),
       "data-colour",
       "domain must be auto or a low and a high",

@@ -149,3 +149,16 @@
 // names no column, so neither is refused.
 #let _ = build-spec((units: (none, none)), (data-colour(palette, columns: "units"),), (:))
 #let _ = build-spec((name: ("a", "b")), (data-colour(palette),), (:))
+
+// --- NaN is a gap, and takes the missing colour, which may be a hex string ---
+
+#let undefined = normalise((units: (0.0, float.nan, 100.0)))
+#assert.eq(
+  fills(data-colour(palette, columns: "units", missing: "#cccccc"), rows: undefined),
+  ("#ff0000", "#cccccc", "#00ff00"),
+)
+// An explicit domain clamps an infinity, as it does any value outside it.
+#let endless = normalise((units: (0.0, float.inf)))
+#assert.eq(fills(data-colour(palette, columns: "units", domain: (0, 1)), rows: endless).last(), "#00ff00")
+// Typst reads a hex string with no hash, so a palette written so keeps working.
+#assert.eq(fills(data-colour(("ff0000", "00ff00"), columns: "units")).first(), "#ff0000")

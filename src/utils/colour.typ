@@ -1,5 +1,34 @@
 ///! Colour helpers for data-driven fills.
 
+#import "errors.typ": fail
+
+// Whether a string is a hex colour, hash included: the serialised form tells a
+// colour from a thickness by it. The lengths are the ones `rgb` reads: three or
+// four digits, six, or eight. A looser range let "#12345" through to `rgb`,
+// which reported it in Typst's words rather than in the package's.
+#let is-hex-colour(value) = (
+  type(value) == str and value.match(regex("^#([0-9A-Fa-f]{3,4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$")) != none
+)
+
+// A colour written as a string, resolved. `key` names the key the caller wrote,
+// which tells one colour from another. The scope is the caller's, since a
+// palette belongs to `data-colour` while a fill belongs to no public directive.
+// `rgb` reads a string with or without its hash, so both are accepted unless
+// `require-hash` is set.
+#let resolve-colour(value, scope, key, require-hash: false) = {
+  if type(value) != str { return value }
+  let hashed = if require-hash { value } else { "#" + value.trim("#", at: start, repeat: false) }
+  if not is-hex-colour(hashed) {
+    fail(
+      scope,
+      key + " is not a colour",
+      value: value,
+      hint: "Write it as a hex string, for example \"#08519c\".",
+    )
+  }
+  rgb(value)
+}
+
 // Position of `value` between `lo` and `hi`, clamped, with a degenerate domain
 // reading as the middle rather than dividing by zero.
 #let fraction-of(value, lo, hi) = {
