@@ -35,9 +35,9 @@ A directive with `columns: auto` or a predicate thus leaves the first column out
 If another directive adds the label column, the first column of its summary rows is blank.
 
 ```{typst}
-//| file: ../../tests/visual/summary-label-column.typ
+//| file: ../../tests/visual/summary-first-column.typ
 //| echo: true
-//| alt: "Two tables with no stub. In the first, the Subtotal and Total labels sit in a column of their own at the start edge, empty in the other rows, and the Units column beside it shows 27, 20 and a total of 47 in blue. In the second, the Total label sits under the years in the first column, and only the Units column has a total."
+//| alt: "Two tables with no stub. In the first, the Total label sits in a column of its own, and the units and price columns beside it show 60 and 6. In the second, the Total label sits under the years in the first column, and only the units column has a total, 2540."
 ```
 
 `columns: none` in `cells-summary` and `cells-grand-summary` addresses the label cell, in the label column or in the first column.

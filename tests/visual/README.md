@@ -29,4 +29,5 @@ The notes below are for maintainers: each names a fault that the test made visib
 - `nanoplots.typ`: the only test that sets `cell-vertical-align`. The option reaches `table.cell` through the renderer, and no assertion can read it back. Without it, each short cell goes to the top of its row.
 - `summaries.typ`: no location could address the summary rows until `cells-summary` and `cells-grand-summary` existed. Before that, styles on those rows did nothing.
 - `summaries.typ`: three separate cells carry the stub alignment: the stubhead, the stub and the summary labels. A revert of any one of them shows here.
+- `summary-label-column.typ`: the label column needs a cell in each kind of row: spanner, label, axis, body and summary. If one row loses its cell, the cells after it move one column. The table with years must gain no column.
 - `rules.typ`: the closing rule was once missing while the suite passed, because every table had a source note and the footer drew the rule.

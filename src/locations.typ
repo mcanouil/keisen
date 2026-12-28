@@ -11,7 +11,7 @@
 
 #import "format/apply.typ": check-rows, matches-column, matches-label, matches-row, named
 #import "parts/stub.typ": stub-column-names
-#import "parts/summaries.typ": directives-for, label-column, summary-labels
+#import "parts/summaries.typ": directives-for, has-leading-column, summary-labels
 #import "utils/columns.typ": check-addressable
 #import "utils/errors.typ": check, check-column, fail
 
@@ -141,15 +141,14 @@
 // `columns: none` is the label cell alone, which is how a note is put on the
 // row once rather than on every cell of it.
 #let _summary-cells(location, spec, part, key) = {
-  let own-label-cell = spec.stub.rowname != none or label-column(spec)
   if location.columns == none {
-    if own-label-cell { return (_address(part, row: key),) }
+    if has-leading-column(spec) { return (_address(part, row: key),) }
     if spec.columns.len() == 0 { return () }
     return (_address(part, row: key, column: spec.columns.first()),)
   }
   let columns = spec.columns.filter(name => matches-column(location.columns, name))
   let cells = columns.map(name => _address(part, row: key, column: name))
-  if own-label-cell and location.columns == auto {
+  if location.columns == auto and has-leading-column(spec) {
     cells.push(_address(part, row: key))
   }
   cells

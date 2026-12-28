@@ -115,29 +115,6 @@
   directives.filter(directive => matches-label(directive.groups, label))
 }
 
-// Whether the summary labels take a column of their own, in front of the first.
-//
-// With a stub they sit in it. Without one they sit in the first column, which
-// leaves no room there for a value, so a directive that names that column and
-// has a value for it gives the labels a column. `auto` and a predicate do not:
-// a table that starts with a year would gain a column and a sum of its years.
-//
-// Reads `spec.groups`, so it takes a spec that is already built.
-#let label-column(spec) = {
-  if spec.stub.rowname != none or spec.columns.len() == 0 { return false }
-  let first = spec.columns.first()
-  let fills(directives, rows) = directives
-    .filter(directive => names-column(directive.columns, first))
-    .any(directive => directive.functions.values().any(aggregate => aggregate(column(rows, first)) != none))
-  (
-    fills(spec.grand-summaries, spec.data)
-      or spec.groups.any(group => fills(
-        directives-for(spec.summaries, group.label),
-        group.rows.map(position => spec.data.at(position)),
-      ))
-  )
-}
-
 // Columns holding a value no aggregation can carry, with the first row that
 // does. Every aggregation works in `decimal`, which has no infinity, so an
 // infinite reading is dropped on the way in: the total printed under it would
@@ -173,6 +150,38 @@
     .flatten()
 }
 
+// The rows of every group, in group order, and of the body as a whole.
+#let _summarise(spec, columns, named-only) = (
+  groups: spec.groups.map(group => _rows-for(
+    directives-for(spec.summaries, group.label),
+    group.rows.map(position => spec.data.at(position)),
+    columns,
+    named-only,
+  )),
+  grand: _rows-for(spec.grand-summaries, spec.data, columns, named-only),
+)
+
+// Whether the summary labels take a column of their own, in front of the first.
+//
+// With a stub they sit in it. Without one they sit in the first column, which
+// leaves no room there for a value, so a directive that names that column and
+// has a value for it gives the labels a column. `auto` and a predicate do not:
+// a table that starts with a year would gain a column and a sum of its years.
+//
+// Reads `spec.groups`, so it takes a spec that is already built.
+#let label-column(spec) = {
+  if spec.stub.rowname != none or spec.columns.len() == 0 { return false }
+  let first = spec.columns.first()
+  let directives = spec.summaries + spec.grand-summaries
+  if not directives.any(directive => names-column(directive.columns, first)) { return false }
+  let rows = _summarise(spec, (first,), first)
+  (rows.groups.flatten() + rows.grand).any(row => row.values.at(first, default: none) != none)
+}
+
+// Whether a column stands in front of the visible ones: the stub, or the label
+// column. A summary label sits there, under an address that names no column.
+#let has-leading-column(spec) = spec.stub.rowname != none or label-column(spec)
+
 // Summaries per group, in group order, and then for the body as a whole.
 //
 // Nanoplot and combined columns are left out of every summary: a series of
@@ -192,15 +201,5 @@
       + infinite-columns(spec.data, spec.columns).map(entry => entry.name)
   )
   let columns = spec.columns.filter(name => name not in skip)
-  let named-only = if label-column(spec) { spec.columns.first() }
-  let groups = spec.groups.map(group => _rows-for(
-    directives-for(spec.summaries, group.label),
-    group.rows.map(position => spec.data.at(position)),
-    columns,
-    named-only,
-  ))
-  (
-    groups: groups,
-    grand: _rows-for(spec.grand-summaries, spec.data, columns, named-only),
-  )
+  _summarise(spec, columns, if label-column(spec) { spec.columns.first() })
 }

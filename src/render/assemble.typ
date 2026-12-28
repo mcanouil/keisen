@@ -10,7 +10,7 @@
 #import "../format/apply.typ": column-axes, matches-column, nanoplot-directives, nanoplot-track, widest-nanoplot
 #import "../parts/colour.typ": colour-styles
 #import "../parts/marks.typ": assign-marks, footer-notes, marks-for
-#import "../parts/summaries.typ": label-column, summary-values
+#import "../parts/summaries.typ": has-leading-column, summary-values
 #import "../locations.typ": PARTS
 #import "../style.typ": build-index, style-for
 #import "../theme/options.typ": option
@@ -62,8 +62,7 @@
   // A summary that names the first column of a table with no stub puts its label
   // in a column in front of it. The column is empty in every other row, and a
   // style on the body does not reach it, as it does not reach a stub.
-  let has-label-column = label-column(spec)
-  let has-leading-column = has-stub or has-label-column
+  let has-leading-column = has-leading-column(spec)
   let width = calc.max(names.len() + int(has-leading-column), 1)
   let axes = column-axes(spec)
   // The plan carries the spanner rows it counted, so the header the renderer
@@ -266,7 +265,7 @@
       align: label-alignment(setting("column-labels-align"), stub-align),
       stroke: label-rules,
     ))
-  } else if has-label-column {
+  } else if has-leading-column {
     labels.push(_cell((:), [], stroke: label-rules))
   }
   for (position, name) in names.enumerate() {
@@ -340,7 +339,7 @@
           align: stub-align,
           fill: stripe-fill(entry),
         ))
-      } else if has-label-column {
+      } else if has-leading-column {
         rows.push(_cell((:), [], fill: stripe-fill(entry)))
       }
       for position in indices {
@@ -409,7 +408,7 @@
       auto
     }
   }
-  let tracks = if has-stub { (track(spec.stub.rowname),) } else if has-label-column { (auto,) } else { () }
+  let tracks = if has-stub { (track(spec.stub.rowname),) } else if has-leading-column { (auto,) } else { () }
   for name in names { tracks.push(track(name)) }
 
   // A table that must stay whole is wrapped rather than left to the page: an
