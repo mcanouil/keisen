@@ -242,6 +242,7 @@
 // than passing them on, which would report them a second time, under the
 // formatter's scope and against a shorter list than the one just offered.
 #let POSITIONS = ("start": start, "end": end)
+#let SIDES = ("top": top, "bottom": bottom)
 
 // `key` is the key the caller wrote, since one directive spells this `alignment`
 // and a currency option spells it `position`, and the scope names neither.
@@ -519,7 +520,7 @@
 // gives `grand-summary-rows`. It is passed rather than derived from `scope`, so
 // the caller that knows which key it is reading is the one that says so.
 #let _summary(descriptor, scope, directive) = {
-  _keys(descriptor, ("name", "label", "columns", "groups"), directive)
+  _keys(descriptor, ("name", "label", "columns", "groups", "side"), directive)
   (
   kind: "summary",
   scope: scope,
@@ -527,6 +528,7 @@
   columns: _selector(descriptor.at("columns", default: auto)),
   groups: _selector(descriptor.at("groups", default: auto)),
   format: none,
+  side: _alignment(descriptor.at("side", default: bottom), directive, "side", names: SIDES),
   )
 }
 

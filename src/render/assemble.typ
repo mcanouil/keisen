@@ -144,9 +144,11 @@
     if entry.stripe { setting("row-striping-fill") } else { none }
   }
 
-  let summary-row(entry, part, row-key) = {
+  // The summary rule lies between a summary row and the rows it covers, so a
+  // row on top draws it under itself.
+  let summary-row(entry, part, row-key, side) = {
     let cells = ()
-    let rule = rules(top: top-border(part))
+    let rule = if side == top { rules(bottom: top-border(part)) } else { rules(top: top-border(part)) }
     let label = text(weight: setting("summary-weight"), [#entry.label])
     // A summary cell takes its marks like any other: the label cell through the
     // stub address, the rest by column.
@@ -313,16 +315,18 @@
       ))
     } else if entry.part == "summary" {
       let group = summaries.groups.at(entry.source.group)
-      rows += summary-row(group.at(entry.source.row), PARTS.summary, entry.source)
+      rows += summary-row(group.at(entry.source.row), PARTS.summary, entry.source, entry.side)
     } else if entry.part == "grand-summary" {
       // Wrapped in a non-repeating header of the same level as a group label, so
       // the last group's label is retired: a repeated "South" above the grand
-      // total would say the total belongs to South.
-      rows.push(table.header(
-        level: 3,
-        repeat: false,
-        ..summary-row(summaries.grand.at(entry.source), PARTS.grand-summary, entry.source),
-      ))
+      // total would say the total belongs to South. A grand summary on top comes
+      // before every group, so it has no label to retire and is ordinary cells.
+      let row = summary-row(summaries.grand.at(entry.source), PARTS.grand-summary, entry.source, entry.side)
+      if entry.side == top {
+        rows += row
+      } else {
+        rows.push(table.header(level: 3, repeat: false, ..row))
+      }
     } else if entry.part == "axis-bottom" {
       rows += axis-cells("bottom")
     } else if entry.part == "body" {

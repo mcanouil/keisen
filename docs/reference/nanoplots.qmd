@@ -87,6 +87,7 @@ Keisen does not reserve space for content that goes past it, so that content goe
 A renderer with an axis adds up to two rows to the table.
 The top row sits at the end of the repeating column header, right after the column labels.
 The bottom row sits right after the last body row, before any summary rows that follow it.
+A grand summary with `side: top` sits between the top axis row and the plots.
 Columns whose renderer draws no axis on that side get an empty cell in the row.
 A column with no readings has no domain and gets no axis.
 

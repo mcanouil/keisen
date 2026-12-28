@@ -5,7 +5,8 @@ subtitle: "Summary rows, and the functions that fill them."
 description: "summary-rows, grand-summary-rows, and Keisen's built-in aggregations."
 ---
 
-`summary-rows(functions: (:), columns: auto, groups: auto, format: none)` closes each group; `grand-summary-rows(functions: (:), columns: auto, format: none)` closes the body.
+`summary-rows(functions: (:), columns: auto, groups: auto, format: none, side: bottom)` adds rows to each group.
+`grand-summary-rows(functions: (:), columns: auto, format: none, side: bottom)` adds rows to the whole body.
 `functions` maps a label to an aggregation, and an aggregation is any `values => value`.
 
 | Function | Definition |
@@ -19,6 +20,28 @@ description: "summary-rows, grand-summary-rows, and Keisen's built-in aggregatio
 : Built-in aggregations {.striped .hover tbl-colwidths="[40,60]"}
 
 Aggregations run on raw values before formatting, so a summary cell formats through whichever directive covers its column, or through its own `format:`.
+
+## Summaries above the rows
+
+`side` is `bottom` or `top`.
+With `bottom`, the summary rows come after the rows that they cover.
+With `top`, they come before those rows:
+
+- A group summary comes immediately after the group label.
+- A grand summary comes before the first body row. It is not part of the column header, so it does not repeat on a new page.
+
+The summary rule stays between a summary row and the rows that it covers.
+Thus on a row at the top, `summary-border-top` and `grand-summary-border-top` draw below the row.
+
+One table can use the two sides.
+A row position in `cells-summary` or `cells-grand-summary` counts in the order of the directives, whatever the side of each row.
+Thus `rows: 0` is the first summary that you write, not the first summary that the table shows.
+
+```{typst}
+//| file: ../../tests/visual/summaries-top.typ
+//| echo: true
+//| alt: "Two tables of units and prices for two regions, North and South. In each, an All regions total of 3150 with a footnote mark sits above the first group, each group has its Total of units above its two rows, and its Mean price below them. In the first table the city names are in the stub. The second table has no city names, and the labels sit in a column of their own."
+```
 
 ## Summary labels without a stub
 

@@ -78,32 +78,43 @@
 
 // `functions` is named rather than positional so the call reads as what it is,
 // a dictionary of label to aggregation: summary-rows(functions: (Total: sum)).
-#let summary-rows(functions: (:), columns: auto, groups: auto, format: none) = (
+#let summary-rows(functions: (:), columns: auto, groups: auto, format: none, side: bottom) = (
   kind: "summary",
   scope: "group",
   functions: functions,
   columns: columns,
   groups: groups,
   format: format,
+  side: side,
 )
 
-#let grand-summary-rows(functions: (:), columns: auto, format: none) = (
+#let grand-summary-rows(functions: (:), columns: auto, format: none, side: bottom) = (
   kind: "summary",
   scope: "grand",
   functions: functions,
   columns: columns,
   groups: auto,
   format: format,
+  side: side,
 )
 
 // The label of each row a set of summary directives produces, in the order they
-// are produced. The row plan counts these and the location DSL names them, so
-// both must read the same order as `_rows-for` below: directive order, then the
-// order the functions were written in.
+// are produced. The location DSL names these, so it must read the same order as
+// `_rows-for` below: directive order, then the order the functions were written
+// in.
 #let summary-labels(directives) = directives.map(directive => directive.functions.keys()).flatten()
 
-// How many rows a set of summary directives produces: one per named function.
-#let summary-count(directives) = summary-labels(directives).len()
+// The positions, among the rows a set of summary directives produces, of the
+// rows that go on one side. A position counts in directive order whatever the
+// side, so a location reaches the same row wherever it is put.
+#let summary-positions(directives, side) = (
+  directives
+    .map(directive => (directive.side,) * directive.functions.len())
+    .flatten()
+    .enumerate()
+    .filter(((_, placed)) => placed == side)
+    .map(array.first)
+)
 
 // Directives that apply to one group, so a groups selector actually narrows the
 // rows it produces.
