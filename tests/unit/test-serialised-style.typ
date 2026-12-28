@@ -65,7 +65,6 @@
 #assert.eq(resolved((align: center, inset: 4pt)).align, center)
 #assert.eq(resolved((align: center, inset: 4pt)).inset, 4pt)
 
-// The loader holds a style to the arguments of `style()`.
 #assert.eq(
   keisen.style(text: (:), fill: red, stroke: 1pt, align: left, inset: 0pt).keys(),
   STYLE-PROPERTIES,
