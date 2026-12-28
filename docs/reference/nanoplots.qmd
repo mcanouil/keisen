@@ -3,31 +3,222 @@ engine: markdown
 title: "Nanoplots"
 subtitle: "In-cell plots, drawn natively and scaled against one domain."
 description: "format-nanoplot and the four renderers Keisen ships: nanoplot-line, nanoplot-points, nanoplot-bar, and nanoplot-value-bar."
+extensions:
+  typst-render:
+    preamble: "/reference/_data/nanoplots.typ"
 ---
 
-A nanoplot cell holds any value the renderer's `readings` function can read numbers from, and [`format-nanoplot`](formatters.qmd) draws it through the renderer given as `plot`.
+A nanoplot cell holds a value from which the `readings` function of the renderer reads numbers.
+[`format-nanoplot`](formatters.qmd#format-nanoplot) draws the cell with the renderer that you give as `plot`.
+Four renderers ship, each drawn with native Typst primitives and each built by calling it, as in `plot: nanoplot-line()`.
+
+## Data used on this page
+
+The examples on this page use these two datasets.
+To run an example, put this code before it.
+
+```{typst}
+//| file: _data/nanoplots.typ
+//| echo: true
+//| output: false
+```
+
+## Functions
+
+| Function | Effect |
+| --- | --- |
+| [`nanoplot-line`](#nanoplot-line) | Draws the readings as a line. |
+| [`nanoplot-points`](#nanoplot-points) | Draws the readings as a line with a mark at each one. |
+| [`nanoplot-bar`](#nanoplot-bar) | Draws one bar for each reading. |
+| [`nanoplot-value-bar`](#nanoplot-value-bar) | Draws one bar for each cell, with its value. |
+
+: Nanoplot renderers {.striped .hover tbl-colwidths="[30,70]"}
+
+## `nanoplot-line` {#nanoplot-line}
+
+`nanoplot-line(stroke: auto, thickness: 0.6pt)`
+
+Use this renderer to show the shape of a series, such as a trend.
+The line is scaled to [the domain of the column](#shared-scale), and [a gap](#gaps) stops it.
+
+| Argument | Default | Meaning |
+| --- | --- | --- |
+| `stroke` | `auto` | The colour of the line. With `auto`, the [colour of the text](#colour-and-zero) around the plot. |
+| `thickness` | `0.6pt` | The thickness of the line. A reading with no reading beside it shows as a dot with this radius. |
+
+With the defaults, the line has the colour of the text.
+All the rows share one scale, so the line for Hull stays almost flat.
+
+```{typst}
+//| echo: true
+//| alt: "A table of four shops with a line of six readings for each. Leeds rises to the highest point of the column, York falls from near the top to near the bottom, Hull stays almost flat in the middle, and Bath rises a little near the bottom."
+#display-table(
+  shops,
+  columns-hide("profit"),
+  format-nanoplot("visits", plot: nanoplot-line(), width: 6em),
+)
+```
+
+Give `stroke` to set the colour of the line.
+
+```{typst}
+//| echo: true
+//| alt: "The same table of four shops, with the four lines drawn in red."
+#display-table(
+  shops,
+  columns-hide("profit"),
+  format-nanoplot(
+    "visits", plot: nanoplot-line(stroke: red),
+    width: 6em,
+  ),
+)
+```
+
+## `nanoplot-points` {#nanoplot-points}
+
+`nanoplot-points(stroke: auto, thickness: 0.6pt, radius: 1pt)`
+
+Use this renderer for a short series, where each reading must show.
+It draws the line of [`nanoplot-line`](#nanoplot-line) and a mark at each reading.
+A reading with no reading beside it shows as its mark only.
+
+| Argument | Default | Meaning |
+| --- | --- | --- |
+| `stroke` | `auto` | The colour of the line and of the marks. With `auto`, the [colour of the text](#colour-and-zero) around the plot. |
+| `thickness` | `0.6pt` | The thickness of the line. |
+| `radius` | `1pt` | The radius of each mark. |
+
+Each of the six readings of a shop has a mark.
+A mark at the edge of the plot shows only in part, because Keisen does not draw outside the plot.
+
+```{typst}
+//| echo: true
+//| alt: "A table of four shops with a line of six marked readings for each. Leeds rises, York falls, Hull stays almost flat, and Bath rises a little."
+#display-table(
+  shops,
+  columns-hide("profit"),
+  format-nanoplot("visits", plot: nanoplot-points(), width: 6em),
+)
+```
+
+Give `radius` to change the size of the marks.
+
+```{typst}
+//| echo: true
+//| alt: "The same table of four shops, with larger marks on each line."
+#display-table(
+  shops,
+  columns-hide("profit"),
+  format-nanoplot(
+    "visits", plot: nanoplot-points(radius: 1.6pt),
+    width: 6em,
+  ),
+)
+```
+
+## `nanoplot-bar` {#nanoplot-bar}
+
+`nanoplot-bar(fill: auto, gap: 30%)`
+
+Use this renderer for counts and other quantities, where the size of each reading matters.
+The bars are [measured from zero](#colour-and-zero), so a negative reading gives a bar below zero.
+[A gap](#gaps) leaves its slot empty.
+
+| Argument | Default | Meaning |
+| --- | --- | --- |
+| `fill` | `auto` | The fill of the bars. With `auto`, the [colour of the text](#colour-and-zero) around the plot. |
+| `gap` | `30%` | The part of the slot of each reading that stays empty, a percentage from `0%` to less than `100%`. |
+
+With the defaults, the bars of the `profit` column go up from zero for a profit and down for a loss.
+
+```{typst}
+//| echo: true
+//| alt: "A table of four shops with six bars for each. Leeds has two bars up, two bars down and two bars up. York has two bars down and then four bars that grow upwards. Hull has six tall bars up. Bath has six short bars that go up and down in turn."
+#display-table(
+  shops,
+  columns-hide("visits"),
+  format-nanoplot(
+    "profit", plot: nanoplot-bar(),
+    width: 6em, height: 1.6em,
+  ),
+)
+```
+
+Give `fill` to set the colour of the bars.
+
+```{typst}
+//| echo: true
+//| alt: "The same table of four shops, with the bars drawn in teal."
+#display-table(
+  shops,
+  columns-hide("visits"),
+  format-nanoplot(
+    "profit", plot: nanoplot-bar(fill: teal),
+    width: 6em, height: 1.6em,
+  ),
+)
+```
+
+## `nanoplot-value-bar` {#nanoplot-value-bar}
+
+`nanoplot-value-bar(fill: auto, label: auto, axis: false)`
+
+Use this renderer to compare one number for each row.
+[Value bar](#value-bar) gives the rules for the labels and for the track.
+
+| Argument | Default | Meaning |
+| --- | --- | --- |
+| `fill` | `auto` | The fill of the bar. With `auto`, the colour of the text. Also a colour, a gradient, or a function of the value that returns a colour or a gradient. |
+| `label` | `auto` | The text after the bar. With `auto`, the value rounded to a whole number. `none` gives no label, and a function of the value returns content or a number. |
+| `axis` | `false` | With `true`, [axis rows](#axis) show the two ends of the track. |
+
+With the defaults, each cell has a bar and its value.
+
+```{typst}
+//| echo: true
+//| alt: "A table of four items with a bar and its value for each. Lamp 41, Desk 17 and Chair 88 go right from zero, Chair the longest. Shelf -6 has a short bar that goes left from zero."
+#display-table(
+  stock,
+  format-nanoplot(
+    "units", plot: nanoplot-value-bar(),
+    width: 8em,
+  ),
+)
+```
+
+Set `axis: true` to show the ends of the track.
+
+```{typst}
+//| echo: true
+//| alt: "The same table of four items, with -6 and 88 written above and below the bars at the two ends of the track."
+#display-table(
+  stock,
+  format-nanoplot(
+    "units", plot: nanoplot-value-bar(axis: true),
+    width: 8em,
+  ),
+)
+```
+
+## The shared scale {#shared-scale}
+
 The domain spans every reading in the column, taken from the column itself, so the cells can be compared; that is the whole point, since sparklines scaled per cell say nothing.
 `domain: (low, high)` overrides it for a column read against a scale that is not its own.
 The two ends of an explicit domain are finite numbers.
 
+## How a column is sized {#column-size}
+
 A nanoplot column sizes itself to the plot's `width` plus the cell inset on both sides, and a set `table-width` does not stretch it.
 The plot's `width` is a length in `em` or `pt`, not a percentage.
 A table with a nanoplot column needs `cell-inset` as a length or a dictionary of lengths, because the column width is computed from it.
-Where [`columns-width`](columns.qmd) names the column, it must be a fixed length in `em` or `pt`, wider than twice the cell inset: the plot gets what the inset leaves.
+Where [`columns-width`](columns.qmd#columns-width) names the column, it must be a fixed length in `em` or `pt`, wider than the left and right cell insets together: the plot gets what the inset leaves.
 
-Four renderers ship, each drawn with native Typst primitives and each built by calling it, as in `plot: nanoplot-line()`.
-
-| Function | Notable arguments |
-| --- | --- |
-| `nanoplot-line(..)` | `stroke: auto`, `thickness: 0.6pt`. A sparkline. |
-| `nanoplot-points(..)` | The same, plus `radius: 1pt`. A sparkline with its readings marked. |
-| `nanoplot-bar(..)` | `fill: auto`, `gap: 30%`. Bars, measured from zero. |
-| `nanoplot-value-bar(..)` | `fill: auto`, `label: auto`, `axis: false`. One bar per cell, labelled with its value. |
-
-: Nanoplot renderers {.striped .hover tbl-colwidths="[35,65]"}
+## Colour and zero {#colour-and-zero}
 
 `stroke: auto` and `fill: auto` follow the surrounding text colour, so a plot in a styled cell is drawn in that cell's ink.
 Bars are measured from zero rather than from the domain's low, because a bar drawn from 5 to 10 makes a small difference look like the whole quantity; the line renderers scale to the domain instead, since a trend is about shape rather than magnitude.
+
+## Renderers of your own {#custom-renderers}
 
 A renderer is a dictionary with the keys `kind`, `draw`, `readings` and `axis`, so one written in a document works exactly as well as these.
 
@@ -39,11 +230,7 @@ A renderer is a dictionary with the keys `kind`, `draw`, `readings` and `axis`, 
   Keisen ignores a NaN reading, and an infinite reading is an error, with an explicit `domain` too.
 - `axis` is `none` in the shipped line, points and bar renderers; see [Axis](#axis) for a renderer that draws one.
 
-In a series, an element that is not a number, such as `none` or NaN, is a gap.
-The line, points and bar renderers keep the place of a gap, so the readings after it do not move.
-The line stops at a gap, and a reading with a gap on the two sides is a dot.
-A bar chart leaves the slot of a gap empty.
-A series with no number gives an empty cell.
+## Renderers that read records {#records}
 
 A renderer can read records rather than plain numbers, because the cell value reaches `draw` as it is.
 The shipped `draw` reads numbers only, so `draw` and `readings` must read the value the same way.
@@ -70,6 +257,14 @@ A renderer that reads the salary draws it:
 #format-nanoplot("pay", plot: by-salary)
 ```
 
+## Gaps in a series {#gaps}
+
+In a series, an element that is not a number, such as `none` or NaN, is a gap.
+The line, points and bar renderers keep the place of a gap, so the readings after it do not move.
+The line stops at a gap, and a reading with no reading beside it is a dot.
+A bar chart leaves the slot of a gap empty.
+A series with no number gives an empty cell.
+
 ```{typst}
 //| file: ../../tests/visual/nanoplots-gaps.typ
 //| echo: false
@@ -89,7 +284,7 @@ The top row sits at the end of the repeating column header, right after the colu
 The bottom row sits right after the last body row, before any summary rows that follow it.
 A grand summary with `side: top` sits between the top axis row and the plots.
 Columns whose renderer draws no axis on that side get an empty cell in the row.
-A column with no readings has no domain and gets no axis.
+With `domain: auto`, a column with no readings has no domain and gets no axis.
 
 The axis rows are not body rows.
 Striping, summaries, `rows` selectors, locations and styles do not see them.
@@ -103,7 +298,7 @@ The `plain` column beside it has no axis.
 ```{typst}
 //| file: ../../tests/visual/nanoplots-axis.typ
 //| echo: false
-//| alt: "A table of four regions in two groups, North and South, each closed by a bold Total row of units. The trend column has a small axis label reading 0.9 to 2.1 under its column label, and the same label again under the last body row, above the final Total row. Each body row holds a sparkline in the trend column and another in the plain column, which has no axis label."
+//| alt: "A table of four rows in two groups, North and South, each closed by a bold Total row of units. The trend column has a small axis label reading 0.9 to 2.1 under its column label, and the same label again under the last body row, above the final Total row. Each body row holds a sparkline in the trend column and another in the plain column, which has no axis label."
 ```
 
 ## Value bar
@@ -111,9 +306,7 @@ The `plain` column beside it has no axis.
 `nanoplot-value-bar` draws one number per cell as a bar from zero, with the number written after it.
 The number can be an integer, a float, or a decimal.
 The bars of a column share its domain, so their lengths can be compared.
-`fill` is `auto` for the text colour, a colour, a gradient, or a function from the value to a colour.
 A gradient is sampled at the position of the value in the range from zero, so the colour and the length of a bar agree.
-`label` is `auto` for the value rounded to a whole number, `none` for no label, or a function from the value to content or to a number.
 For a column of fractions, give a label function, since `auto` writes 0.2 as 0.
 The label has room of its own on the right of the track, sized from the label of the larger end of the domain.
 A custom label that is wider for another value than for the ends can run past the cell, and the column then fails: make `width` larger or shorten the label.

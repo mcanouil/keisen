@@ -3,38 +3,594 @@ engine: markdown
 title: "Formatters"
 subtitle: "Turning a value into the notation it is read in."
 description: "Keisen's formatters: numbers, integers, percentages, currency, scientific notation, byte sizes, dates, markup, and substitutions."
+extensions:
+  typst-render:
+    preamble: "/reference/_data/formatters.typ"
 ---
 
 Each takes `columns` as a required first positional argument and `rows` as a named one.
 `columns` is required rather than defaulted because a Typst positional parameter cannot carry a default, so "every column" is written explicitly as `auto`.
+If two formatters cover the same cell, the last one wins.
 
-| Function | Notable arguments |
+## Data used on this page
+
+The examples on this page use these two datasets.
+To run an example, put this code before it.
+
+```{typst}
+//| file: _data/formatters.typ
+//| echo: true
+//| output: false
+```
+
+## Functions
+
+| Function | Effect |
 | --- | --- |
-| `format(columns, function, rows: auto)` | Any `value => content`. The escape hatch the others are built on. |
-| `format-cell(columns, function, rows: auto)` | Any `row => content`. Receives the whole input row, hidden columns and `_index` included, for a cell that depends on its neighbours. |
-| `format-number(columns, ..)` | `decimals: auto` (two places), `significant: none`, `grouping: 3`, `group-separator: auto`, `decimal-separator: auto`, `scale: 1`, `sign: false`, `rounding: auto`, `negative-zero: false`, `negative: "minus"`, `compact: false`, `infinity: none`, `prefix`, `suffix`. |
-| `format-integer(columns, ..)` | `format-number` with no fractional part. Passing `decimals` or `significant` is an error. |
-| `format-percent(columns, ..)` | `decimals: auto` (one place), `significant: none`, `scale: 100`, `symbol: [%]`, `space: true`, `negative: "minus"`, `compact: false`. |
-| `format-currency(columns, ..)` | `currency: "EUR"`, `decimals: auto`, `significant: none`, `symbol: auto`, `position: start`, `space: auto`, `negative: "minus"`, `compact: false`. |
-| `format-scientific(columns, ..)` | `decimals: auto` (two places), `exponent: "power"` or `"e"`, `decimal-separator: auto`, `rounding: auto`, `infinity: none`. |
-| `format-bytes(columns, ..)` | `base: 1024`, `decimals: auto` (one place), `group-separator: auto`, `decimal-separator: auto`, `rounding: auto`, `infinity: none`. |
-| `format-date(columns, ..)` | `pattern: auto`. Takes a `datetime` or an ISO-8601 string. |
-| `format-markup(columns, ..)` | Evaluates a string of Typst markup. No arguments of its own. |
-| `format-nanoplot(columns, ..)` | `plot` (a renderer such as `nanoplot-line()`), `width: 4em`, `height: 0.8em`, `baseline: 15%`, `domain: auto`. See [Nanoplots](nanoplots.qmd). |
-| `substitute-missing(columns, ..)` | `replacement: [--]`. Applies to `none`, empty strings, and `float.nan`. |
-| `substitute-zero(columns, ..)` | `replacement: [--]`. Tests the raw value, before any formatter scales or rounds it. |
+| [`format`](#format) | Formats cells with your own function of the value. |
+| [`format-cell`](#format-cell) | Formats cells with your own function of the row. |
+| [`format-number`](#format-number) | Formats numbers. |
+| [`format-integer`](#format-integer) | Formats numbers with no decimal places. |
+| [`format-percent`](#format-percent) | Formats numbers as percentages. |
+| [`format-currency`](#format-currency) | Formats numbers as amounts of money. |
+| [`format-scientific`](#format-scientific) | Formats numbers in scientific notation. |
+| [`format-bytes`](#format-bytes) | Formats numbers of bytes. |
+| [`format-date`](#format-date) | Formats dates and times. |
+| [`format-markup`](#format-markup) | Reads a string as Typst markup. |
+| [`format-nanoplot`](#format-nanoplot) | Draws a small plot in each cell. |
+| [`substitute-missing`](#substitute-missing) | Replaces missing values. |
+| [`substitute-zero`](#substitute-zero) | Replaces zeros. |
 
-: Value formatting {.striped .hover tbl-colwidths="[35,65]"}
+: Value formatting {.striped .hover tbl-colwidths="[30,70]"}
+
+## `format` {#format}
+
+`format(columns, function, rows: auto)`
+
+Use this function when no other formatter gives the text that you want.
+
+| Argument | Default | Meaning |
+| --- | --- | --- |
+| `columns` | | The columns to format: a name, an array of names, a predicate on the name, or `auto` for all columns. |
+| `function` | | A function that receives the value of a cell and returns content. |
+| `rows` | `auto` | The rows to format: an index from zero, an array of indices, a predicate on the row, or `auto` for all rows. |
+
+Give the columns, and a function of the value.
+
+```{typst}
+//| echo: true
+//| alt: "A table where the change column reads up, down, up and up."
+#display-table(
+  accounts,
+  format("change", value => if value < 0 [down] else [up]),
+)
+```
+
+A later formatter replaces an earlier one on the rows that it covers.
+The function receives the value from the data, not the formatted text.
+
+```{typst}
+//| echo: true
+//| alt: "A table where the amounts have two decimal places, except the second row, which shows −2500.25 in square brackets."
+#display-table(
+  accounts,
+  format-number("amount"),
+  format("amount", rows: 1, value => [\[#value\]]),
+)
+```
+
+## `format-cell` {#format-cell}
+
+`format-cell(columns, function, rows: auto)`
+
+Use this function when the content of a cell depends on other values in its row.
+See [How row cells work](#how-row-cells-work).
+
+| Argument | Default | Meaning |
+| --- | --- | --- |
+| `columns` | | The columns to format, as for [`format`](#format). |
+| `function` | | A function that receives the input row and returns content. The row holds hidden columns and `_index`, the position of the row from zero. |
+| `rows` | `auto` | The rows to format, as for [`format`](#format). |
+
+The function can read any column of the row.
+
+```{typst}
+//| echo: true
+//| alt: "A table where each amount is followed by up or down in brackets, from the change column."
+#display-table(
+  accounts,
+  format-cell(
+    "amount",
+    row => [#row.amount (#if row.change < 0 [down] else [up])],
+  ),
+)
+```
+
+Use `_index` to number the rows.
+
+```{typst}
+//| echo: true
+//| alt: "A table where the item column reads 1. Sales, 2. Returns, 3. Fees and 4. Tax."
+#display-table(
+  accounts,
+  format-cell("item", row => [#(row._index + 1). #row.item]),
+)
+```
+
+## `format-number` {#format-number}
+
+`format-number(columns, rows: auto, decimals: auto, significant: none, grouping: 3, group-separator: auto, decimal-separator: auto, scale: 1, sign: false, rounding: auto, negative-zero: false, negative: "minus", compact: false, prefix: none, suffix: none, infinity: none)`
+
+Use this function to show numbers with a set number of decimal places and with digit groups.
+The other number formatters use many of these options.
+See [Values that a number formatter accepts](#values-that-a-number-formatter-accepts).
+
+| Argument | Default | Meaning |
+| --- | --- | --- |
+| `columns` | | The columns to format, as for [`format`](#format). |
+| `rows` | `auto` | The rows to format, as for [`format`](#format). |
+| `decimals` | `auto` | The number of decimal places, from -28 to 28. With `auto`, two places, or the rule of [compact numbers](#compact-numbers). |
+| `significant` | `none` | The number of significant digits, from 1 to 28. Do not give it with `decimals`. |
+| `grouping` | `3` | The number of integer digits in a group. `none` gives no groups. |
+| `group-separator` | `auto` | The text between groups. With `auto`, the theme option `number-group-separator`, a thin space by default. |
+| `decimal-separator` | `auto` | The decimal mark. With `auto`, the theme option `number-decimal-separator`, `.` by default. |
+| `scale` | `1` | A number that multiplies each value. |
+| `sign` | `false` | With `true`, a positive number gets a plus sign. |
+| `rounding` | `auto` | `"half-up"` or `"half-even"`. With `auto`, the theme option `number-rounding`, `"half-up"` by default. |
+| `negative-zero` | `false` | With `true`, a negative value that rounds to zero keeps its sign. |
+| `negative` | `"minus"` | `"minus"`, or `"parentheses"` for the accounting form. |
+| `compact` | `false` | With `true`, large numbers show with a unit. |
+| `prefix` | `none` | Content before the number, after the sign. |
+| `suffix` | `none` | Content after the number. |
+| `infinity` | `none` | The content that shows for an infinite value. With `none`, an infinite value is an error. |
+
+With no options, a number has two decimal places.
+`significant` keeps a number of digits instead, so a small value does not show as zero.
+See [Decimal places and significant digits](#decimal-places-and-significant-digits).
+
+```{typst}
+//| echo: true
+//| alt: "A table where the amounts have two decimal places and digit groups, and the changes read 0.052, −0.15, 0.0040 and 0.00."
+#display-table(
+  accounts,
+  format-number("amount"),
+  format-number("change", significant: 2),
+)
+```
+
+Set the separators for a different convention.
+See [Separators and signs](#separators-and-signs).
+
+```{typst}
+//| echo: true
+//| alt: "A table where the first amount reads 1.234.567,50, with full stops between groups and a decimal comma."
+#display-table(
+  accounts,
+  format-number("amount", group-separator: ".", decimal-separator: ","),
+)
+```
+
+Use `negative: "parentheses"` for accounts.
+See [Negative numbers in parentheses](#negative-numbers-in-parentheses).
+
+```{typst}
+//| echo: true
+//| alt: "A table where the negative amount and the negative change show in parentheses, with their digits in line with the other rows."
+#display-table(
+  accounts,
+  format-number("amount", negative: "parentheses"),
+  format-number("change", decimals: 3, negative: "parentheses"),
+)
+```
+
+Use `compact: true` for large numbers.
+See [Compact numbers](#compact-numbers).
+
+```{typst}
+//| echo: true
+//| alt: "A table where the amounts read 1.2M, −2.5K, 12 and 980."
+#display-table(
+  accounts,
+  format-number("amount", compact: true),
+)
+```
+
+`scale` multiplies the value before it shows.
+
+```{typst}
+//| echo: true
+//| alt: "A table where the changes read +5.2 pts, −15.0 pts, +0.4 pts and 0.0 pts."
+#display-table(
+  accounts,
+  format-number(
+    "change", scale: 100, decimals: 1,
+    sign: true, suffix: [~pts],
+  ),
+)
+```
+
+## `format-integer` {#format-integer}
+
+`format-integer(columns, rows: auto, ..options)`
+
+Use this function for counts and other numbers with no decimal places.
+
+| Argument | Default | Meaning |
+| --- | --- | --- |
+| `columns` | | The columns to format, as for [`format`](#format). |
+| `rows` | `auto` | The rows to format, as for [`format`](#format). |
+| `..options` | | The other options of [`format-number`](#format-number). `decimals` and `significant` are errors, unless they are `auto` and `none`. |
+
+Each value is rounded to a whole number.
+
+```{typst}
+//| echo: true
+//| alt: "A table where the amounts read 1 234 568, −2 500, 12 and 980."
+#display-table(
+  accounts,
+  format-integer("amount"),
+)
+```
+
+With `compact: true`, a number with a unit keeps one decimal place, as [Compact numbers](#compact-numbers) explains.
+
+## `format-percent` {#format-percent}
+
+`format-percent(columns, rows: auto, decimals: auto, scale: 100, symbol: [%], space: true, ..options)`
+
+Use this function to show a proportion as a percentage.
+
+| Argument | Default | Meaning |
+| --- | --- | --- |
+| `columns` | | The columns to format, as for [`format`](#format). |
+| `rows` | `auto` | The rows to format, as for [`format`](#format). |
+| `decimals` | `auto` | The number of decimal places. With `auto`, one place, unless you give `significant`. |
+| `scale` | `100` | A number that multiplies each value. Give `1` for values from 0 to 100. |
+| `symbol` | `[%]` | The content after the number. |
+| `space` | `true` | With `true`, a non-breaking space comes before the symbol. |
+| `..options` | | The other options of [`format-number`](#format-number). A `suffix` replaces the symbol and its space. |
+
+By default, a value of `0.052` shows as `5.2 %`.
+
+```{typst}
+//| echo: true
+//| alt: "A table where the changes read 5.2 %, −15.0 %, 0.4 % and 0.0 %."
+#display-table(
+  accounts,
+  format-percent("change"),
+)
+```
+
+For values that are already percentages, set `scale: 1`.
+
+```{typst}
+//| echo: true
+//| alt: "A table where the shares read 62.5%, 29.5%, 8.0% and 0.0%, with no space before the sign."
+#display-table(
+  accounts,
+  format-percent("share", scale: 1, space: false),
+)
+```
+
+## `format-currency` {#format-currency}
+
+`format-currency(columns, rows: auto, currency: "EUR", decimals: auto, symbol: auto, position: start, space: auto, ..options)`
+
+Use this function to show amounts of money.
+See [Currencies](#currencies).
+
+| Argument | Default | Meaning |
+| --- | --- | --- |
+| `columns` | | The columns to format, as for [`format`](#format). |
+| `rows` | `auto` | The rows to format, as for [`format`](#format). |
+| `currency` | `"EUR"` | The ISO 4217 code of the currency. |
+| `decimals` | `auto` | The number of decimal places. With `auto`, the number that the currency uses, unless you give `significant`. |
+| `symbol` | `auto` | The symbol. With `auto`, `€`, `£`, `$`, `¥` or `CHF` for EUR, GBP, USD, JPY and CHF, and the code for any other currency. |
+| `position` | `start` | `start` puts the symbol before the number, `end` puts it after. |
+| `space` | `auto` | Whether a non-breaking space separates the symbol and the number. With `auto`, only when `position` is `end`. |
+| `..options` | | The other options of [`format-number`](#format-number). A `prefix` with `position: start`, or a `suffix` with `position: end`, replaces the symbol. |
+
+With no options, the values are in euros.
+
+```{typst}
+//| echo: true
+//| alt: "A table where the amounts read €1 234 567.50, −€2 500.25, €12.00 and €980.00."
+#display-table(
+  accounts,
+  format-currency("amount"),
+)
+```
+
+`position: end` puts the symbol after the number, with a space.
+
+```{typst}
+//| echo: true
+//| alt: "A table where the amounts read 1 234 567.50 £, −2 500.25 £, 12.00 £ and 980.00 £."
+#display-table(
+  accounts,
+  format-currency("amount", currency: "GBP", position: end),
+)
+```
+
+The number of decimal places follows the currency.
+A code stands against its number with no space, unless you set `space: true`.
+
+```{typst}
+//| echo: true
+//| alt: "A table where the yen amounts have no decimal places, as in ¥1 234 568, and the Kuwaiti dinar shares have three, as in KWD62.500."
+#display-table(
+  accounts,
+  format-currency("amount", currency: "JPY"),
+  format-currency("share", currency: "KWD"),
+)
+```
+
+## `format-scientific` {#format-scientific}
+
+`format-scientific(columns, rows: auto, decimals: auto, exponent: "power", decimal-separator: auto, sign: false, rounding: auto, negative-zero: false, infinity: none)`
+
+Use this function for very small and very large numbers.
+See [Scientific notation](#scientific-notation).
+
+| Argument | Default | Meaning |
+| --- | --- | --- |
+| `columns` | | The columns to format, as for [`format`](#format). |
+| `rows` | `auto` | The rows to format, as for [`format`](#format). |
+| `decimals` | `auto` | The number of decimal places of the mantissa, from 0 to 28. With `auto`, two places. |
+| `exponent` | `"power"` | `"power"` writes a power of ten. `"e"` writes the letter e and the exponent. |
+| `decimal-separator` | `auto` | As for [`format-number`](#format-number). |
+| `sign` | `false` | With `true`, a positive number gets a plus sign. |
+| `rounding` | `auto` | As for [`format-number`](#format-number). |
+| `negative-zero` | `false` | As for [`format-number`](#format-number). |
+| `infinity` | `none` | The content that shows for an infinite value. With `none`, an infinite value is an error. |
+
+The default shows a mantissa with two decimal places and a power of ten.
+
+```{typst}
+//| echo: true
+//| alt: "A table where the charges read 1.60 × 10 to the −19, 2.50 × 10 to the −7, 2.50 × 10 to the 5 and 9.99 × 10 to the 3."
+#display-table(
+  parts,
+  columns-hide("updated", "note", "size"),
+  format-scientific("charge"),
+)
+```
+
+Rounding can change the exponent: with one decimal place, `9990` shows as `1.0e4`.
+
+```{typst}
+//| echo: true
+//| alt: "A table where the charges read 1.6e−19, 2.5e−7, 2.5e5 and 1.0e4."
+#display-table(
+  parts,
+  columns-hide("updated", "note", "size"),
+  format-scientific("charge", exponent: "e", decimals: 1),
+)
+```
+
+## `format-bytes` {#format-bytes}
+
+`format-bytes(columns, rows: auto, base: 1024, decimals: auto, grouping: 3, group-separator: auto, decimal-separator: auto, sign: false, rounding: auto, infinity: none)`
+
+Use this function to show a number of bytes with a unit.
+See [Byte sizes](#byte-sizes).
+
+| Argument | Default | Meaning |
+| --- | --- | --- |
+| `columns` | | The columns to format, as for [`format`](#format). |
+| `rows` | `auto` | The rows to format, as for [`format`](#format). |
+| `base` | `1024` | `1024` gives `KiB`, `MiB` and so on. `1000` gives `kB`, `MB` and so on. |
+| `decimals` | `auto` | The number of decimal places, from 0 to 28. With `auto`, one place. A value in bytes has none. |
+| `grouping` | `3` | As for [`format-number`](#format-number). |
+| `group-separator` | `auto` | As for [`format-number`](#format-number). |
+| `decimal-separator` | `auto` | As for [`format-number`](#format-number). |
+| `sign` | `false` | With `true`, a positive number gets a plus sign. |
+| `rounding` | `auto` | As for [`format-number`](#format-number). |
+| `infinity` | `none` | The content that shows for an infinite value. With `none`, an infinite value is an error. |
+
+Each value gets its own unit.
+
+```{typst}
+//| echo: true
+//| alt: "A table where the sizes read 512 B, 2.0 KiB, 1.5 MiB and 1.0 GiB."
+#display-table(
+  parts,
+  columns-hide("updated", "note", "charge"),
+  format-bytes("size"),
+)
+```
+
+With `base: 1000`, the units count in thousands, so the same value can give a different number.
+
+```{typst}
+//| echo: true
+//| alt: "A table where the sizes read 512 B, 2.0 kB, 1.5 MB and 1.1 GB."
+#display-table(
+  parts,
+  columns-hide("updated", "note", "charge"),
+  format-bytes("size", base: 1000),
+)
+```
+
+## `format-date` {#format-date}
+
+`format-date(columns, rows: auto, pattern: auto)`
+
+Use this function to show a `datetime` or an ISO 8601 string.
+See [Dates and times](#dates-and-times).
+
+| Argument | Default | Meaning |
+| --- | --- | --- |
+| `columns` | | The columns to format, as for [`format`](#format). |
+| `rows` | `auto` | The rows to format, as for [`format`](#format). |
+| `pattern` | `auto` | A pattern of [`datetime.display`](https://typst.app/docs/reference/foundations/datetime/#definitions-display). With `auto`, the date, or the time of a value that holds only a time. |
+
+With no pattern, a value with a date shows the date only.
+
+```{typst}
+//| echo: true
+//| alt: "A table where the update column reads 2026-08-14, 2026-03-01, 2026-06-17 and 2026-01-05, without the time of the second value."
+#display-table(
+  parts,
+  columns-hide("note", "size", "charge"),
+  format-date("updated"),
+)
+```
+
+A pattern sets the order and the form of each part.
+
+```{typst}
+//| echo: true
+//| alt: "A table where the update column reads 14 Aug 2026, 01 Mar 2026, 17 Jun 2026 and 05 Jan 2026."
+#display-table(
+  parts,
+  columns-hide("note", "size", "charge"),
+  format-date("updated", pattern: "[day] [month repr:short] [year]"),
+)
+```
+
+## `format-markup` {#format-markup}
+
+`format-markup(columns, rows: auto)`
+
+Use this function when a string in the data holds Typst markup.
+A value that is already content stays as it is, an empty string gives an empty cell, and any other type is an error.
+
+| Argument | Default | Meaning |
+| --- | --- | --- |
+| `columns` | | The columns to format, as for [`format`](#format). |
+| `rows` | `auto` | The rows to format, as for [`format`](#format). |
+
+The string is read as markup, so the stars and the underscores set the style.
+
+```{typst}
+//| echo: true
+//| alt: "A table where the notes show Tested in bold, late in italics, .csv as code, and an empty last cell."
+#display-table(
+  parts,
+  columns-hide("updated", "size", "charge"),
+  format-markup("note"),
+)
+```
+
+## `format-nanoplot` {#format-nanoplot}
+
+`format-nanoplot(columns, rows: auto, plot: none, width: 4em, height: 0.8em, baseline: 15%, domain: auto)`
+
+Use this function to draw the numbers of a cell as a small plot.
+See [Nanoplots](nanoplots.qmd) for the renderers and for how the scale works.
+
+| Argument | Default | Meaning |
+| --- | --- | --- |
+| `columns` | | The columns to format, as for [`format`](#format). |
+| `rows` | `auto` | The rows to format, as for [`format`](#format). |
+| `plot` | `none` | A renderer, such as `nanoplot-line()`. You must give it. |
+| `width` | `4em` | The width of the plot, a length in `em` or `pt`. |
+| `height` | `0.8em` | The height of the plot, a length. It cannot be a fraction. |
+| `baseline` | `15%` | The baseline of the box that holds the plot, as in the `box` function of Typst. |
+| `domain` | `auto` | The two ends of the scale, as `(low, high)`. With `auto`, the scale covers all the values of the column. |
+
+Give a renderer in `plot`.
+This example holds its own data, not the datasets of this page.
+
+```{typst}
+//| echo: true
+//| alt: "A table with a small line plot of the readings beside each name."
+#display-table(
+  (name: ("Sensor", "Camera"), trend: ((1, 3, 2, 5), (4, 2, 3, 1))),
+  format-nanoplot("trend", plot: nanoplot-line()),
+)
+```
+
+## `substitute-missing` {#substitute-missing}
+
+`substitute-missing(columns, rows: auto, replacement: [--])`
+
+Use this function to show your own content where a value is missing.
+A missing value is `none`, `float.nan`, or a string that is empty or holds only spaces.
+A formatter does not receive a value that is replaced.
+
+| Argument | Default | Meaning |
+| --- | --- | --- |
+| `columns` | | The columns to change, as for [`format`](#format). |
+| `rows` | `auto` | The rows to change, as for [`format`](#format). |
+| `replacement` | `[--]` | The content of the cell. Typst shows `--` as a dash. |
+
+`format-number` does not accept `none`, so substitute the missing budget.
+
+```{typst}
+//| echo: true
+//| alt: "A table where the second budget shows a dash and the others read 1 200 000, 251 and 0."
+#display-table(
+  accounts,
+  format-number("budget", decimals: 0),
+  substitute-missing("budget"),
+)
+```
+
+Give a `replacement` to say why the value is missing.
+
+```{typst}
+//| echo: true
+//| alt: "A table where the second budget reads n.a."
+#display-table(
+  accounts,
+  format-number("budget", decimals: 0),
+  substitute-missing("budget", replacement: [n.a.]),
+)
+```
+
+## `substitute-zero` {#substitute-zero}
+
+`substitute-zero(columns, rows: auto, replacement: [--])`
+
+Use this function to show your own content where a value is zero.
+Only a number that equals zero counts, not the string `"0"`.
+
+| Argument | Default | Meaning |
+| --- | --- | --- |
+| `columns` | | The columns to change, as for [`format`](#format). |
+| `rows` | `auto` | The rows to change, as for [`format`](#format). |
+| `replacement` | `[--]` | The content of the cell. Typst shows `--` as a dash. |
+
+With no options, each zero shows as a dash.
+
+```{typst}
+//| echo: true
+//| alt: "A table where the last share shows a dash."
+#display-table(
+  accounts,
+  substitute-zero("share"),
+)
+```
+
+The test reads the value in the data, before a formatter rounds it.
+Thus `0.004` is not zero, although it shows as `0.0`.
+
+```{typst}
+//| echo: true
+//| alt: "A table where the changes read 0.1, −0.2, 0.0 and nil, and only the value that is exactly zero is replaced."
+#display-table(
+  accounts,
+  format-number("change", decimals: 1),
+  substitute-zero("change", replacement: [nil]),
+)
+```
+
+## Separators and signs {#separators-and-signs}
 
 A separator left at `auto` is the theme's, through `number-group-separator` and `number-decimal-separator`, so a French or German table sets its convention once with `table-options` rather than on every directive.
 An argument written on the directive wins over the theme, as everywhere else.
 
 A negative value gets the minus sign U+2212 (−), not the hyphen U+002D (-), as Typst writes a negative number.
 
+## Negative numbers in parentheses {#negative-numbers-in-parentheses}
+
 With `negative: "parentheses"`, a negative number shows in parentheses, as in an accounting table: `(1 500.25)`.
 The parentheses go around the prefix and the suffix, so a currency shows `(€1 500.25)` and a percentage shows `(15.0 %)`.
 The digits and the decimal marks stay aligned with the positive rows.
-`format-number`, `format-integer`, `format-percent` and `format-currency` take `negative`, and a summary row uses the same format as its column.
+`format-number`, `format-integer`, `format-percent` and `format-currency` take `negative`.
+A summary row uses the same format as its column, when the formatter covers all rows.
 A value that rounds to zero gets no parentheses, unless `negative-zero: true` is set.
 A negative infinity that `infinity:` writes also shows in parentheses.
 
@@ -43,6 +599,8 @@ A negative infinity that `infinity:` writes also shows in parentheses.
 //| echo: true
 //| alt: "Two tables. In the first, negative amounts, percentages and prices show in parentheses, in the rows and in the total, and their decimal marks line up with the positive values. The second table joins an estimate and its error in one column, with a negative estimate shown as (0.40)."
 ```
+
+## Compact numbers {#compact-numbers}
 
 With `compact: true`, a large number shows with a unit: `K` for thousands, `M` for millions, `B` for billions and `T` for trillions.
 Each value takes its own unit, so `1234567` shows as `1.2M`, `2500` as `2.5K` and `12` as `12`.
@@ -68,10 +626,19 @@ A `decimals` count that you write applies to all values.
 With `compact: true`, the count must be 0 or more.
 `significant` counts the digits of the number that the cell shows, after the unit is selected.
 
+## Values that a number formatter accepts {#values-that-a-number-formatter-accepts}
+
+A number formatter takes an integer, a float, a `decimal`, or a string that holds a plain number, such as `"-12.5"`.
+A number with more than 28 digits is an error.
+Any other value is an error, so use [`substitute-missing`](#substitute-missing) for a gap and [`format`](#format) for text.
+Substitutions run before formatting, so a gap never reaches a formatter that would refuse it.
+
 Only finite numbers are formatted, and an infinite value is an error unless `infinity:` says what to write for one.
 What it writes is opaque content, so it takes no part in the decimal alignment of the column around it.
 A column holding an infinity cannot be summarised either: aggregations work in `decimal`, which has no infinity, so a total would silently be the total of the other rows.
-`columns: auto` leaves such a column out, as it does a nanoplot column, and naming it in `summary-rows` is an error.
+A summary with `columns: auto` leaves such a column out, as it does a nanoplot column, and naming it in `summary-rows` is an error.
+
+## Decimal places and significant digits {#decimal-places-and-significant-digits}
 
 `decimals` fixes the number of decimal places, and `significant` derives them from the value, so the two are mutually exclusive and writing both is an error.
 `format-number`, `format-percent` and `format-currency` are the three that take `significant`, and each spells its own default as `decimals: auto`: two places, one place, and the count that ISO 4217 gives the currency.
@@ -81,15 +648,20 @@ A decimal holds 28 places, so `significant` is a count from 1 to 28 and `decimal
 A count inside them is refused as well where the value is small enough to carry it past the same 28 places, since the zeros after the point are places too; `format-scientific` writes such a value instead.
 `format-integer` takes neither key, and `format-scientific` and `format-bytes` take `decimals` alone: a mantissa and a byte count have no significant-digit reading, and neither takes a negative count either.
 
+## Rounding {#rounding}
+
 All rounding and scaling happen in Typst's `decimal` type, which is fixed-point, so `0.145` at two decimals is not at the mercy of binary representation.
 `rounding: "half-up"` matches `calc.round`, and `"half-even"` is implemented in the package for anyone expecting R's behaviour.
 Half-even reads the tie in `decimal` as well, so the size of a value says nothing about which answer it gets.
 `rounding: auto` takes whichever the theme names in `number-rounding`, which is `"half-up"` unless a theme says otherwise.
-Substitutions run before formatting, so a gap never reaches a formatter that would refuse it.
+
+## How row cells work {#how-row-cells-work}
 
 `format-cell` is the only formatter that reads the row rather than the value, and it is worth reaching for last: `columns-combine` covers the common case of building one cell from named neighbours, and reads better where it fits.
 A summary row is an aggregate of a column with no row behind it, so a cell formatter never applies to one; the summary falls back to whichever plain directive covers the column, and naming one as a summary's own `format:` is an error.
 A serialised specification cannot name it either, since its argument is a closure.
+
+## Currencies {#currencies}
 
 `format-currency` knows EUR, GBP, USD, JPY, and CHF, and writes any other currency as its code, since there are more currencies than anyone should hard-code.
 `decimals: auto` takes the number of decimal places that ISO 4217, the standard list of currency codes, gives the currency.
@@ -101,23 +673,33 @@ A code that the list does not give a number of places takes two.
 | 3 | BHD, IQD, JOD, KWD, LYD, OMR, TND. |
 | 4 | CLF, UYW. |
 
-`symbol: auto` and `space: auto` follow the currency too: the symbol leads against its number, or trails behind a non-breaking space, as each convention writes it.
+`symbol: auto` follows the currency, but the place of the symbol does not: it goes before the number unless you set `position: end`, and then a non-breaking space separates it.
+
+## Scientific notation {#scientific-notation}
 
 `format-scientific` counts the exponent off the digits and cuts the mantissa from them rather than computing either, so it keeps the digits the value had and works on magnitudes `decimal` cannot hold, which is what the notation is for.
 Rounding that carries into the next power moves the exponent with it, so nothing renders as `10.0 × 10³`.
 
+## Byte sizes {#byte-sizes}
+
 `format-bytes` counts in 1024s by default and says so with the binary prefixes; `base: 1000` gives the decimal ones.
 Bytes themselves are whole, so the smallest unit carries no fractional part.
+There is no unit after `PiB` or `PB`, so a larger number has more digits.
+
+## Dates and times {#dates-and-times}
 
 `format-date` takes a `datetime` or an ISO-8601 string, since that is how a date arrives from a file: `2026-08-14`, `2026-08-14T09:30:00`, or the space-separated spelling exports write, with or without seconds and with or without a trailing `Z` or a UTC offset.
 The offset can be `+02:00`, `-05:00`, `+0200` or `+02`.
-The cell shows the time as written, because `format-date` does not convert between time zones.
+`format-date` does not convert between time zones, so a time that shows is the time as written.
 A date that does not exist is refused by pre-check rather than handed to `datetime`, which would panic in a grammar the reader did not write.
 `pattern` is Typst's own, so anything `datetime.display` accepts works, and Typst reports a pattern it does not.
 With `pattern: auto`, a value that has a date shows as `[year]-[month]-[day]`, and a value that holds a time only shows as `[hour]:[minute]:[second]`.
-A pattern that asks for a part that the value does not hold is an error from Typst.
+A pattern that asks for a part that a `datetime` value does not hold is an error from Typst.
+A string always gives all the parts, so a time that the string does not give reads as `00:00:00`.
 
 `format-date` and `format-markup` both produce opaque content, so neither is decimal-aligned: there is no separator in a date to line up on, and a cell of markup is whatever it evaluates to.
+
+## Cells with no format {#cells-with-no-format}
 
 A cell with no format shows a boolean as `true` or `false`.
 It shows a `datetime` in ISO 8601 form, with the parts that the value holds: `2026-08-14`, `09:30:00`, or `2026-08-14 09:30:00`.
