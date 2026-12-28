@@ -34,7 +34,8 @@ The summary rule stays between a summary row and the rows that it covers.
 Thus on a row at the top, `summary-border-top` and `grand-summary-border-top` draw below the row.
 
 One table can use the two sides.
-A row position in `cells-summary` or `cells-grand-summary` counts in the order of the directives, on each side.
+A row position in `cells-summary` or `cells-grand-summary` counts in the order of the directives, whatever the side of each row.
+Thus `rows: 0` is the first summary that you write, not the first summary that the table shows.
 
 ```{typst}
 //| file: ../../tests/visual/summaries-top.typ
