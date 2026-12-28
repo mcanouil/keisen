@@ -49,9 +49,31 @@
 // The points between two gaps, one array for each unbroken run.
 #let _runs(fractions) = fractions.split(none).filter(run => run.len() > 0)
 
-#let _dot(fraction, width, height, radius, paint) = {
-  let (fx, fy) = fraction
-  place(top + left, dx: width * fx - radius, dy: height * fy - radius, circle(radius: radius, fill: paint))
+// Where a fraction of the box is drawn. The plot sits `inset` inside each edge,
+// so that a mark or a stroke at the first, last, highest or lowest reading stays
+// whole under the clip. The inset stops at the middle of the box, because a
+// larger one turns the plot upside down.
+#let _position(fraction, width, height, inset) = {
+  fraction
+    .zip((width, height))
+    .map(((part, size)) => {
+      // A renderer called by hand can get a relative size, which has no half to
+      // compare with.
+      let margin = if type(size) == length { calc.min(inset.to-absolute(), size.to-absolute() / 2) } else { inset }
+      margin + (size - 2 * margin) * part
+    })
+}
+
+// The readings that get a mark: not a gap, and not above or below an explicit
+// domain. The inset would otherwise bring a mark from outside the domain into
+// the box.
+#let _marked(fractions) = fractions.filter(fraction => (
+  fraction != none and fraction.last() >= 0 and fraction.last() <= 1
+))
+
+#let _dot(fraction, width, height, inset, radius, paint) = {
+  let (x, y) = _position(fraction, width, height, inset)
+  place(top + left, dx: x - radius, dy: y - radius, circle(radius: radius, fill: paint))
 }
 
 // The frame every renderer draws in: the series, the answer for a series with no
@@ -76,27 +98,34 @@
 }
 
 // A sparkline: the shape of a series, without axes or labels.
-#let _line(series, domain: none, width: 4em, height: 0.8em, stroke: auto, thickness: 0.6pt, lone-dot: true) = {
+#let _line(
+  series,
+  domain: none,
+  width: 4em,
+  height: 0.8em,
+  stroke: auto,
+  thickness: 0.6pt,
+  lone-dot: true,
+  inset: auto,
+) = {
   _canvas(series, domain, width, height, (low, high) => {
     let paint = _ink(stroke)
+    // The radius of the lone dot, which also holds half the width of the line.
+    let inset = if inset == auto { thickness } else { inset }
     _runs(_fractions(series, low, high))
       .map(run => {
         // A single reading has no line to draw, so it draws as the point it is.
-        // The dot is placed to stay whole inside the box, because the clip would
-        // leave only a quarter of a dot in a corner.
         if run.len() == 1 {
           if not lone-dot { return none }
-          let (fx, fy) = run.first()
-          let dx = (width - 2 * thickness) * fx
-          let dy = (height - 2 * thickness) * fy
-          return place(top + left, dx: dx, dy: dy, circle(radius: thickness, fill: paint))
+          return _marked(run).map(fraction => _dot(fraction, width, height, inset, thickness, paint)).join()
         }
         place(top + left, curve(
-          stroke: thickness + paint,
+          // A mitred corner at a sharp peak reaches past the inset.
+          stroke: (paint: paint, thickness: thickness, join: "round"),
           ..run
             .enumerate()
             .map(((index, fraction)) => {
-              let point = (width * fraction.first(), height * fraction.last())
+              let point = _position(fraction, width, height, inset)
               if index == 0 { curve.move(point) } else { curve.line(point) }
             }),
         ))
@@ -117,8 +146,11 @@
 ) = {
   _canvas(series, domain, width, height, (low, high) => {
     let paint = _ink(stroke)
-    // The line is drawn by the renderer above, in a box of the same size, so
-    // the marks laid over it land on the same coordinates.
+    // Room for the mark, or for half the line where the line is the thicker.
+    let inset = calc.max(radius.to-absolute(), thickness.to-absolute() / 2)
+    // The line is drawn by the renderer above, in a box of the same size and
+    // with the same inset, so the marks laid over it land on the same
+    // coordinates.
     place(top + left, _line(
       series,
       domain: (low, high),
@@ -128,10 +160,10 @@
       thickness: thickness,
       // The mark below draws a lone reading, and a second dot would show beside it.
       lone-dot: false,
+      inset: inset,
     ))
-    _fractions(series, low, high)
-      .filter(fraction => fraction != none)
-      .map(fraction => _dot(fraction, width, height, radius, paint))
+    _marked(_fractions(series, low, high))
+      .map(fraction => _dot(fraction, width, height, inset, radius, paint))
       .join()
   })
 }

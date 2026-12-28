@@ -24,6 +24,7 @@
 - fix: `table-stub` with `indent` but no `rowname` is now an error. Before, the indent column left the table and nothing was indented. (#171)
 - fix: `display-table(spec:)` now reports an unknown key in a footnote location, in a style dictionary and in a row predicate. Before, it ignored the key, so a misspelled `columns` in a footnote location marked every column. (#173)
 - fix: A footnote on a stub, stubhead, title or subtitle that the table does not have now prints with no mark, so it no longer shifts the marks of the other notes. (#174)
+- fix: The marks and the line of a nanoplot now stay whole at the first, last, highest and lowest reading, where the edge of the plot cut them in half. A mark outside an explicit `domain` is no longer drawn.
 - docs: The README example defines its data and passes `columns:` to `cells-column-labels`, so it compiles as written. (#150)
 - docs: Each function now has a section in the reference, with its signature and rendered examples. (#167, #168, #169, #170)
 
