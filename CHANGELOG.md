@@ -12,6 +12,7 @@
 - fix: A gap in a nanoplot series, `none` or NaN, now keeps its place: the line stops there and a bar chart leaves the slot empty, so the readings after it no longer move. An infinite reading is now an error, from a custom renderer and with an explicit `domain` too, and so is a `domain` that is not two finite numbers. (#157)
 - fix: A `nanoplot-line` sparkline is now drawn at its true height in a vertically aligned cell, such as with `cell-vertical-align: horizon`. (#157)
 - fix: A later `table-style` now keeps the `text` settings and the `stroke` or `inset` sides of an earlier one, so a red text colour no longer drops the bold set before it. (#158)
+- fix: `format-currency` now shows the number of decimal places that ISO 4217 gives each currency, so KRW has none, KWD has three and CLF has four, not two. (#159)
 - docs: The README example defines its data and passes `columns:` to `cells-column-labels`, so it compiles as written. (#150)
 
 ## 0.3.0 (2026-12-10)

@@ -44,3 +44,13 @@
 #assert.eq(slots(format-currency("amount"), -5).sign, "\u{2212}")
 
 #assert.eq(slots(format-currency("amount", decimals: 0, space: true), 12).prefix, [€] + sym.space.nobreak)
+
+// Each currency takes its ISO 4217 count of places, and an unknown code takes two.
+#let fraction(code, ..options) = slots(format-currency("amount", currency: code, ..options), 1500).fraction
+#assert.eq(fraction("KRW"), "")
+#assert.eq(fraction("JPY"), "")
+#assert.eq(fraction("KWD"), "000")
+#assert.eq(fraction("CLF"), "0000")
+#assert.eq(fraction("EUR"), "00")
+#assert.eq(fraction("XXX"), "00")
+#assert.eq(fraction("KRW", decimals: 1), "0")
