@@ -22,7 +22,7 @@ To run an example, put this code before it.
 //| output: false
 ```
 
-## Themes
+## Functions
 
 | Theme | Effect |
 | --- | --- |

@@ -5,12 +5,16 @@ description: "The complete Keisen API: the entry point, the table parts, the for
 ---
 
 Everything in this section is read from the source.
-`tests/unit/test-exports.typ` holds `lib.typ` to a list of public names, so an accidental export cannot slip in, though nothing yet checks that list against these pages.
+`tests/unit/test-exports.typ` holds `lib.typ` to a list of public names, so an accidental export cannot slip in.
+`tools/check.sh` checks that each name in that list has a section on one of these pages.
 
 A document imports the package from Typst Universe, which loads `lib.typ`.
 Everything a document needs comes out of that one file, the nanoplot renderers included, because a Typst package specification cannot carry a subpath: `@preview/keisen:x.y.z/src/...` is not valid syntax, so a module reachable only from a clone would be reachable by nobody who installs the package.
 
 ## The pages
+
+Each function has its own section, with its signature and rendered examples; functions of one family can share an example.
+The table of functions at the top of its page links to each section.
 
 - [Entry point](display-table.qmd) for `display-table` and the three selectors every directive takes.
 - [Table parts](table-parts.qmd) for the header, the stub, row groups, spanners, notes, styles, and options.

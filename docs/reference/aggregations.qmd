@@ -212,7 +212,7 @@ See the [example of the aggregations](#aggregate-sum).
 `aggregate-count(values)`
 
 This aggregation counts the values that are present, of any type, so a column of names has a count.
-A value is missing when it is `none`, an empty string or `float.nan`.
+A value is missing when it is `none`, a string that is empty or holds only spaces, or `float.nan`.
 A column with no value gives `0`, not an empty cell.
 A format on the column also applies to the count, so give the summary its own `format:`, such as `format-integer(auto)`.
 See the [example of the aggregations](#aggregate-sum).
