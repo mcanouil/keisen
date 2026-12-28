@@ -82,7 +82,14 @@
     _runs(_fractions(series, low, high))
       .map(run => {
         // A single reading has no line to draw, so it draws as the point it is.
-        if run.len() == 1 { return _dot(run.first(), width, height, thickness, paint) }
+        // The dot is placed to stay whole inside the box, because the clip would
+        // leave only a quarter of a dot in a corner.
+        if run.len() == 1 {
+          let (fx, fy) = run.first()
+          let dx = (width - 2 * thickness) * fx
+          let dy = (height - 2 * thickness) * fy
+          return place(top + left, dx: dx, dy: dy, circle(radius: thickness, fill: paint))
+        }
         place(top + left, curve(
           stroke: thickness + paint,
           ..run
