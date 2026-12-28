@@ -115,6 +115,10 @@ This one adds a stub with groups, a summary for each group and a footnote on a c
 : Serialised keys {.striped .hover tbl-colwidths="[25,75]"}
 
 A location is written with `part`, `columns`, `rows`, `groups`, `spanners`, `notes` and `parts`, and a style and a footnote address cells the same way.
+Each part takes only the arguments of its `cells-*` function.
+For example, a `column-labels` location takes `columns`, because `cells-column-labels` takes `columns`.
+A key that belongs to a different part is an error.
+This is also true if the value is `null`.
 
 The nameable formatters are `format-number`, `format-integer`, `format-percent`, `format-currency`, `format-scientific`, `format-bytes`, `format-date` and `format-markup`.
 The formatters that cannot be named are `format`, `format-cell` and `format-nanoplot`: each is given a function or a renderer that holds functions, and JSON has no way to write one, so they are absent by nature rather than by omission.

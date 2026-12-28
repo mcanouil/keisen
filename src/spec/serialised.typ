@@ -44,7 +44,10 @@
 #import "../format/number.typ": format-integer, format-number
 #import "../format/percent.typ": format-percent
 #import "../format/scientific.typ": format-scientific
-#import "../locations.typ": PARTS, TITLE-PARTS
+#import "../locations.typ": (
+  PARTS, TITLE-PARTS, cells-body, cells-column-labels, cells-column-spanners, cells-footnotes, cells-grand-summary,
+  cells-row-groups, cells-source-notes, cells-stub, cells-stubhead, cells-summary, cells-title,
+)
 #import "../parts/substitutions.typ": is-missing
 #import "../parts/summaries.typ": (
   aggregate-count, aggregate-max, aggregate-mean, aggregate-median, aggregate-min,
@@ -490,6 +493,48 @@
 // address cells the same way, and two lists would drift.
 #let LOCATION-KEYS = ("part", "columns", "rows", "groups", "spanners", "notes", "parts")
 
+// The keys each part takes are the arguments of its `cells-*` function. A
+// location records each argument under the same name, so the keys are read from
+// the function itself and cannot differ from it.
+#let PART-KEYS = (
+  (
+    cells-body,
+    cells-stub,
+    cells-stubhead,
+    cells-row-groups,
+    cells-column-labels,
+    cells-column-spanners,
+    cells-title,
+    cells-summary,
+    cells-grand-summary,
+    cells-source-notes,
+    cells-footnotes,
+  )
+    .map(cells => {
+      let location = cells()
+      (location.part, location.keys().filter(key => key not in ("kind", "part")))
+    })
+    .to-dict()
+)
+
+// A key of another part selects nothing, so it is refused. An unknown part
+// passes through, and `expand` reports it.
+#let _part-keys(descriptor, scope, subject) = {
+  let part = descriptor.at("part", default: PARTS.body)
+  if type(part) != str or part not in PART-KEYS { return }
+  let allowed = PART-KEYS.at(part)
+  for key in descriptor.keys() {
+    if key in LOCATION-KEYS and key != "part" and key not in allowed {
+      fail(
+        scope,
+        subject + " in " + part + " takes no " + key,
+        value: descriptor.at(key),
+        hint: "cells-" + part + "() takes " + if allowed.len() == 0 { "no arguments" } else { allowed.join(", ") } + ".",
+      )
+    }
+  }
+}
+
 #let _location(descriptor) = (
   kind: "location",
   part: descriptor.at("part", default: PARTS.body),
@@ -513,11 +558,13 @@
 
 #let _footnote-location(descriptor) = {
   _keys(descriptor, LOCATION-KEYS, "table-footnote", subject: "a location")
+  _part-keys(descriptor, "table-footnote", "a location")
   _location(descriptor)
 }
 
 #let _style(descriptor) = {
   _keys(descriptor, ("style",) + LOCATION-KEYS, "display-table", subject: "style")
+  _part-keys(descriptor, "display-table", "style")
   (
   kind: "style",
   style: _properties(descriptor.at("style", default: (:))),
