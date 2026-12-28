@@ -24,12 +24,12 @@
   // Whole bytes: a fractional byte is not a quantity anyone has.
   let places(at) = if at == 0 { 0 } else { options.decimals }
 
-  let render(at, magnitude) = format-value(
-    if number < decimal(0) { -magnitude } else { magnitude },
+  let render(at, scaled) = format-value(
+    scaled,
     options + (decimals: places(at), suffix: sym.space.nobreak + units.at(at)),
   )
 
-  in-units(calc.abs(number), step, units.len(), options.group-separator, render)
+  in-units(number, step, units.len(), options.group-separator, render)
 }
 
 #let format-bytes(

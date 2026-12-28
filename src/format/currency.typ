@@ -61,7 +61,7 @@
     decimals: forward-decimals(decimals, options, _PLACES.at(currency, default: 2)),
     scope: "format-currency",
     // A currency with no decimals still shows one place beside a compact unit.
-    ..if decimals == auto { (unit-decimals: 1) },
+    unit-place: decimals == auto,
     ..if position == end { (suffix: affix) } else { (prefix: affix) },
     ..options,
   )

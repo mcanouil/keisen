@@ -22,6 +22,7 @@
 // Rounding that reaches a thousand moves to the next unit.
 #assert.eq(read(compact, 999.96), ("1.0", [K]))
 #assert.eq(read(compact, 999950), ("1.0", [M]))
+#assert.eq(read(compact, -999950), ("\u{2212}1.0", [M]))
 
 // Past the last unit the number grows.
 #assert.eq(slots(compact, 4.56e16).integer, "45" + sym.space.thin + "600")
