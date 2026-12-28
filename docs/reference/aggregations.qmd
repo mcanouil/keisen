@@ -1,4 +1,5 @@
 ---
+engine: markdown
 title: "Aggregations"
 subtitle: "Summary rows, and the functions that fill them."
 description: "summary-rows, grand-summary-rows, and Keisen's built-in aggregations."
@@ -18,3 +19,26 @@ description: "summary-rows, grand-summary-rows, and Keisen's built-in aggregatio
 : Built-in aggregations {.striped .hover tbl-colwidths="[40,60]"}
 
 Aggregations run on raw values before formatting, so a summary cell formats through whichever directive covers its column, or through its own `format:`.
+
+## Summary labels without a stub
+
+The stub is the column that holds the row names.
+With a stub, the label of each summary row goes in the stub.
+
+Without a stub, the `columns` argument decides where the labels go:
+
+- If `columns` names the first column that the table shows, and an aggregation returns a value for it, the table gets a label column in front of it.
+  A name or an array of names counts, but `auto` and a predicate do not.
+- In all other cases, the label goes in the first column and takes the place of a value there.
+
+A directive with `columns: auto` or a predicate thus leaves the first column out.
+If another directive adds the label column, the first column of its summary rows is blank.
+
+```{typst}
+//| file: ../../tests/visual/summary-first-column.typ
+//| echo: true
+//| alt: "Two tables with no stub. In the first, the Total label sits in a column of its own, and the units and price columns beside it show 60 and 6. In the second, the Total label sits under the years in the first column, and only the units column has a total, 2540."
+```
+
+`columns: none` in `cells-summary` and `cells-grand-summary` addresses the label cell, in the label column or in the first column.
+If the table has a label column, the name of the first column addresses the value beside the label.
