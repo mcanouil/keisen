@@ -65,6 +65,7 @@ A whole number below 1000 shows no decimal place.
 `format-percent` and `format-currency` keep their own number of places, such as `12.00 €`.
 `format-integer`, and a currency with no decimal places such as JPY, show one place beside a unit, so `1499` shows as `1.5K`.
 A `decimals` count that you write applies to all values.
+With `compact: true`, the count must be 0 or more.
 `significant` counts the digits of the number that the cell shows, after the unit is selected.
 
 Only finite numbers are formatted, and an infinite value is an error unless `infinity:` says what to write for one.

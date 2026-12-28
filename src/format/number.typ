@@ -500,6 +500,15 @@
   if type(compact) != bool {
     fail-type(scope, "compact", compact, "a boolean")
   }
+  // A negative count rounds to tens or more, which leaves nothing of a number
+  // that is below a thousand in its unit.
+  check(
+    not compact or places >= 0,
+    scope,
+    "decimals must be 0 or more when compact is true",
+    value: places,
+    hint: "Use significant to round to fewer digits.",
+  )
   if type(unit-place) != bool {
     fail-type(scope, "unit-place", unit-place, "a boolean")
   }
