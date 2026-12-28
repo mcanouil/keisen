@@ -12,10 +12,10 @@ Each takes `columns` as a required first positional argument and `rows` as a nam
 | --- | --- |
 | `format(columns, function, rows: auto)` | Any `value => content`. The escape hatch the others are built on. |
 | `format-cell(columns, function, rows: auto)` | Any `row => content`. Receives the whole input row, hidden columns and `_index` included, for a cell that depends on its neighbours. |
-| `format-number(columns, ..)` | `decimals: auto` (two places), `significant: none`, `grouping: 3`, `group-separator: auto`, `decimal-separator: auto`, `scale: 1`, `sign: false`, `rounding: auto`, `negative-zero: false`, `negative: "minus"`, `infinity: none`, `prefix`, `suffix`. |
+| `format-number(columns, ..)` | `decimals: auto` (two places), `significant: none`, `grouping: 3`, `group-separator: auto`, `decimal-separator: auto`, `scale: 1`, `sign: false`, `rounding: auto`, `negative-zero: false`, `negative: "minus"`, `compact: false`, `infinity: none`, `prefix`, `suffix`. |
 | `format-integer(columns, ..)` | `format-number` with no fractional part. Passing `decimals` or `significant` is an error. |
-| `format-percent(columns, ..)` | `decimals: auto` (one place), `significant: none`, `scale: 100`, `symbol: [%]`, `space: true`, `negative: "minus"`. |
-| `format-currency(columns, ..)` | `currency: "EUR"`, `decimals: auto`, `significant: none`, `symbol: auto`, `position: start`, `space: auto`, `negative: "minus"`. |
+| `format-percent(columns, ..)` | `decimals: auto` (one place), `significant: none`, `scale: 100`, `symbol: [%]`, `space: true`, `negative: "minus"`, `compact: false`. |
+| `format-currency(columns, ..)` | `currency: "EUR"`, `decimals: auto`, `significant: none`, `symbol: auto`, `position: start`, `space: auto`, `negative: "minus"`, `compact: false`. |
 | `format-scientific(columns, ..)` | `decimals: auto` (two places), `exponent: "power"` or `"e"`, `decimal-separator: auto`, `rounding: auto`, `infinity: none`. |
 | `format-bytes(columns, ..)` | `base: 1024`, `decimals: auto` (one place), `group-separator: auto`, `decimal-separator: auto`, `rounding: auto`, `infinity: none`. |
 | `format-date(columns, ..)` | `pattern: auto`. Takes a `datetime` or an ISO-8601 string. |
@@ -43,6 +43,29 @@ A negative infinity that `infinity:` writes also shows in parentheses.
 //| echo: true
 //| alt: "Two tables. In the first, negative amounts, percentages and prices show in parentheses, in the rows and in the total, and their decimal marks line up with the positive values. The second table joins an estimate and its error in one column, with a negative estimate shown as (0.40)."
 ```
+
+With `compact: true`, a large number shows with a unit: `K` for thousands, `M` for millions, `B` for billions and `T` for trillions.
+Each value takes its own unit, so `1234567` shows as `1.2M`, `2500` as `2.5K` and `12` as `12`.
+The digits and the decimal marks stay aligned down the column.
+`format-number`, `format-integer`, `format-percent` and `format-currency` take `compact`.
+The unit comes before the suffix, so a currency at the end shows `1.23M €`.
+
+```{typst}
+//| file: ../../tests/visual/compact.typ
+//| echo: true
+//| alt: "A table with three columns of compact numbers. Values such as 1.2M, (2.5K) and 12 line up on their decimal marks, with negative values in parentheses. The last column joins an estimate and its error."
+```
+
+Keisen multiplies the value by `scale` first, then selects the unit.
+A number that rounds to 1000 moves to the next unit, so `999950` shows as `1.0M`.
+There is no unit after `T`, so a larger number has more digits.
+
+With `decimals: auto`, `format-number` shows one decimal place.
+A whole number below 1000 shows no decimal place.
+`format-percent` and `format-currency` keep their own number of places, such as `12.00 €`.
+`format-integer`, and a currency with no decimal places such as JPY, show one place beside a unit, so `1499` shows as `1.5K`.
+A `decimals` count that you write applies to all values.
+`significant` counts the digits of the number that the cell shows, after the unit is selected.
 
 Only finite numbers are formatted, and an infinite value is an error unless `infinity:` says what to write for one.
 What it writes is opaque content, so it takes no part in the decimal alignment of the column around it.

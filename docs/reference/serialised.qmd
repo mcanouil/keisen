@@ -75,6 +75,7 @@ A bare number is refused rather than given a unit nobody wrote.
 An alignment is one of `start`, `end`, `center`, `left` or `right`.
 The `position` of a currency symbol is one of `start` or `end`, since a symbol sits at one end of its number.
 The `negative` option of a number formatter is `"minus"` or `"parentheses"`.
+The `compact` option of a number formatter is `true` or `false`.
 Its `columns` is a name, an array of names, or `null` for every column.
 JSON writes no predicate, so an array is the only way a generator names several columns, and every name in it is held to the table: one the table does not carry is reported rather than skipped.
 The `pattern` of `format-date` is a Typst pattern string, or `"auto"`.

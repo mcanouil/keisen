@@ -5,7 +5,7 @@
 ///! table that does not say which it means is telling the reader nothing.
 
 #import "../utils/errors.typ": fail-enum
-#import "number.typ": convention, format-family, format-value, resolve-decimals, to-decimal
+#import "number.typ": convention, format-family, format-value, in-units, resolve-decimals, to-decimal
 
 #let _UNITS = (
   "1024": ([B], [KiB], [MiB], [GiB], [TiB], [PiB]),
@@ -21,16 +21,6 @@
   let step = decimal(str(options.base))
   let units = _UNITS.at(str(options.base))
 
-  // The largest unit the magnitude reaches. Past the last one the number grows
-  // instead, since inventing a prefix nobody reads helps nobody.
-  let magnitude = calc.abs(number)
-  let scaled = magnitude
-  let index = 0
-  while scaled >= step and index < units.len() - 1 {
-    scaled = scaled / step
-    index += 1
-  }
-
   // Whole bytes: a fractional byte is not a quantity anyone has.
   let places(at) = if at == 0 { 0 } else { options.decimals }
 
@@ -39,16 +29,7 @@
     options + (decimals: places(at), suffix: sym.space.nobreak + units.at(at)),
   )
 
-  let slots = render(index, scaled)
-
-  // Rounding can carry into the next unit: 1048575 bytes is 1023.999… KiB, and
-  // 1024.0 KiB is a size the next prefix exists to say. The unit is chosen
-  // before the rounding that decides this, so it is chosen again afterwards.
-  if index < units.len() - 1 and slots.integer.replace(options.group-separator, "") == str(options.base) {
-    return render(index + 1, scaled / step)
-  }
-
-  slots
+  in-units(calc.abs(number), step, units.len(), options.group-separator, render)
 }
 
 #let format-bytes(

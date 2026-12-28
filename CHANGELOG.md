@@ -6,6 +6,7 @@
 - feat: `format-date` now accepts ISO 8601 strings with a UTC offset, such as `+02:00`, and shows the time as written. A time-only `datetime` now shows as hours, minutes and seconds, not as a Typst error. (#161)
 - feat: `format-number`, `format-integer`, `format-percent` and `format-currency` accept `negative: "parentheses"`, so a negative value or total can show as `(1 500.25)`, as in accounts. (#162)
 - feat: In a combined column, a pattern can now drop a missing value, as in `if error == [] { estimate } else [#estimate (#error)]`. The estimate in that row stays in line with the others. (#163)
+- feat: `format-number`, `format-integer`, `format-percent` and `format-currency` accept `compact: true`, which writes large numbers with a unit, so 1234567 shows as `1.2M` and 2500 as `2.5K`. (#164)
 - fix: Numbers stay aligned when a table sets `table-font` or `table-font-size`, or uses `theme-compact`. They no longer wrap, overlap or leave gaps. (#153)
 - fix: In a column with a bold row, the unit or exponent of a regular row sits right beside its digits. (#154)
 - fix: Numeric strings, such as a CSV column, now take the colours of `data-colour`, under `columns: auto` too. A named column with no number is now an error. (#155)
