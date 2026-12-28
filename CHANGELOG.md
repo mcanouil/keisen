@@ -21,7 +21,7 @@
 - fix: A cell with no format now shows a boolean as `true` or `false` and a `datetime` as an ISO 8601 date or time, not as Typst code. A duration, an array or a dictionary in such a cell is now an error, so format its column with `format()`. (#160)
 - fix: In a combined column, a value that is not a number, such as `n.e.`, now sits right after the text before it, so `(  n.e.)` becomes `(n.e.)`. (#163)
 - fix: Footnote marks now follow the rows as you read them, with group labels, row names and summaries included, so some tables get different numbers. (#165)
-- fix: `table-stub` with `indent` but no `rowname` is now an error. Before, the indent column left the table and nothing was indented.
+- fix: `table-stub` with `indent` but no `rowname` is now an error. Before, the indent column left the table and nothing was indented. (#171)
 - docs: The README example defines its data and passes `columns:` to `cells-column-labels`, so it compiles as written. (#150)
 - docs: Each function now has a section in the reference, with its signature and rendered examples. (#167, #168, #169, #170)
 
