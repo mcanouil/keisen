@@ -48,6 +48,9 @@
 
 // --- the layout of a row ---
 
+// Two widths or places that differ by rounding alone.
+#let near(one, other) = calc.abs((one - other).pt()) < 0.01
+
 // Every row is a run of the same width as the first, in its cell's text style.
 #let one-width(spec, text-style: (part, row, name) => none) = {
   let built = column-cells(spec)
@@ -57,7 +60,7 @@
     let body = align-cell(cell, metric)
     measure(if style == none { body } else { text(..style, body) }).width
   })
-  assert(widths.all(width => calc.abs((width - widths.first()).pt()) < 0.01), message: repr(widths))
+  assert(widths.all(width => near(width, widths.first())), message: repr(widths))
 }
 
 #let drops = build((e, s) => if s == [] { e } else [#e (#s)])
@@ -111,7 +114,6 @@
 // A mark the pattern writes gives the place where the text beside it starts.
 #let mark = [#metadata(none)<mark>]
 #let places(label) = query(label).map(found => found.location().position().x)
-#let near(one, other) = calc.abs((one - other).pt()) < 0.01
 
 // The text after a value starts at the same place in every row, since the values
 // before it have the same width: the row that lacks an error is in line.

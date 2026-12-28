@@ -13,7 +13,7 @@
 ///! on its own, and its values are placed by source, so they stay in line with
 ///! the rows that have every value.
 
-#import "align.typ": align-slots, column-metrics
+#import "align.typ": align-slots, column-metrics, is-number
 
 // A private-use character fences each marker, so no text a pattern writes is
 // mistaken for one.
@@ -158,9 +158,49 @@
 // each space becomes a non-breaking one, which is kept and measures the same.
 #let _glue(body) = flatten(body).map(child => if child.func() == [ ].func() { [#sym.space.nobreak] } else { child }).join(default: [])
 
-#let is-number(value) = type(value) == dictionary and value.at("kind", default: none) == "number"
 #let _is-compound(value) = type(value) == dictionary and value.at("kind", default: none) == "compound"
 #let _opaque(value) = if type(value) == content { value } else { [#value] }
+
+// The sources of a split, in the order the pattern writes them.
+#let _value-order(pieces) = pieces.filter(piece => piece.kind == "value").map(piece => piece.index)
+
+// One row of a combined column: a compound cell when the row splits, and the
+// pattern's own output when it does not. `marked` is the pattern's output for a
+// marker in place of every source and `base` its split. `values` are the row's
+// formatted sources and `contents` the same as content.
+//
+// The row keeps the split only when putting its own values back gives what the
+// pattern returned for them. A pattern can drop a gap, and that split does not
+// describe the row. The pattern is then called once more for the row, with a
+// marker for each number and the row's own content for the rest, so it takes the
+// branch it took for the real values. The row keeps this split under the same
+// condition, and only when its values come in the column's order. A pattern that
+// branches on a number keeps its real output in the rows no split describes.
+#let compound-cell(pattern, marked, base, values, contents) = {
+  let real = pattern(..contents)
+  // A cell of words has no separator to line up on, and padding each word
+  // to the widest in the column would only open gaps between them.
+  if base == none or not values.any(is-number) { return real }
+
+  let shape = base
+  let full = split-matches(marked, real, contents)
+  if not full {
+    let output = pattern(..values.zip(contents).enumerate().map(((index, (value, content))) => {
+      if is-number(value) { value-marker(index) } else { content }
+    }))
+    shape = split-pattern(output, values.len(), partial: true)
+    if shape == none or not split-matches(output, real, contents) { return real }
+    let order = _value-order(shape)
+    if order != _value-order(base).filter(index => index in order) { return real }
+  }
+  (
+    kind: "compound",
+    pieces: shape.map(piece => if piece.kind == "value" { piece + (value: values.at(piece.index)) } else { piece }),
+    base: base,
+    full: full,
+    real: real,
+  )
+}
 
 // The value piece of the source at `index`, or `none` in a row that lacks it.
 #let _value-at(pieces, index) = pieces.find(piece => piece.kind == "value" and piece.index == index)
@@ -169,9 +209,10 @@
 // cell's text style. The pieces are those of `base`, the shape of a row that
 // has every value. A value position holds the decimal metrics of the numbers
 // in it, and a width that also covers the widest value that is not a number,
-// such as a substituted gap. Glue is measured on full rows only, so the text of
-// a row that lacks a value never widens the column. Returns `none` when no cell
-// in the column split.
+// such as a substituted gap. `start` is the place of a piece in the run, and
+// `width` is that of the whole run. Glue is measured on full rows only, so the
+// text of a row that lacks a value never widens the column. Returns `none` when
+// no cell in the column split.
 #let compound-metrics(cells, styles) = {
   let rows = cells.zip(styles).filter(((cell, style)) => _is-compound(cell))
   if rows.len() == 0 { return none }
@@ -189,23 +230,25 @@
       .filter(entry => entry.piece != none)
     // The element around a value can differ in a row that lacks another one, so
     // each number is measured inside its own.
-    let numbers = entries
-      .map(entry => column-metrics(
-        (entry.piece.value,),
-        styles: (entry.style,),
-        dress: body => _dressed(body, entry.piece),
-      ))
-      .filter(measures => measures != none)
-    let number = if numbers.len() > 0 {
-      numbers.first().keys().map(slot => (slot, widest(numbers.map(measures => measures.at(slot))))).to-dict()
-    }
+    let number = column-metrics(
+      entries.map(entry => entry.piece.value),
+      styles: entries.map(entry => entry.style),
+      dresses: entries.map(entry => body => _dressed(body, entry.piece)),
+    )
     let opaque = entries
       .filter(entry => not is-number(entry.piece.value))
       .map(entry => in-style(_dressed(_opaque(entry.piece.value), entry.piece), entry.style))
     let digits = if number == none { 0pt } else { number.values().sum() }
     (kind: "value", index: piece.index, number: number, width: calc.max(digits, widest(opaque)))
   })
-  (kind: "compound", pieces: pieces)
+
+  let placed = ()
+  let end = 0pt
+  for piece in pieces {
+    placed.push(piece + (start: end))
+    end += piece.width
+  }
+  (kind: "compound", pieces: placed, width: end)
 }
 
 // A value as it renders inside its box: a number padded to `number`, the
@@ -223,41 +266,33 @@
   _value-body(piece, _value-at(metric.pieces, piece.index).number)
 })
 
-// A number's decimal metrics with its trailing slots shrunk to its own
-// rendering, and the width they lose. The walk goes back from the end and
-// stops after the first slot the number fills, so the slots before it keep
-// their width and the separators still line up. The separator is in the walk:
-// an integer among decimals has none, and its empty box would open a gap.
-// Widths are measured in the text style in force, so this runs where the row
-// renders.
-#let compound-slack(piece, measures) = {
+// A value as it renders in its box, with the width it leaves to the glue after
+// it. A number's trailing slots shrink to its own rendering. The walk goes back
+// from the end and stops after the first slot the number fills, so the slots
+// before it keep their width and the separators still line up. The separator is
+// in the walk: an integer among decimals has none, and its empty box would open
+// a gap. A value that is not a number leaves the rest of its box with `hug`, and
+// nothing without it. Widths are measured in the text style in force, so this
+// runs where the row renders.
+#let compound-slack(piece, measures, hug: false) = {
   let number = measures.number
-  if not is-number(piece.value) or number == none { return (number: number, slack: 0pt) }
-  let own = column-metrics((piece.value,), dress: body => _dressed(body, piece))
+  if not is-number(piece.value) {
+    let body = _value-body(piece, number)
+    return (body: body, number: number, slack: if hug { measures.width - measure(body).width } else { 0pt })
+  }
+  let own = column-metrics((piece.value,), dresses: (body => _dressed(body, piece),))
   let slack = 0pt
   for name in ("trail", "exponent", "fraction", "separator") {
     slack += number.at(name) - own.at(name)
     number.insert(name, own.at(name))
     if own.at(name) > 0pt { break }
   }
-  (number: number, slack: slack)
+  (body: _value-body(piece, number), number: number, slack: slack)
 }
 
 // Two widths that differ by less than this are the same width: a sum of
 // measured widths carries rounding, more so in a row with its own text style.
 #let _TOLERANCE = 0.01pt
-
-// Where each value of a combined column starts in the run, by source index,
-// and where the run ends.
-#let _places(pieces) = {
-  let places = (:)
-  let end = 0pt
-  for piece in pieces {
-    if piece.kind == "value" { places.insert(str(piece.index), piece + (start: end)) }
-    end += piece.width
-  }
-  (places: places, end: end)
-}
 
 // A compound cell laid out as a run of boxes. Each value starts at the place of
 // its source down the column, and glue fills the space up to the next value the
@@ -278,9 +313,8 @@
 // falls back to the pattern's own content, which can. A row that lacks a value
 // falls back too when its glue does not fit the space it has.
 #let align-compound(cell, metric) = layout(size => {
-  let (places, end) = _places(metric.pieces)
+  let end = metric.width
   if end > size.width + _TOLERANCE { return cell.real }
-  let place(piece) = places.at(str(piece.index))
 
   let run = ()
   let cursor = 0pt
@@ -288,21 +322,18 @@
     if piece.kind == "glue" {
       // Glue is one piece up to the next value, so what follows it is a value.
       let next = cell.pieces.at(position + 1, default: none)
-      let stop = if next == none { end } else { place(next).start }
+      let stop = if next == none { end } else { _value-at(metric.pieces, next.index).start }
       let glue = _glue(piece.body)
       if not cell.full and measure(glue).width > stop - cursor + _TOLERANCE { return cell.real }
       run.push(box(width: stop - cursor, align(if position == 0 { right } else { left }, glue)))
       cursor = stop
       continue
     }
-    let measures = place(piece)
+    let measures = _value-at(metric.pieces, piece.index)
     if measures.start > cursor { run.push(box(width: measures.start - cursor)) }
-    let (number, slack) = compound-slack(piece, measures)
-    if position > 0 and not is-number(piece.value) {
-      slack = measures.width - measure(_value-body(piece, none)).width
-    }
+    let (body, slack) = compound-slack(piece, measures, hug: position > 0)
     let width = measures.width - slack
-    run.push(box(width: width, align(right, _value-body(piece, number))))
+    run.push(box(width: width, align(right, body)))
     cursor = measures.start + width
   }
   if end > cursor { run.push(box(width: end - cursor)) }

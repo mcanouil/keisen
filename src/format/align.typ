@@ -13,6 +13,9 @@
 ///! own would open a gap between `−` and `0.42` whenever a wider integer sits in
 ///! the same column.
 
+// Whether a cell is a formatted number, the slots a built-in formatter returns.
+#let is-number(value) = type(value) == dictionary and value.at("kind", default: none) == "number"
+
 // The part before the separator: sign, prefix and integer digits, as one run.
 #let _leading(value) = (
   [#(value.sign)] + (if value.prefix == none { [] } else { value.prefix }) + [#(value.integer)]
@@ -21,10 +24,8 @@
 #let _fraction(value) = [#(value.fraction)]
 #let _exponent(value) = if value.exponent == none { [] } else { value.exponent }
 
-// The numbers of a column, each paired with its cell's style.
-#let _numbers(slots, styles) = slots.zip(styles).filter(((value, style)) => (
-  type(value) == dictionary and value.at("kind", default: none) == "number"
-))
+// The numbers of a column, each with its own entry of every array in `parallel`.
+#let _numbers(slots, ..parallel) = slots.zip(..parallel).filter(cell => is-number(cell.first()))
 
 // The widest of some fragments, each measured in the style it is paired with.
 #let _widest(pairs) = calc.max(0pt, ..pairs.map(((body, style)) => (
@@ -34,13 +35,17 @@
 // The widest rendering of each slot in a column, measured with the text
 // settings in force where the table sits. `styles`, when given, holds one
 // `text` argument dictionary or `none` per cell: a bold row renders its digits
-// wider, and a box measured at regular weight would wrap them. `dress` is
-// applied to every fragment before measuring, for a value a combine pattern
-// wraps in an element of its own.
-#let column-metrics(slots, styles: none, dress: body => body) = {
-  let numbers = _numbers(slots, if styles == none { (none,) * slots.len() } else { styles })
+// wider, and a box measured at regular weight would wrap them. `dresses`, when
+// given, holds one function per cell, applied to its fragments before
+// measuring, for a value a combine pattern wraps in an element of its own.
+#let column-metrics(slots, styles: none, dresses: none) = {
+  let numbers = _numbers(
+    slots,
+    if styles == none { (none,) * slots.len() } else { styles },
+    if dresses == none { (body => body,) * slots.len() } else { dresses },
+  )
   if numbers.len() == 0 { return none }
-  let widest(render) = _widest(numbers.map(((value, style)) => (dress(render(value)), style)))
+  let widest(render) = _widest(numbers.map(((value, style, dress)) => (dress(render(value)), style)))
 
   (
     integer: widest(_leading),
@@ -99,7 +104,7 @@
 // alignment instead.
 #let align-slots(value, metrics) = {
   if metrics == none { return value }
-  if type(value) != dictionary or value.at("kind", default: none) != "number" { return value }
+  if not is-number(value) { return value }
 
   let exponent = if value.exponent == none { [] } else { value.exponent }
   let trail = if value.suffix == none { [] } else { value.suffix }
