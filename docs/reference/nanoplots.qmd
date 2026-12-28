@@ -8,6 +8,7 @@ description: "format-nanoplot and the four renderers Keisen ships: nanoplot-line
 A nanoplot cell holds any value the renderer's `readings` function can read numbers from, and [`format-nanoplot`](formatters.qmd) draws it through the renderer given as `plot`.
 The domain spans every reading in the column, taken from the column itself, so the cells can be compared; that is the whole point, since sparklines scaled per cell say nothing.
 `domain: (low, high)` overrides it for a column read against a scale that is not its own.
+The two ends of an explicit domain are finite numbers.
 
 A nanoplot column sizes itself to the plot's `width` plus the cell inset on both sides, and a set `table-width` does not stretch it.
 The plot's `width` is a length in `em` or `pt`, not a percentage.
@@ -34,7 +35,15 @@ A renderer is a dictionary with the keys `kind`, `draw`, `readings` and `axis`, 
 - `draw(value, domain: .., width: .., height: ..)` returns the content for one cell.
 - `readings(value)` returns the numbers in a cell value, and the column's domain is taken across them.
   It receives every cell value, `none` included, and must return `()` for a value it cannot read.
+  It returns numbers only, so it does not return `none` for a gap.
+  Keisen ignores a NaN reading, and an infinite reading is an error, with an explicit `domain` too.
 - `axis` is `none` in the shipped line, points and bar renderers; see [Axis](#axis) for a renderer that draws one.
+
+In a series, an element that is not a number, such as `none` or NaN, is a gap.
+The line, points and bar renderers keep the place of a gap, so the readings after it do not move.
+The line stops at a gap, and a reading with a gap on the two sides is a dot.
+A bar chart leaves the slot of a gap empty.
+A series with no number gives an empty cell.
 
 A renderer can read records rather than plain numbers, because the cell value reaches `draw` as it is.
 The shipped `draw` reads numbers only, so `draw` and `readings` must read the value the same way.
@@ -59,6 +68,12 @@ A renderer that reads the salary draws it:
   ),
 )
 #format-nanoplot("pay", plot: by-salary)
+```
+
+```{typst}
+//| file: ../../tests/visual/nanoplots-gaps.typ
+//| echo: false
+//| alt: "A table that draws three series as a line, as points and as bars. The series 1, none, 3, 5 has a break in its line and an empty bar slot where the second reading is missing, and its other readings line up with those of the series 1, 2, 3, 5 in the row below. The series 1, none, 3, none, 5 shows separate dots and three bars with empty slots between them."
 ```
 
 ## Axis

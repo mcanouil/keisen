@@ -18,7 +18,7 @@
 #import "spec/order.typ": apply-alignments, apply-combines, apply-moves
 #import "theme/options.typ": validate-options
 #import "utils/columns.typ": check-addressable
-#import "utils/errors.typ": check, check-column, column-name, fail
+#import "utils/errors.typ": check, check-domain, check-column, column-name, fail
 
 // Every directive kind the fold below handles, named once so the hint it prints
 // cannot fall behind the branches it describes. It listed thirteen while the
@@ -388,20 +388,7 @@
     )
     // The palette is stretched over the domain, so it takes a low and a high.
     // Anything else was dropped without a word, and the column came out plain.
-    check(
-      directive.domain == auto
-        or (
-          type(directive.domain) == array
-            and directive.domain.len() == 2
-            and directive.domain.all(edge => (
-              type(edge) in (int, float, decimal) and not float(edge).is-nan() and not float(edge).is-infinite()
-            ))
-        ),
-      "data-colour",
-      "domain must be auto or a low and a high",
-      value: directive.domain,
-      hint: "Write domain: (0, 100), or leave it auto to span the data.",
-    )
+    check-domain("data-colour", directive.domain)
     for name in named(directive.columns, str) { check-column(known, "data-colour", name) }
     check-selector(directive.rows, int)
     // A column spelled out that holds text and no number would stay plain. A

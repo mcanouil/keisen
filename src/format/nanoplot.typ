@@ -12,14 +12,23 @@
 ///! as an argument, so a directive cannot be handed one column's readings and
 ///! aimed at another.
 
-#import "../utils/errors.typ": check, fail, fail-type
+#import "../utils/errors.typ": check, check-domain, fail, fail-type
 
-#let values-of(value) = {
-  if type(value) != array { return () }
-  value
-    .filter(entry => type(entry) in (int, float, decimal))
-    .map(entry => float(entry))
+// A number as a float, else none, NaN included.
+#let reading-of(entry) = {
+  if type(entry) not in (int, float, decimal) { return none }
+  let number = float(entry)
+  if number.is-nan() { none } else { number }
 }
+
+// One entry for each element, so that a reading keeps its position, and none
+// for a gap.
+#let series-of(value) = {
+  if type(value) != array { return () }
+  value.map(reading-of)
+}
+
+#let values-of(value) = series-of(value).filter(entry => entry != none)
 
 // A renderer's readings of one cell value. The renderer may be written in a
 // document, so what it returns is checked before the core counts or spans it.
@@ -31,6 +40,15 @@
     "readings must return an array of numbers",
     value: numbers,
     hint: "Return () for a value the renderer cannot read.",
+  )
+  // A renderer written in a document can return NaN, which is a gap here too.
+  let numbers = numbers.filter(entry => not float(entry).is-nan())
+  check(
+    numbers.all(entry => not float(entry).is-infinite()),
+    "format-nanoplot",
+    "readings must be finite",
+    value: numbers,
+    hint: "Replace the infinite reading, or write none to leave a gap.",
   )
   numbers
 }
@@ -101,6 +119,7 @@
       hint: "Give none for no axis.",
     )
   }
+  check-domain("format-nanoplot", domain)
   // A fractional width would have to be resolved inside the cell with layout(),
   // which forbids page breaking there; em and pt need no such thing.
   for (name, size) in (("width", width), ("height", height)) {

@@ -16,7 +16,7 @@
 ///! renderer written in a document works exactly as well as these four.
 
 #import "../utils/errors.typ": check, fail-type
-#import "nanoplot.typ": values-of
+#import "nanoplot.typ": reading-of, series-of, values-of
 
 // The ink follows the surrounding text unless a colour is given, so a plot in a
 // styled cell is drawn in that cell's colour rather than in a fixed black.
@@ -29,30 +29,37 @@
   (calc.min(..numbers), calc.max(..numbers))
 }
 
-// Fractions of the box: index across it, value up it. A domain of zero span
-// would divide by nothing, so a flat series draws along the middle rather than
-// at an edge, and a single reading sits in the centre rather than at the left.
-#let _fractions(numbers, low, high) = {
+// Fractions of the box: index across it, value up it, and none for a gap. A
+// domain of zero span would divide by nothing, so a flat series draws along the
+// middle rather than at an edge, and a series of one element sits in the centre
+// rather than at the left.
+#let _fractions(series, low, high) = {
   let span = high - low
-  let last = numbers.len() - 1
-  numbers
+  let last = series.len() - 1
+  series
     .enumerate()
-    .map(((index, value)) => (
-      if last == 0 { 0.5 } else { index / last },
-      if span == 0 { 0.5 } else { 1 - (value - low) / span },
-    ))
+    .map(((index, value)) => if value != none {
+      (
+        if last == 0 { 0.5 } else { index / last },
+        if span == 0 { 0.5 } else { 1 - (value - low) / span },
+      )
+    })
 }
+
+// The points between two gaps, one array for each unbroken run.
+#let _runs(fractions) = fractions.split(none).filter(run => run.len() > 0)
 
 #let _dot(fraction, width, height, radius, paint) = {
   let (fx, fy) = fraction
   place(top + left, dx: width * fx - radius, dy: height * fy - radius, circle(radius: radius, fill: paint))
 }
 
-// The frame every renderer draws in: the numbers, the empty-series answer, the
-// domain, and the box the contents are clipped to. `draw(values, low, high)`
-// supplies the contents, and runs inside the context this opens, so `_ink`
+// The frame every renderer draws in: the series, the answer for a series with no
+// number, the domain, and the box the contents are clipped to.
+// `draw(low, high)` supplies the contents, and runs inside the context this opens, so `_ink`
 // resolves `text.fill` there as it would written out here.
-#let _canvas(numbers, domain, width, height, draw) = {
+#let _canvas(series, domain, width, height, draw) = {
+  let numbers = values-of(series)
   if numbers.len() == 0 { return box(width: width, height: height) }
   context {
     let (low, high) = _range(numbers, domain)
@@ -63,36 +70,44 @@
       // across whatever sits beside it. An explicit domain is a choice to look
       // at one window of the data, so what falls outside it is not drawn.
       clip: true,
-      draw(numbers, low, high),
+      draw(low, high),
     )
   }
 }
 
 // A sparkline: the shape of a series, without axes or labels.
-#let _line(numbers, domain: none, width: 4em, height: 0.8em, stroke: auto, thickness: 0.6pt) = {
-  _canvas(numbers, domain, width, height, (values, low, high) => {
-    let fractions = _fractions(values, low, high)
+#let _line(series, domain: none, width: 4em, height: 0.8em, stroke: auto, thickness: 0.6pt, lone-dot: true) = {
+  _canvas(series, domain, width, height, (low, high) => {
     let paint = _ink(stroke)
-    // A single reading has no line to draw, so it draws as the point it is.
-    if fractions.len() == 1 {
-      _dot(fractions.first(), width, height, thickness, paint)
-    } else {
-      curve(
-        stroke: thickness + paint,
-        ..fractions
-          .enumerate()
-          .map(((index, fraction)) => {
-            let point = (width * fraction.first(), height * fraction.last())
-            if index == 0 { curve.move(point) } else { curve.line(point) }
-          }),
-      )
-    }
+    _runs(_fractions(series, low, high))
+      .map(run => {
+        // A single reading has no line to draw, so it draws as the point it is.
+        // The dot is placed to stay whole inside the box, because the clip would
+        // leave only a quarter of a dot in a corner.
+        if run.len() == 1 {
+          if not lone-dot { return none }
+          let (fx, fy) = run.first()
+          let dx = (width - 2 * thickness) * fx
+          let dy = (height - 2 * thickness) * fy
+          return place(top + left, dx: dx, dy: dy, circle(radius: thickness, fill: paint))
+        }
+        place(top + left, curve(
+          stroke: thickness + paint,
+          ..run
+            .enumerate()
+            .map(((index, fraction)) => {
+              let point = (width * fraction.first(), height * fraction.last())
+              if index == 0 { curve.move(point) } else { curve.line(point) }
+            }),
+        ))
+      })
+      .join()
   })
 }
 
 // A trend with its readings marked, for series short enough to show both.
 #let _points(
-  numbers,
+  series,
   domain: none,
   width: 4em,
   height: 0.8em,
@@ -100,19 +115,24 @@
   thickness: 0.6pt,
   radius: 1pt,
 ) = {
-  _canvas(numbers, domain, width, height, (values, low, high) => {
+  _canvas(series, domain, width, height, (low, high) => {
     let paint = _ink(stroke)
     // The line is drawn by the renderer above, in a box of the same size, so
     // the marks laid over it land on the same coordinates.
     place(top + left, _line(
-      values,
+      series,
       domain: (low, high),
       width: width,
       height: height,
       stroke: paint,
       thickness: thickness,
+      // The mark below draws a lone reading, and a second dot would show beside it.
+      lone-dot: false,
     ))
-    _fractions(values, low, high).map(fraction => _dot(fraction, width, height, radius, paint)).join()
+    _fractions(series, low, high)
+      .filter(fraction => fraction != none)
+      .map(fraction => _dot(fraction, width, height, radius, paint))
+      .join()
   })
 }
 
@@ -122,21 +142,22 @@
 // 10 makes a small difference look like the whole quantity, which is the lie the
 // shared domain exists to prevent. The line renderers scale to the domain
 // instead, because a trend is about shape rather than magnitude.
-#let _bar(numbers, domain: none, width: 4em, height: 0.8em, fill: auto, gap: 30%) = {
-  _canvas(numbers, domain, width, height, (values, low, high) => {
+#let _bar(series, domain: none, width: 4em, height: 0.8em, fill: auto, gap: 30%) = {
+  _canvas(series, domain, width, height, (low, high) => {
     let base = calc.min(0.0, low)
     let peak = calc.max(0.0, high)
     let span = peak - base
-    let pitch = 1 / values.len()
+    // A gap keeps its slot, so the bars line up down the column.
+    let pitch = 1 / series.len()
     let thick = pitch * (1 - gap / 100%)
     let paint = _ink(fill)
     // Every reading is zero, so every bar is, and there is no span to measure
     // against either.
     if span == 0 { [] } else {
       let zero = 1 - (0 - base) / span
-      values
+      series
         .enumerate()
-        .map(((index, value)) => {
+        .map(((index, value)) => if value != none {
           let level = 1 - (value - base) / span
           place(
             top + left,
@@ -188,12 +209,12 @@
   )
 }
 
-// The three draw a series of numbers, so each reads the cell value with the
-// same function it gives as its readings.
+// The three draw a series, so each draws the cell value with its positions kept
+// and gives the numbers alone as its readings.
 #let _renderer(plot) = (
   kind: "nanoplot-renderer",
   draw: (value, domain: none, width: 4em, height: 0.8em) => plot(
-    values-of(value),
+    series-of(value),
     domain: domain,
     width: width,
     height: height,
@@ -238,9 +259,6 @@
 
 // The space between the end of the track and a label.
 #let _VALUE-BAR-GAP = 0.3em
-
-// The number a cell holds, or none for a value that is not one.
-#let _value-bar-number(value) = if type(value) in (int, float, decimal) { float(value) } else { none }
 
 // A label function may return a number or a string, so its result is written
 // as content.
@@ -334,7 +352,7 @@
   // for them and the bars line up under the axis.
   let room-label = if label == none and axis { auto } else { label }
   let draw(value, domain: none, width: 4em, height: 0.8em) = {
-    let number = _value-bar-number(value)
+    let number = reading-of(value)
     if domain == none or number == none { return box(width: width, height: height) }
     context {
       let track = width.to-absolute() - _value-bar-room(room-label, domain)
@@ -394,7 +412,7 @@
     kind: "nanoplot-renderer",
     draw: draw,
     readings: value => {
-      let number = _value-bar-number(value)
+      let number = reading-of(value)
       if number == none { () } else { (number,) }
     },
     axis: if axis { draw-axis } else { none },
