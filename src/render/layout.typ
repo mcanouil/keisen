@@ -5,7 +5,7 @@
 ///! cells together; nothing here knows what a `table.cell` is.
 
 #import "../data.typ": column
-#import "../format/align.typ": align-slots, column-metrics
+#import "../format/align.typ": align-slots, fitted, styled-metrics
 #import "../format/compound.typ": align-compound, compound-metrics, split-matches, split-pattern, value-marker
 #import "../format/apply.typ": apply-formats, formatter-for, matches-column, reaches-group-label
 #import "../parts/substitutions.typ": is-missing, substitution-applies
@@ -244,8 +244,9 @@
   }
 }
 
-// The content of one summary cell, padded to its column's metrics.
-#let summarised(spec, entry, name, metric) = {
+// The content of one summary cell, padded to its column's metrics. `style` is
+// the cell's `text` style, as `metrics` read it.
+#let summarised(spec, entry, name, metric, style: none) = {
   let value = entry.values.at(name, default: none)
 
   // A substitution that covers the whole column covers its summary too.
@@ -255,7 +256,7 @@
 
   let slots = summary-slots(spec, entry, name)
   if slots == none { return [] }
-  slots-to-content(align-slots(slots, metric))
+  slots-to-content(align-slots(slots, fitted(metric, style)))
 }
 
 // The widest rendering of each slot per column, measured over the body cells and
@@ -290,17 +291,18 @@
       let styles = range(body.len()).map(row => text-style("body", row, name))
       let compound = compound-metrics(body, styles)
       if compound != none { return compound }
-      column-metrics(body + summary.map(item => item.slots), styles: styles + summary.map(item => item.style))
+      styled-metrics(body + summary.map(item => item.slots), styles + summary.map(item => item.style))
     })
 }
 
 // One body cell as it renders: a compound cell as its run of boxes, a number
 // padded to its column's separator, anything else as it is.
-#let align-cell(value, metric) = {
+// `style` is the cell's `text` style, as `metrics` read it.
+#let align-cell(value, metric, style: none) = {
   let compound = type(value) == dictionary and value.at("kind", default: none) == "compound"
   if compound and metric != none and metric.at("kind", default: none) == "compound" {
     return align-compound(value, metric)
   }
   if metric != none and metric.at("kind", default: none) == "compound" { return slots-to-content(value) }
-  slots-to-content(align-slots(value, metric))
+  slots-to-content(align-slots(value, fitted(metric, style)))
 }

@@ -177,7 +177,7 @@
       let metric = metrics.at(position)
       cells.push(_cell(
         properties,
-        marked(summarised(spec, entry, name, metric), name),
+        marked(summarised(spec, entry, name, metric, style: properties.at("text", default: none)), name),
         align: alignments.at(position),
         fill: setting("summary-fill"),
         stroke: rule,
@@ -341,7 +341,7 @@
         rows.push(_cell(
           properties,
           _marked(
-            align-cell(cells.at(position).at(entry.source), metric),
+            align-cell(cells.at(position).at(entry.source), metric, style: properties.at("text", default: none)),
             marks-for(footnotes, PARTS.body, entry.source, name),
           ),
           align: alignments.at(position),
