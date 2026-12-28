@@ -449,6 +449,7 @@
   "symbol": "content",
   "infinity": "content",
   "position": "alignment",
+  "pattern": "auto",
 )
 
 #let _format(descriptor) = {
@@ -467,7 +468,7 @@
       key,
       if kind == "content" { _content(value) } else if kind == "alignment" {
         _alignment(value, "display-table", key, names: POSITIONS)
-      } else { value },
+      } else if kind == "auto" and value == "auto" { auto } else { value },
     )
   }
   builder(

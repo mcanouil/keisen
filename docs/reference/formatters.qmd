@@ -17,7 +17,7 @@ Each takes `columns` as a required first positional argument and `rows` as a nam
 | `format-currency(columns, ..)` | `currency: "EUR"`, `decimals: auto`, `significant: none`, `symbol: auto`, `position: start`, `space: auto`. |
 | `format-scientific(columns, ..)` | `decimals: auto` (two places), `exponent: "power"` or `"e"`, `decimal-separator: auto`, `rounding: auto`, `infinity: none`. |
 | `format-bytes(columns, ..)` | `base: 1024`, `decimals: auto` (one place), `group-separator: auto`, `decimal-separator: auto`, `rounding: auto`, `infinity: none`. |
-| `format-date(columns, ..)` | `pattern: "[year]-[month]-[day]"`. Takes a `datetime` or an ISO-8601 string. |
+| `format-date(columns, ..)` | `pattern: auto`. Takes a `datetime` or an ISO-8601 string. |
 | `format-markup(columns, ..)` | Evaluates a string of Typst markup. No arguments of its own. |
 | `format-nanoplot(columns, ..)` | `plot` (a renderer such as `nanoplot-line()`), `width: 4em`, `height: 0.8em`, `baseline: 15%`, `domain: auto`. See [Nanoplots](nanoplots.qmd). |
 | `substitute-missing(columns, ..)` | `replacement: [--]`. Applies to `none`, empty strings, and `float.nan`. |
@@ -71,9 +71,13 @@ Rounding that carries into the next power moves the exponent with it, so nothing
 `format-bytes` counts in 1024s by default and says so with the binary prefixes; `base: 1000` gives the decimal ones.
 Bytes themselves are whole, so the smallest unit carries no fractional part.
 
-`format-date` takes a `datetime` or an ISO-8601 string, since that is how a date arrives from a file: `2026-08-14`, `2026-08-14T09:30:00`, or the space-separated spelling exports write, with or without seconds and with or without a trailing `Z`.
+`format-date` takes a `datetime` or an ISO-8601 string, since that is how a date arrives from a file: `2026-08-14`, `2026-08-14T09:30:00`, or the space-separated spelling exports write, with or without seconds and with or without a trailing `Z` or a UTC offset.
+The offset can be `+02:00`, `-05:00`, `+0200` or `+02`.
+The cell shows the time as written, because `format-date` does not convert between time zones.
 A date that does not exist is refused by pre-check rather than handed to `datetime`, which would panic in a grammar the reader did not write.
 `pattern` is Typst's own, so anything `datetime.display` accepts works, and Typst reports a pattern it does not.
+With `pattern: auto`, a value that has a date shows as `[year]-[month]-[day]`, and a value that holds a time only shows as `[hour]:[minute]:[second]`.
+A pattern that asks for a part that the value does not hold is an error from Typst.
 
 `format-date` and `format-markup` both produce opaque content, so neither is decimal-aligned: there is no separator in a date to line up on, and a cell of markup is whatever it evaluates to.
 

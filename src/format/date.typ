@@ -11,10 +11,10 @@
 #import "../utils/errors.typ": fail, fail-type
 #import "number.typ": format
 
-// Date, optional time, optional seconds, optional UTC marker. The date and the
-// time may be joined by a T or by a space, which is what SQL and spreadsheet
-// exports write.
-#let _ISO = regex("^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2}))?(?:\.\d+)?Z?)?$")
+// Date, optional time, optional seconds, optional UTC marker or offset. The date
+// and the time may be joined by a T or by a space, which is what SQL and
+// spreadsheet exports write. The offset is captured to check its range only.
+#let _ISO = regex("^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2}))?(?:\.\d+)?(?:Z|[+-](\d{2})(?::?(\d{2}))?)?)?$")
 
 // Days in each month, so a date that does not exist is refused rather than
 // handed to `datetime`, which panics on one and cannot be caught.
@@ -38,6 +38,7 @@
   if month < 1 or month > 12 { return none }
   if day < 1 or day > _days(year, month) { return none }
   if hour > 23 or minute > 59 or second > 59 { return none }
+  if part(6) > 23 or part(7) > 59 { return none }
 
   datetime(year: year, month: month, day: day, hour: hour, minute: minute, second: second)
 }
@@ -48,19 +49,26 @@
   none
 }
 
+#let _ISO-DATE = "[year]-[month]-[day]"
+#let _ISO-TIME = "[hour]:[minute]:[second]"
+
 // The ISO 8601 pattern for the parts that a datetime holds. A datetime with a
 // date only, or a time only, cannot display the other part.
 #let iso-pattern(moment) = {
   let patterns = ()
-  if moment.year() != none { patterns.push("[year]-[month]-[day]") }
-  if moment.hour() != none { patterns.push("[hour]:[minute]:[second]") }
+  if moment.year() != none { patterns.push(_ISO-DATE) }
+  if moment.hour() != none { patterns.push(_ISO-TIME) }
   patterns.join(" ")
 }
+
+// The pattern that `auto` stands for: the date of a value that has one, and the
+// time of a value that holds a time only.
+#let _default-pattern(moment) = if moment.year() == none { _ISO-TIME } else { _ISO-DATE }
 
 // `pattern` is Typst's own, so anything `datetime.display` accepts works here.
 // An invalid pattern is reported by Typst rather than pre-checked: its grammar
 // is Typst's to define, and duplicating it here would drift.
-#let format-date(columns, rows: auto, pattern: "[year]-[month]-[day]") = format(
+#let format-date(columns, rows: auto, pattern: auto) = format(
   columns,
   rows: rows,
   scope: "format-date",
@@ -83,6 +91,6 @@
         hint: "Give a datetime, or a string such as 2026-08-14 or 2026-08-14T09:30:00.",
       )
     }
-    [#moment.display(pattern)]
+    [#moment.display(if pattern == auto { _default-pattern(moment) } else { pattern })]
   },
 )

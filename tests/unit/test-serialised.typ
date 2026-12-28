@@ -204,10 +204,10 @@
 // whole cell: there are no digits to pad a column against.
 #assert.eq(cell-for("rate"), [#"inf"])
 
-// The five above are every conversion the resolver declares. A sixth added
+// These are every conversion the resolver declares. A new one that is added
 // tomorrow arrives as a string with nothing to notice, so it is covered here or
 // this fails.
-#assert.eq(OPTION-KINDS.keys().sorted(), ("infinity", "position", "prefix", "suffix", "symbol"))
+#assert.eq(OPTION-KINDS.keys().sorted(), ("infinity", "pattern", "position", "prefix", "suffix", "symbol"))
 
 // --- significant digits are nameable wherever the formatter takes them ---
 //
@@ -346,3 +346,14 @@
 // A template splits like a closure: the values and the text between them.
 #assert.eq(cells.first().first().kind, "compound")
 #assert.eq(cells.first().first().pieces.map(piece => piece.kind), ("value", "glue", "value", "glue"))
+
+// JSON has no `auto`, so a date pattern takes the string, and does not print it.
+#let dated = resolve-serialised(
+  (
+    kind: "display-table",
+    data: (on: ("2026-08-14T09:30:00+02:00",)),
+    formats: ((name: "format-date", columns: "on", pattern: "auto"),),
+  ),
+  build-spec,
+)
+#assert.eq(slots-to-content(column-cells(dated).first().first()), [#"2026-08-14"])
