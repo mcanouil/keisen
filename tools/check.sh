@@ -613,7 +613,7 @@ documented_sections() {
   # /dev/null keeps grep off the standard input if no page matches.
   headings="$(grep -hE '^#+ .*\{#[a-z0-9-]+\}$' docs/reference/*.qmd /dev/null)" || headings=""
   while IFS= read -r name; do
-    grep -qF "{#${name}}" <<<"${headings}" || missing+=("${name}")
+    [[ "${headings}" == *"{#${name}}"* ]] || missing+=("${name}")
   done <<<"${names}"
   if [[ ${#missing[@]} -gt 0 ]]; then
     printf 'docs: a function has no reference section; got %d\n' "${#missing[@]}" >&2
