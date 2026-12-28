@@ -62,7 +62,6 @@ A code that the list does not give a number of places takes two.
 | 0 | BIF, CLP, DJF, GNF, ISK, JPY, KMF, KRW, PYG, RWF, UGX, UYI, VND, VUV, XAF, XOF, XPF. |
 | 3 | BHD, IQD, JOD, KWD, LYD, OMR, TND. |
 | 4 | CLF, UYW. |
-| 2 | All other codes. |
 `symbol: auto` and `space: auto` follow it too: the symbol leads against its number, or trails behind a non-breaking space, as each convention writes it.
 
 `format-scientific` counts the exponent off the digits and cuts the mantissa from them rather than computing either, so it keeps the digits the value had and works on magnitudes `decimal` cannot hold, which is what the notation is for.
