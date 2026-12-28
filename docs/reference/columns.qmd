@@ -1,26 +1,289 @@
 ---
+engine: markdown
 title: "Columns"
 subtitle: "Labelling, aligning, sizing, hiding, moving, and combining columns."
 description: "Keisen's column directives: columns-label, columns-align, columns-width, columns-hide, columns-move, and columns-combine."
+extensions:
+  typst-render:
+    preamble: "/reference/_data/columns.typ"
 ---
+
+## Data used on this page
+
+The examples on this page use these two datasets.
+To run an example, put this code before it.
+
+```{typst}
+//| file: _data/columns.typ
+//| echo: true
+//| output: false
+```
+
+## Functions
 
 | Function | Effect |
 | --- | --- |
-| `columns-label(..pairs)` | Named arguments map a column name to its label. Labelling the row-name column labels the stubhead. |
-| `columns-align(alignment, columns: auto)` | Sets alignment, direction-relative (`start`, `end`) or absolute. A name is held to the table; `auto` and a predicate filter the columns the table ends up with. |
-| `columns-width(widths)` | A dictionary of column name to length, fraction, or `auto`. |
-| `columns-hide(..columns)` | Removes columns from the table; they stay readable by predicates and formatters. |
-| `columns-move(..columns, before: none, after: none)` | Reorders columns relative to another column. The anchor names one column. |
-| `columns-combine(into, from, pattern, label: auto, hide-sources: true, align: true)` | Builds one column from several. `pattern` takes one argument per source, in `from` order. `align: false` keeps the content of the pattern in every row. |
+| [`columns-label`](#columns-label) | Gives columns a label for their header. |
+| [`columns-align`](#columns-align) | Sets the alignment of columns. |
+| [`columns-width`](#columns-width) | Sets the width of columns. |
+| [`columns-hide`](#columns-hide) | Removes columns from the table. |
+| [`columns-move`](#columns-move) | Moves columns before or after another column. |
+| [`columns-combine`](#columns-combine) | Builds one column from several columns. |
 
-: Column directives {.striped .hover tbl-colwidths="[45,55]"}
+: Column directives {.striped .hover tbl-colwidths="[30,70]"}
 
-`columns-hide` and `columns-move` take one column name per argument, and an array gives the names it holds.
-`columns-hide(("units", "price"))` says what `columns-hide("units", "price")` says.
-The `before` and `after` anchors of `columns-move` name one column each, so neither reads an array.
+## `columns-label` {#columns-label}
 
-`columns-combine` receives the **formatted** content of its sources, not their raw values, which is what makes `(estimate, error) => [#estimate (#error)]` read the way it is written: each source keeps whatever its own `format-*` directive gave it.
-The combined column takes the place of the first of its sources, and the sources are hidden rather than dropped, so predicates and formatters can still read them; `hide-sources: false` shows them as well.
+`columns-label(..pairs)`
+
+Use this function to give columns a header label that is different from their name in the data.
+
+| Argument | Default | Meaning |
+| --- | --- | --- |
+| `..pairs` | | Named arguments, each a column name and the label for that column. |
+
+Name each column and give its label as content.
+
+```{typst}
+//| echo: true
+//| alt: "A table of four cities with the headers Region, City, Units sold and Unit price."
+#display-table(
+  sales,
+  columns-label(
+    region: [Region], city: [City],
+    units: [Units sold], price: [Unit price],
+  ),
+)
+```
+
+The stub is the column of row names.
+A label for that column sets its header, the stubhead.
+
+```{typst}
+//| echo: true
+//| alt: "A table with the city names in a stub column under the stubhead City."
+#display-table(
+  sales,
+  table-stub(rowname: "city"),
+  columns-label(city: [City], units: [Units]),
+)
+```
+
+## `columns-align` {#columns-align}
+
+`columns-align(alignment, columns: auto)`
+
+Use this function to change the alignment that Keisen infers from the data.
+See [What `columns-align` reaches](#what-columns-align-reaches) for the columns that accept an alignment.
+
+| Argument | Default | Meaning |
+| --- | --- | --- |
+| `alignment` | | A direction-relative alignment, such as `start` or `end`, or an absolute one, such as `center`. |
+| `columns` | `auto` | The columns to align: a name, an array of names, a predicate on the name, or `auto` for all columns. |
+
+Give the alignment, and then the columns that it applies to.
+
+```{typst}
+//| echo: true
+//| alt: "A table of four cities with the units and price columns centred."
+#display-table(
+  sales,
+  columns-width((units: 6em, price: 6em)),
+  columns-align(center, columns: ("units", "price")),
+)
+```
+
+If two directives name the same column, the last one wins.
+
+```{typst}
+//| echo: true
+//| alt: "A table of four cities with all columns centred, except the region column at the start edge."
+#display-table(
+  sales,
+  columns-width((region: 6em, city: 6em, units: 6em, price: 6em)),
+  columns-align(center),
+  columns-align(start, columns: "region"),
+)
+```
+
+## `columns-width` {#columns-width}
+
+`columns-width(widths)`
+
+Use this function to fix the width of a column.
+In a table with no set width, a column that you do not name takes the width of its content.
+A nanoplot column that you do not name takes the width of its plot, also in a table with a set width.
+
+| Argument | Default | Meaning |
+| --- | --- | --- |
+| `widths` | | A dictionary from column name to a length, a fraction, or `auto`. |
+
+Give a length for each column that you want to size.
+
+```{typst}
+//| echo: true
+//| alt: "A table of four cities with a wide city column and a wide units column."
+#display-table(
+  sales,
+  columns-width((city: 8em, units: 7em)),
+)
+```
+
+In a table with a set width, the columns that you do not name share the space equally, one fraction each.
+Thus `2fr` makes the city column twice as wide as each of them.
+
+```{typst}
+//| echo: true
+//| alt: "A table twelve centimetres wide, where the city column is twice as wide as each other column."
+#display-table(
+  sales,
+  table-options(table-width: 12cm),
+  columns-width((city: 2fr)),
+)
+```
+
+## `columns-hide` {#columns-hide}
+
+`columns-hide(..columns)`
+
+Use this function to leave a column out of the table.
+The data keeps the column, so predicates and formatters can still read it.
+
+| Argument | Default | Meaning |
+| --- | --- | --- |
+| `..columns` | | The columns to hide, one name for each argument. An array gives the names that it holds. |
+
+Name the columns to remove.
+
+```{typst}
+//| echo: true
+//| alt: "A table of four cities with the city, units and price columns, and no region column."
+#display-table(
+  sales,
+  columns-hide("region"),
+)
+```
+
+A row predicate can still read the hidden column.
+
+```{typst}
+//| echo: true
+//| alt: "A table without a region column, where the two southern rows are bold."
+#display-table(
+  sales,
+  columns-hide("region"),
+  table-style(
+    style(text: (weight: "bold")),
+    locations: cells-body(rows: row => row.region == "South"),
+  ),
+)
+```
+
+## `columns-move` {#columns-move}
+
+`columns-move(..columns, before: none, after: none)`
+
+Use this function to change the order of the columns.
+Give one of `before` and `after`.
+
+| Argument | Default | Meaning |
+| --- | --- | --- |
+| `..columns` | | The columns to move, one name for each argument. An array gives the names that it holds. |
+| `before` | `none` | The name of the column that the moved columns go before. |
+| `after` | `none` | The name of the column that the moved columns go after. |
+
+Name the columns to move, and then the column that they go before.
+
+```{typst}
+//| echo: true
+//| alt: "A table of four cities with the price column before the units column."
+#display-table(
+  sales,
+  columns-move("price", before: "units"),
+)
+```
+
+The moved columns go in the order that you give them.
+
+```{typst}
+//| echo: true
+//| alt: "A table with the price and units columns, in that order, after the region column."
+#display-table(
+  sales,
+  columns-move("price", "units", after: "region"),
+)
+```
+
+## `columns-combine` {#columns-combine}
+
+`columns-combine(into, from, pattern, label: auto, hide-sources: true, align: true)`
+
+Use this function to show several values in one cell.
+The pattern receives the formatted content of its sources, not their raw values, so each source keeps the format from its own `format-*` directive.
+The new column takes the place of the first source, and the sources are hidden.
+Predicates and formatters can still read a hidden source.
+See [How a combined column lines up](#how-a-combined-column-lines-up).
+
+| Argument | Default | Meaning |
+| --- | --- | --- |
+| `into` | | The name of the new column. |
+| `from` | | An array of the source column names, in the order that the pattern reads them. |
+| `pattern` | | A function with one parameter for each source, which returns the content of the cell. |
+| `label` | `auto` | The header label of the new column. With `auto`, the header shows the name in `into`. |
+| `hide-sources` | `true` | Whether the source columns are hidden. |
+| `align` | `true` | Whether the values in the combined cells line up. With `false`, each cell keeps the content of the pattern. |
+
+Give the name of the new column, its sources, and a pattern.
+`format-number` does not accept `none`, so `substitute-missing` replaces the missing error first.
+
+```{typst}
+//| echo: true
+//| alt: "A table where one effect column shows each estimate with its error in brackets."
+#display-table(
+  estimates,
+  format-number(("estimate", "error")),
+  substitute-missing("error", replacement: [n.a.]),
+  columns-combine(
+    "effect",
+    ("estimate", "error"),
+    (estimate, error) => [#estimate (#error)],
+  ),
+)
+```
+
+Set `hide-sources: false` to show the sources next to the new column.
+
+```{typst}
+//| echo: true
+//| alt: "A table with the effect column, followed by the separate estimate and error columns."
+#display-table(
+  estimates,
+  format-number(("estimate", "error")),
+  substitute-missing("error", replacement: [n.a.]),
+  columns-combine(
+    "effect", ("estimate", "error"), hide-sources: false,
+    (estimate, error) => [#estimate (#error)],
+  ),
+)
+```
+
+A pattern can drop the brackets around a missing value.
+Replace the missing value with empty content, and compare with it in the pattern.
+If the replacement is not empty, compare with that replacement, for example `if error == [--]`.
+
+```{typst}
+//| echo: true
+//| alt: "A table where the last row shows its estimate without empty brackets, in line with the other estimates."
+#display-table(
+  estimates,
+  format-number(("estimate", "error")),
+  substitute-missing("error", replacement: []),
+  columns-combine(
+    "effect", ("estimate", "error"),
+    (estimate, error) => if error == [] { estimate } else [#estimate (#error)],
+  ),
+)
+```
 
 ## How a combined column lines up
 
@@ -44,22 +307,7 @@ Other elements, such as `box`, `pad` or `footnote`, can add space of their own, 
 Keisen then calls the pattern with the real values of each row, as it always does.
 If the split gives the same content as this call, the cell lines up.
 
-A pattern can drop the brackets around a value that is missing:
-
-```typst
-format-number(("estimate", "error")),
-substitute-missing("error", replacement: []),
-columns-combine(
-  "effect",
-  ("estimate", "error"),
-  (estimate, error) => if error == [] { estimate } else [#estimate (#error)],
-),
-```
-
-`substitute-missing` is necessary because `format-number` does not accept `none`.
-If the replacement is not empty, compare with that replacement, for example `if error == [--]`.
-
-The split does not describe a row with a missing error.
+The split does not describe a row with a missing error, as in the [pattern that drops its brackets](#columns-combine).
 Keisen then calls the pattern one more time for that row, with a marker for each number and the real content for each other value.
 The estimate stays in line with the other estimates, and the row shows no empty brackets.
 A table from serialised data gives its pattern as a template, such as `"{1} ({2})"`.

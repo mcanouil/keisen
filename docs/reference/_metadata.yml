@@ -9,3 +9,5 @@ sidebar: reference
 extensions:
   typst-render:
     output-directory: "/assets/typst-render/reference"
+    # Keeps the rules of a table clear of the edge of its image.
+    margin: 6pt
