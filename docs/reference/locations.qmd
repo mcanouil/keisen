@@ -44,6 +44,8 @@ Only what is set appears, so a later style overrides property by property.
 `data-colour(palette, columns: auto, rows: auto, domain: auto, target: "fill", missing: none, reverse: false)` maps a column onto a palette.
 The domain spans the rows the directive matches, which is every row by default and is what makes per-group scaling a matter of one `data-colour` per group.
 With `target: "fill"` the text colour is chosen per cell from its background's relative luminance, so a dark fill never carries unreadable text.
+A translucent fill shows the page behind it.
+Keisen cannot read the page fill, so it assumes a white page when it chooses the text colour.
 A numeric string, such as a value from a CSV file, takes a place on the scale in the same way as a number.
 If you name a column that has values but no number, the table stops with an error, unless you give a `missing` colour.
 NaN is a gap, so it takes the `missing` colour.

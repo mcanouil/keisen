@@ -47,15 +47,14 @@
 }
 
 // Black or white, whichever the eye reads more easily on `background`, using
-// the relative luminance the WCAG contrast ratio is built on.
+// the relative luminance the WCAG contrast ratio is built on. A translucent
+// fill shows what is behind it, which is unknown, so a white page is assumed.
 #let readable-on(background) = {
-  let channel(text) = {
-    let value = int(text, base: 16) / 255
+  let (red, green, blue, alpha) = rgb(background).components().map(part => part / 100%)
+  let channel(part) = {
+    let value = part * alpha + (1 - alpha)
     if value <= 0.03928 { value / 12.92 } else { calc.pow((value + 0.055) / 1.055, 2.4) }
   }
-  let hex = background.to-hex().trim("#")
-  let luminance = (
-    0.2126 * channel(hex.slice(0, 2)) + 0.7152 * channel(hex.slice(2, 4)) + 0.0722 * channel(hex.slice(4, 6))
-  )
+  let luminance = 0.2126 * channel(red) + 0.7152 * channel(green) + 0.0722 * channel(blue)
   if luminance > 0.179 { black } else { white }
 }

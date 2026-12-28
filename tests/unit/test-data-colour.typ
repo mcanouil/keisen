@@ -164,3 +164,11 @@
 #assert.eq(fills(data-colour(("ff0000", "00ff00"), columns: "units")).first(), "#ff0000")
 // A decimal edge places a value as a float edge does.
 #assert.eq(fills(data-colour(palette, columns: "units", domain: (decimal("0"), 100))), plain)
+
+// --- Text contrast weighs the alpha of a fill, over a white page ---
+
+#import "../../src/utils/colour.typ": readable-on
+#assert.eq(readable-on(rgb(0, 0, 0, 10)), black)
+#assert.eq(readable-on(rgb(0, 0, 0, 240)), white)
+#assert.eq(readable-on(rgb("#08306b")), white)
+#assert.eq(readable-on(luma(95%)), black)
