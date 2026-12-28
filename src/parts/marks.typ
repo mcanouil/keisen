@@ -69,9 +69,10 @@
   (part-rank, row, if column == none { -1 } else { column })
 }
 
-// One entry per footnote: its note, its mark, and the addresses it marks.
-// Notes are numbered in reading order of their first address, and two notes
-// with the same content share a mark.
+// One entry per footnote: its note, its mark, the addresses it marks, and the
+// key of the footer row it can share. Notes are numbered in reading order of
+// their first address, and two notes with the same content and the same
+// requested mark share a mark.
 #let assign-marks(spec) = {
   let display = _display-order(spec)
   let columns = spec.columns
@@ -84,9 +85,16 @@
       ))
     }
     let ranks = addresses.map(address => _rank(address, spec, display, columns))
+    // Keyed by the note and the mark asked for: two notes reading the same but
+    // marked differently are two marks, and the caller's choice is not lost.
+    // A note with no locations shares nothing.
+    let shared = if directive.locations != none {
+      repr(directive.note) + "|" + repr(directive.mark)
+    }
     (
       note: directive.note,
       mark: directive.mark,
+      shared: shared,
       addresses: addresses,
       rank: if ranks.len() == 0 { (MARK-ORDER.len(), -1, -1) } else { ranks.sorted().first() },
     )
@@ -104,14 +112,11 @@
       numbered.push((index: index, position: position, mark: none, entry: entry))
       continue
     }
-    // Keyed by the note and the mark asked for: two notes reading the same but
-    // marked differently are two marks, and the caller's choice is not lost.
-    let key = repr(entry.note) + "|" + repr(entry.mark)
-    if key not in marks {
-      marks.insert(key, if entry.mark == auto { style(next) } else { entry.mark })
+    if entry.shared not in marks {
+      marks.insert(entry.shared, if entry.mark == auto { style(next) } else { entry.mark })
       if entry.mark == auto { next += 1 }
     }
-    numbered.push((index: index, position: position, mark: marks.at(key), entry: entry))
+    numbered.push((index: index, position: position, mark: marks.at(entry.shared), entry: entry))
   }
 
   // Returned in the order the directives were written, since that is what every
@@ -122,6 +127,7 @@
     mark: entry.mark,
     position: entry.position,
     addresses: entry.entry.addresses,
+    shared: entry.entry.shared,
   ))
 }
 
@@ -136,26 +142,38 @@
 // share a mark, and the footer printed that mark twice, the second time out of
 // mark order.
 //
-// Keyed by the note and the mark as printed, which is what a reader counts. The
-// mark assignment above keys on the mark the caller asked for, `auto` included,
-// so two entries that resolve to the same mark under the same note are two
-// entries there and one row here. Two notes reading the same under two marks
-// the caller wrote resolve differently and stay two rows.
+// Marked rows are keyed by the note and the mark as printed, which is what a
+// reader counts. The mark assignment above keys on the mark the caller asked
+// for, `auto` included, so two entries that resolve to the same mark under the
+// same note are two entries there and one row here. Two notes reading the same
+// under two marks the caller wrote resolve differently and stay two rows.
 //
-// Unmarked notes explain the table rather than a cell and have no mark to
-// share, so each one written is a row printed.
+// An unmarked note whose locations selected no cell is a copy of any row with
+// the same `shared` key, and prints only if there is none. A note with no
+// locations explains the table, so each one written is a row printed.
 #let footer-notes(footnotes) = {
   let seen = (:)
+  let shared = (:)
   let marked = ()
   for footnote in footnotes.filter(footnote => footnote.mark != none).sorted(key: footnote => (
     footnote.position
   )) {
+    shared.insert(footnote.shared, true)
     let key = repr(footnote.note) + "|" + repr(footnote.mark)
     if key in seen { continue }
     seen.insert(key, true)
     marked.push(footnote)
   }
-  marked + footnotes.filter(footnote => footnote.mark == none)
+
+  let unmarked = ()
+  for footnote in footnotes.filter(footnote => footnote.mark == none) {
+    if footnote.shared != none {
+      if footnote.shared in shared { continue }
+      shared.insert(footnote.shared, true)
+    }
+    unmarked.push(footnote)
+  }
+  marked + unmarked
 }
 
 // Marks that belong on one cell, in the order they were numbered.

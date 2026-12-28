@@ -226,7 +226,10 @@ Give the note as content.
 Use this function to add a note about some cells.
 Keisen puts a mark on each of these cells and the same mark before the note in the footer.
 It numbers the marks in reading order.
-Two footnotes with the same note and the same `mark` share one mark.
+Two footnotes with the same note and the same `mark` share one mark and one row in the footer.
+This is also true if the locations of one of them select no cell: it adds no second row.
+If the locations of both select no cell, the one row has no mark.
+A footnote without `locations` is different, and always has its own row.
 
 | Argument | Default | Meaning |
 | --- | --- | --- |

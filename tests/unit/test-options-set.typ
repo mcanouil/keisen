@@ -151,6 +151,7 @@
   source("test-direction.typ"),
   source("test-directive-order.typ"),
   source("test-display-table.typ"),
+  source("test-footnote-shared-row.typ"),
   source("test-format-number-defaults.typ"),
   source("test-format-number-limits.typ"),
   source("test-group-label-numeric.typ"),
