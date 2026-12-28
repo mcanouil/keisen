@@ -19,6 +19,9 @@
   out
 }
 
+// The serialised spec accepts the arguments of `style()` and no other property.
+#let STYLE-PROPERTIES = ("text", "fill", "stroke", "align", "inset")
+
 #let table-style(properties, locations: none) = {
   if type(properties) != dictionary {
     fail-type(

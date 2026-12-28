@@ -50,7 +50,7 @@
   aggregate-count, aggregate-max, aggregate-mean, aggregate-median, aggregate-min,
   aggregate-standard-deviation, aggregate-sum,
 )
-#import "../style.typ": INSET-SIDES
+#import "../style.typ": INSET-SIDES, STYLE-PROPERTIES
 #import "../utils/colour.typ": is-hex-colour, resolve-colour
 #import "../utils/errors.typ": check, fail, fail-enum
 
@@ -127,18 +127,22 @@
   if type(descriptor) != dictionary { return descriptor }
 
   if "and" in descriptor {
+    _keys(descriptor, ("and",), "predicate")
     let parts = descriptor.at("and").map(resolve-predicate)
     return row => parts.all(test => test(row))
   }
   if "or" in descriptor {
+    _keys(descriptor, ("or",), "predicate")
     let parts = descriptor.at("or").map(resolve-predicate)
     return row => parts.any(test => test(row))
   }
   if "not" in descriptor {
+    _keys(descriptor, ("not",), "predicate")
     let inner = resolve-predicate(descriptor.at("not"))
     return row => not inner(row)
   }
 
+  _keys(descriptor, ("column", "op", "value"), "predicate")
   _required(
     descriptor,
     ("column", "op", "value"),
@@ -374,6 +378,7 @@
 // the renderer and failed there, as a Typst type error pointing into this
 // package rather than as a message naming the key the caller wrote.
 #let _properties(given) = {
+  _keys(given, STYLE-PROPERTIES, "display-table", subject: "the style dictionary")
   let out = (:)
   for (key, value) in given {
     out.insert(
@@ -505,6 +510,11 @@
     if type(given) == array { given } else { (given,) }
   },
 )
+
+#let _footnote-location(descriptor) = {
+  _keys(descriptor, LOCATION-KEYS, "table-footnote", subject: "a location")
+  _location(descriptor)
+}
 
 #let _style(descriptor) = {
   _keys(descriptor, ("style",) + LOCATION-KEYS, "display-table", subject: "style")
@@ -798,8 +808,8 @@
       kind: "footnote",
       note: _content(descriptor.note),
       locations: if given == none { none } else if type(given) == array {
-        given.map(_location)
-      } else { _location(given) },
+        given.map(_footnote-location)
+      } else { _footnote-location(given) },
       mark: {
         let mark = descriptor.at("mark", default: none)
         if mark == none { auto } else { _content(mark) }
