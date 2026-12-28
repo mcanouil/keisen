@@ -288,3 +288,11 @@
 #lists("The nameable aggregations are", AGGREGATIONS.keys())
 #lists("The formatters that cannot be named are", ABSENT-FORMATTERS)
 #lists("Not every aggregation can be named", ABSENT-AGGREGATIONS)
+
+// `negative` is nameable wherever the number family takes it, and reaches the
+// formatter as written.
+#for name in ("format-number", "format-integer", "format-percent", "format-currency") {
+  let directive = emitted("formats", ((name: name, columns: "a", negative: "parentheses"),)).first()
+  let cell = ((directive.family)((group: ",", decimal: ".", rounding: "half-up")))(-4)
+  assert.eq(cell.sign, "(", message: name)
+}

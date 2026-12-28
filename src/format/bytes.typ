@@ -90,6 +90,7 @@
       sign: sign,
       rounding: convention(rounding, conventions.rounding),
       negative-zero: false,
+      negative: "minus",
     )),
   )
 }

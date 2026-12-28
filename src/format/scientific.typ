@@ -139,6 +139,7 @@
       sign: sign,
       rounding: convention(rounding, conventions.rounding),
       negative-zero: negative-zero,
+      negative: "minus",
     )),
   )
 }
