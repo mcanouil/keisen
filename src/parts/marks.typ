@@ -50,7 +50,7 @@
 }
 
 #let _rank(address, spec, display, columns) = {
-  let part = MARK-ORDER.position(name => name == address.part)
+  let part = MARK-ORDER.position(group => address.part in group)
   let part-rank = if part == none { MARK-ORDER.len() } else { part }
 
   if address.part == PARTS.column-spanners {
@@ -58,7 +58,8 @@
     return (part-rank, level, column)
   }
 
-  // Within a part, follow the rendered row, then the column left to right.
+  // Follow the rendered row, then the column left to right. A stub cell and a
+  // summary label name no column, so they come first in their row.
   let row = display.at(
     address.part + "|" + repr(address.row),
     default: if type(address.row) == int { address.row } else { -1 },

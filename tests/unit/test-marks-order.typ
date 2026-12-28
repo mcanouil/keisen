@@ -1,12 +1,9 @@
 // Marks follow the order a reader meets the cells, which grouping changes, and
 // a spanner is addressed by the level it sits on.
 
+#import "../../lib.typ": *
 #import "../../src/spec.typ": build-spec
-#import "../../src/locations.typ": cells-body, cells-column-spanners
-#import "../../src/parts/marks.typ": assign-marks, marks-for
-#import "../../src/parts/notes.typ": table-footnote
-#import "../../src/parts/spanners.typ": table-spanner
-#import "../../src/parts/stub.typ": table-stub
+#import "../../src/parts/marks.typ": assign-marks, footer-notes, marks-for
 
 // --- display order, not input order ---
 
@@ -89,3 +86,52 @@
 #let across-spanners = assign-marks(side-by-side)
 #assert.eq(marks-for(across-spanners, "column-spanners", 1, [Left]), ("1",))
 #assert.eq(marks-for(across-spanners, "column-spanners", 1, [Right]), ("2",))
+
+// --- the body parts are read row by row ---
+
+// Group labels, row names, cells and summaries are not numbered part by part:
+// the row on the page decides, whatever the part.
+#let spec = build-spec(
+  (g: ("a", "a", "b"), l: ("r1", "r2", "r3"), x: (1, 2, 3)),
+  (
+    table-stub(rowname: "l", group: "g"),
+    summary-rows(functions: (Total: aggregate-sum)),
+    table-footnote([label], locations: cells-row-groups(groups: "b")),
+    table-footnote([stub], locations: cells-stub(rows: 1)),
+    table-footnote([body], locations: cells-body(columns: "x", rows: 0)),
+    table-footnote([summary], locations: cells-summary(groups: "a", columns: "x")),
+  ),
+  (:),
+)
+#assert.eq(footer-notes(assign-marks(spec)).map(entry => entry.note), ([body], [stub], [summary], [label]))
+
+// Within a row the stub comes first, and the grand summary comes last.
+#let spec = build-spec(
+  (l: ("r1", "r2"), x: (1, 2)),
+  (
+    table-stub(rowname: "l"),
+    grand-summary-rows(functions: (Total: aggregate-sum)),
+    table-footnote([grand], locations: cells-grand-summary(columns: "x")),
+    table-footnote([grand label], locations: cells-grand-summary(columns: none)),
+    table-footnote([body], locations: cells-body(columns: "x", rows: 0)),
+    table-footnote([stub], locations: cells-stub(rows: 0)),
+  ),
+  (:),
+)
+#assert.eq(
+  footer-notes(assign-marks(spec)).map(entry => entry.note),
+  ([stub], [body], [grand label], [grand]),
+)
+
+// With no stub, a summary label in its own column has no column name, and it is
+// still met before the cells of its row.
+#let spec = build-spec(
+  (units: (1, 2), price: (3, 4)),
+  (
+    grand-summary-rows(functions: (Total: aggregate-sum), columns: ("units", "price")),
+    table-footnote([cell], locations: cells-grand-summary(columns: "units")),
+    table-footnote([label], locations: cells-grand-summary(columns: none)),
+  ),
+  (:),
+)
+#assert.eq(footer-notes(assign-marks(spec)).map(entry => entry.note), ([label], [cell]))
