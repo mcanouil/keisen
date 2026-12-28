@@ -46,3 +46,6 @@ The domain spans the rows the directive matches, which is every row by default a
 With `target: "fill"` the text colour is chosen per cell from its background's relative luminance, so a dark fill never carries unreadable text.
 A numeric string, such as a value from a CSV file, takes a place on the scale in the same way as a number.
 If you name a column that has values but no number, the table stops with an error, unless you give a `missing` colour.
+NaN is a gap, so it takes the `missing` colour.
+A palette stop or the `missing` colour can be a hex string, such as `"#cccccc"`.
+If a matching row holds an infinite value, give an explicit `domain`, which clamps the value to the end of the palette.

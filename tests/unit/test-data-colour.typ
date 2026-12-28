@@ -162,3 +162,5 @@
 #assert.eq(fills(data-colour(palette, columns: "units", domain: (0, 1)), rows: endless).last(), "#00ff00")
 // Typst reads a hex string with no hash, so a palette written so keeps working.
 #assert.eq(fills(data-colour(("ff0000", "00ff00"), columns: "units")).first(), "#ff0000")
+// A decimal edge places a value as a float edge does.
+#assert.eq(fills(data-colour(palette, columns: "units", domain: (decimal("0"), 100))), plain)

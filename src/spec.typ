@@ -394,7 +394,7 @@
           type(directive.domain) == array
             and directive.domain.len() == 2
             and directive.domain.all(edge => (
-              type(edge) in (int, float, decimal) and float(edge) > -float.inf and float(edge) < float.inf
+              type(edge) in (int, float, decimal) and not float(edge).is-nan() and not float(edge).is-infinite()
             ))
         ),
       "data-colour",

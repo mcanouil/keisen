@@ -8,9 +8,6 @@
 
 // `palette` is a positional argument for the same reason `columns` is on the
 // format family: a positional parameter cannot carry a default.
-// A colour may be written as a hex string, which reads better in a document
-// than rgb() around every stop.
-
 #let data-colour(
   palette,
   columns: auto,
@@ -60,7 +57,7 @@
 // per-group scaling is one data-colour per group with a rows predicate, which
 // keeps one rule rather than adding an option.
 #let _domain(directive, rows, name) = {
-  if directive.domain != auto { return directive.domain }
+  if directive.domain != auto { return directive.domain.map(float) }
   let matched = rows.filter(row => matches-row(directive.rows, row))
   let numbers = column(matched, name).map(colour-number)
   // A span that ends at infinity places no value on the palette.

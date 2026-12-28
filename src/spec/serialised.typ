@@ -219,13 +219,8 @@
 // Text arrives as strings, since JSON has no content type.
 #let _content(value) = if type(value) == str { [#value] } else { value }
 
-// A hex colour, which is also how a stroke written as one string is told apart
-// from a stroke written as a thickness: both are strokes Typst takes, and JSON
-// has one spelling for the two.
-//
-// Colours arrive as strings too, since JSON has no way to spell rgb(). A
-// string here needs its hash, and one that is not a colour is reported here
-// rather than inside the renderer.
+// JSON has no `rgb()`, so a colour arrives as a string. The string must start
+// with a hash, and a string that is not a colour stops with an error here.
 #let _colour = resolve-colour.with(require-hash: true)
 
 #let _selector(value) = if value == none { auto } else { value }
