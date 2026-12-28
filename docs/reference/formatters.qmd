@@ -232,17 +232,7 @@ Each value is rounded to a whole number.
 )
 ```
 
-With `compact: true`, a number with a unit keeps one decimal place.
-See [Compact numbers](#compact-numbers).
-
-```{typst}
-//| echo: true
-//| alt: "A table where the amounts read 1.2M, −2.5K, 12 and 980."
-#display-table(
-  accounts,
-  format-integer("amount", compact: true),
-)
-```
+With `compact: true`, a number with a unit keeps one decimal place, as [Compact numbers](#compact-numbers) explains.
 
 ## `format-percent` {#format-percent}
 
@@ -501,6 +491,7 @@ See [Nanoplots](nanoplots.qmd) for the renderers and for how the scale works.
 | `domain` | `auto` | The two ends of the scale, as `(low, high)`. With `auto`, the scale covers all the values of the column. |
 
 Give a renderer in `plot`.
+This example holds its own data, not the datasets of this page.
 
 ```{typst}
 //| echo: true
@@ -682,8 +673,7 @@ A code that the list does not give a number of places takes two.
 | 3 | BHD, IQD, JOD, KWD, LYD, OMR, TND. |
 | 4 | CLF, UYW. |
 
-`symbol: auto` follows the currency.
-The place of the symbol does not: it goes before the number unless you set `position: end`, and then a non-breaking space separates it.
+`symbol: auto` follows the currency, but the place of the symbol does not: it goes before the number unless you set `position: end`, and then a non-breaking space separates it.
 
 ## Scientific notation {#scientific-notation}
 

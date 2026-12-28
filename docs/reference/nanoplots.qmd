@@ -46,8 +46,6 @@ The line is scaled to [the domain of the column](#shared-scale), and [a gap](#ga
 | `stroke` | `auto` | The colour of the line. With `auto`, the [colour of the text](#colour-and-zero) around the plot. |
 | `thickness` | `0.6pt` | The thickness of the line. A reading with no reading beside it shows as a dot with this radius. |
 
-: {tbl-colwidths="[22,13,65]"}
-
 With the defaults, the line has the colour of the text.
 All the rows share one scale, so the line for Hull stays almost flat.
 
@@ -90,9 +88,8 @@ A reading with no reading beside it shows as its mark only.
 | `thickness` | `0.6pt` | The thickness of the line. |
 | `radius` | `1pt` | The radius of each mark. |
 
-: {tbl-colwidths="[22,13,65]"}
-
-With the defaults, each mark has a radius of `1pt`.
+Each of the six readings of a shop has a mark.
+A mark at the edge of the plot shows only in part, because Keisen does not draw outside the plot.
 
 ```{typst}
 //| echo: true
@@ -171,7 +168,7 @@ Use this renderer to compare one number for each row.
 
 | Argument | Default | Meaning |
 | --- | --- | --- |
-| `fill` | `auto` | The fill of the bar: the colour of the text, a colour, a gradient, or a function of the value that returns a colour or a gradient. |
+| `fill` | `auto` | The fill of the bar. With `auto`, the colour of the text. Also a colour, a gradient, or a function of the value that returns a colour or a gradient. |
 | `label` | `auto` | The text after the bar. With `auto`, the value rounded to a whole number. `none` gives no label, and a function of the value returns content or a number. |
 | `axis` | `false` | With `true`, [axis rows](#axis) show the two ends of the track. |
 
@@ -309,9 +306,7 @@ The `plain` column beside it has no axis.
 `nanoplot-value-bar` draws one number per cell as a bar from zero, with the number written after it.
 The number can be an integer, a float, or a decimal.
 The bars of a column share its domain, so their lengths can be compared.
-`fill` is `auto` for the text colour, a colour, a gradient, or a function from the value to a colour.
 A gradient is sampled at the position of the value in the range from zero, so the colour and the length of a bar agree.
-`label` is `auto` for the value rounded to a whole number, `none` for no label, or a function from the value to content or to a number.
 For a column of fractions, give a label function, since `auto` writes 0.2 as 0.
 The label has room of its own on the right of the track, sized from the label of the larger end of the domain.
 A custom label that is wider for another value than for the ends can run past the cell, and the column then fails: make `width` larger or shorten the label.
