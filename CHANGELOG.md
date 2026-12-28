@@ -4,6 +4,7 @@
 
 - docs: The README example defines its data and passes `columns:` to `cells-column-labels`, so it compiles as written. (#150)
 - feat: Add the `keisen` Claude Code plugin and skill, which teach coding agents to author Keisen tables against the reference pages.
+- fix: Numbers stay aligned when a table sets `table-font` or `table-font-size`, or uses `theme-compact`. They no longer wrap, overlap or leave gaps. (#153)
 
 ## 0.3.0 (2026-12-10)
 

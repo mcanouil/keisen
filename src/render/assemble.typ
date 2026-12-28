@@ -52,7 +52,7 @@
   body + super(marks.join([,]))
 }
 
-#let assemble(spec) = context {
+#let _assembled(spec) = context {
   let setting(name) = option(spec.options, name)
   // Every cell takes the theme's vertical placement, so the option is read in
   // one place rather than threaded through a dozen call sites.
@@ -403,11 +403,6 @@
   let tracks = if has-stub { (track(spec.stub.rowname),) } else { () }
   for name in names { tracks.push(track(name)) }
 
-  set text(
-    ..if setting("table-font") == none { (:) } else { (font: setting("table-font")) },
-    ..if setting("table-font-size") == none { (:) } else { (size: setting("table-font-size")) },
-  )
-
   // A table that must stay whole is wrapped rather than left to the page: an
   // unbreakable block is the only thing that stops Typst splitting rows. A table
   // width is a block of its own, inside which the fractional tracks resolve.
@@ -469,4 +464,14 @@
     ..rows,
     ..if notes.len() > 0 { (table.footer(repeat: false, ..notes),) } else { () },
   ))
+}
+
+#let assemble(spec) = {
+  let font = option(spec.options, "table-font")
+  let size = option(spec.options, "table-font-size")
+  set text(
+    ..if font == none { (:) } else { (font: font) },
+    ..if size == none { (:) } else { (size: size) },
+  )
+  _assembled(spec)
 }
