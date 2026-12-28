@@ -3,6 +3,7 @@
 // the same date, so both format.
 
 #import "../../lib.typ": format-date
+#import "../../src/format/date.typ": to-datetime
 #import "../../src/format/apply.typ": apply-formats
 
 #let cell(directive, value) = apply-formats(((on: value, _index: 0),), (directive,), "on").first()
@@ -34,3 +35,18 @@
 // A trailing Z says the instant is UTC, which is how an ISO timestamp usually
 // arrives; the package does not convert time zones, so it is read and dropped.
 #assert.eq(cell(format-date("on", pattern: "[hour]"), "2026-08-14T09:30:00Z"), [#"09"])
+
+// An offset is read and dropped, as the Z is: the wall time shows as written.
+#let wall = datetime(year: 2026, month: 8, day: 14, hour: 9, minute: 30, second: 0)
+#for offset in ("", "Z", "+02:00", "-05:00", "+0200", "+02") {
+  assert.eq(to-datetime("2026-08-14T09:30:00" + offset), wall)
+}
+#assert.eq(to-datetime("2026-08-14T09:30:00+24:00"), none)
+#assert.eq(to-datetime("2026-08-14T09:30:00+02:60"), none)
+#assert.eq(to-datetime("2026-08-14+02:00"), none)
+
+// The default pattern shows the date of a value that has one, and the time of a
+// value that holds a time only.
+#assert.eq(cell(format-date("on"), datetime(hour: 9, minute: 30, second: 0)), [#"09:30:00"])
+#assert.eq(cell(format-date("on"), wall), [#"2026-08-14"])
+#assert.eq(cell(format-date("on", pattern: auto), "2026-08-14T09:30:00+02:00"), [#"2026-08-14"])

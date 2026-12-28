@@ -3,6 +3,7 @@
 ## Unreleased
 
 - feat: Add the `keisen` Claude Code plugin and skill, which teach coding agents to author Keisen tables against the reference pages.
+- feat: `format-date` now accepts ISO 8601 strings with a UTC offset, such as `+02:00`, and shows the time as written. A time-only `datetime` now shows as hours, minutes and seconds, not as a Typst error. (#161)
 - fix: Numbers stay aligned when a table sets `table-font` or `table-font-size`, or uses `theme-compact`. They no longer wrap, overlap or leave gaps. (#153)
 - fix: In a column with a bold row, the unit or exponent of a regular row sits right beside its digits. (#154)
 - fix: Numeric strings, such as a CSV column, now take the colours of `data-colour`, under `columns: auto` too. A named column with no number is now an error. (#155)
