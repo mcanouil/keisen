@@ -281,6 +281,16 @@
   "bottom": bottom,
 )
 
+// The theme options that take an alignment, each with the names it reads. An
+// option places its cells on one axis, so it takes the names of that axis only.
+// `auto` is a name where the option has it as its default.
+#let OPTION-ALIGNMENTS = (
+  "header-align": ALIGNMENTS,
+  "column-labels-align": ALIGNMENTS + ("auto": auto),
+  "cell-vertical-align": VERTICAL-ALIGNMENTS + ("auto": auto),
+  "footer-align": ALIGNMENTS,
+)
+
 #let _cell-alignment(value) = {
   if type(value) != str { return value }
   let names = value.split("+").map(name => name.trim())
@@ -904,6 +914,9 @@
   let options = serialised.at("options", default: none)
   if options == none { options = (:) }
   _dictionary(options, "table-options", "options")
+  for (name, names) in OPTION-ALIGNMENTS {
+    if name in options { options.insert(name, _alignment(options.at(name), "table-options", name, names: names)) }
+  }
 
   build(
     serialised.at("data", default: ()),

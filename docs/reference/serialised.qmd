@@ -133,6 +133,9 @@ Not every aggregation can be named: `aggregate-quantile` takes a probability and
 A width is a string carrying a number and one of `pt`, `mm`, `cm`, `in`, `em`, `fr` or `%`, or `"auto"`.
 A bare number is refused rather than given a unit nobody wrote.
 An alignment is one of `start`, `end`, `center`, `left` or `right`.
+In `options`, the `header-align`, `column-labels-align` and `footer-align` options take one of these names.
+The `cell-vertical-align` option takes `top`, `horizon` or `bottom`.
+The `column-labels-align` and `cell-vertical-align` options also take `"auto"`, which is their default.
 The `position` of a currency symbol is one of `start` or `end`, since a symbol sits at one end of its number.
 The `negative` option of a number formatter is `"minus"` or `"parentheses"`.
 The `compact` option of a number formatter is `true` or `false`.
