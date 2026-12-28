@@ -36,7 +36,7 @@ A column holding an infinity cannot be summarised either: aggregations work in `
 `columns: auto` leaves such a column out, as it does a nanoplot column, and naming it in `summary-rows` is an error.
 
 `decimals` fixes the number of decimal places, and `significant` derives them from the value, so the two are mutually exclusive and writing both is an error.
-`format-number`, `format-percent` and `format-currency` are the three that take `significant`, and each spells its own default as `decimals: auto`: two places, one place, and whatever the currency circulates in.
+`format-number`, `format-percent` and `format-currency` are the three that take `significant`, and each spells its own default as `decimals: auto`: two places, one place, and the count that ISO 4217 gives the currency.
 Leaving `decimals` at `auto` is what lets `significant` answer instead.
 This `auto` is the formatter's own count rather than the theme's, unlike the separators and the rounding beside it: no theme option names a number of decimal places.
 A decimal holds 28 places, so `significant` is a count from 1 to 28 and `decimals` a place from -28 to 28, and a count outside them is refused.
@@ -54,8 +54,16 @@ A summary row is an aggregate of a column with no row behind it, so a cell forma
 A serialised specification cannot name it either, since its argument is a closure.
 
 `format-currency` knows EUR, GBP, USD, JPY, and CHF, and writes any other currency as its code, since there are more currencies than anyone should hard-code.
-`decimals: auto` follows the currency, so a yen figure carries none.
-`symbol: auto` and `space: auto` follow it too: the symbol leads against its number, or trails behind a non-breaking space, as each convention writes it.
+`decimals: auto` takes the number of decimal places that ISO 4217, the standard list of currency codes, gives the currency.
+A code that the list does not give a number of places takes two.
+
+| Places | Currency codes |
+| --- | --- |
+| 0 | BIF, CLP, DJF, GNF, ISK, JPY, KMF, KRW, PYG, RWF, UGX, UYI, VND, VUV, XAF, XOF, XPF. |
+| 3 | BHD, IQD, JOD, KWD, LYD, OMR, TND. |
+| 4 | CLF, UYW. |
+
+`symbol: auto` and `space: auto` follow the currency too: the symbol leads against its number, or trails behind a non-breaking space, as each convention writes it.
 
 `format-scientific` counts the exponent off the digits and cuts the mantissa from them rather than computing either, so it keeps the digits the value had and works on magnitudes `decimal` cannot hold, which is what the notation is for.
 Rounding that carries into the next power moves the exponent with it, so nothing renders as `10.0 × 10³`.

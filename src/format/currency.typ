@@ -19,9 +19,14 @@
   CHF: [CHF],
 )
 
-// Currencies without a minor unit. Two decimals on a yen figure would invent a
-// precision the currency does not circulate in.
-#let _WHOLE = ("JPY",)
+// The decimal places of each currency that does not use two, from ISO 4217 list
+// one, published 2026-09-17 (six-group.com). A code that is not here takes two.
+#let _PLACES = (
+  BIF: 0, CLP: 0, DJF: 0, GNF: 0, ISK: 0, JPY: 0, KMF: 0, KRW: 0, PYG: 0,
+  RWF: 0, UGX: 0, UYI: 0, VND: 0, VUV: 0, XAF: 0, XOF: 0, XPF: 0,
+  BHD: 3, IQD: 3, JOD: 3, KWD: 3, LYD: 3, OMR: 3, TND: 3,
+  CLF: 4, UYW: 4,
+)
 
 #let format-currency(
   columns,
@@ -53,7 +58,7 @@
     rows: rows,
     // The currency's own count yields to `significant`: see `forward-decimals`
     // in src/format/number.typ.
-    decimals: forward-decimals(decimals, options, if currency in _WHOLE { 0 } else { 2 }),
+    decimals: forward-decimals(decimals, options, _PLACES.at(currency, default: 2)),
     scope: "format-currency",
     ..if position == end { (suffix: affix) } else { (prefix: affix) },
     ..options,
