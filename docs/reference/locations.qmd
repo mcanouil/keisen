@@ -1,18 +1,513 @@
 ---
+engine: markdown
 title: "Locations"
 subtitle: "Addressing cells by what the data says rather than by where they sit."
 description: "Keisen's location functions, the rule that separates a name from a filter, and the style and data-colour directives that take them."
+extensions:
+  typst-render:
+    preamble: "/reference/_data/locations.typ"
 ---
 
+A location names a part of the table, or some cells in it.
 `table-style` and `table-footnote` take one location or an array of them.
 
-`cells-body(columns: auto, rows: auto)`, `cells-stub(rows: auto)`, `cells-stubhead()`, `cells-row-groups(groups: auto)`, `cells-column-labels(columns: auto)`, `cells-column-spanners(spanners: auto)`, `cells-title(parts: ("title", "subtitle"))`, `cells-summary(groups: auto, columns: auto, rows: auto)`, `cells-grand-summary(columns: auto, rows: auto)`, `cells-source-notes(notes: auto)`, `cells-footnotes(notes: auto)`.
+## Data used on this page
 
-A footnote row is numbered by where it lands in the footer, so `notes: 0` is the first note printed under the table.
-The footer prints the marked notes in mark order, then the unmarked ones in the order they were written.
-Marks are numbered in reading order rather than in the order the `table-footnote` calls appear, so a note written first but marking a later row prints second, behind the higher mark.
+The examples on this page use this dataset.
+To run an example, put this code before it.
+
+```{typst}
+//| file: _data/locations.typ
+//| echo: true
+//| output: false
+```
+
+## Functions
+
+| Function | Effect |
+| --- | --- |
+| [`cells-body`](#cells-body) | Selects data cells. |
+| [`cells-stub`](#cells-stub) | Selects row names. |
+| [`cells-stubhead`](#cells-stubhead) | Selects the header of the stub. |
+| [`cells-row-groups`](#cells-row-groups) | Selects group labels. |
+| [`cells-column-labels`](#cells-column-labels) | Selects column headers. |
+| [`cells-column-spanners`](#cells-column-spanners) | Selects spanner labels. |
+| [`cells-title`](#cells-title) | Selects the title and the subtitle. |
+| [`cells-summary`](#cells-summary) | Selects the summary rows of the groups. |
+| [`cells-grand-summary`](#cells-grand-summary) | Selects the summary rows of the table. |
+| [`cells-source-notes`](#cells-source-notes) | Selects source notes. |
+| [`cells-footnotes`](#cells-footnotes) | Selects footnote rows. |
+| [`style`](#style) | Builds the properties of a style. |
+| [`data-colour`](#data-colour) | Colours cells by their values. |
+
+: Locations and styles {.striped .hover tbl-colwidths="[30,70]"}
+
+## `cells-body` {#cells-body}
+
+`cells-body(columns: auto, rows: auto)`
+
+Use this location for the data cells.
+It does not include the stub, which is the column of row names.
+
+| Argument | Default | Meaning |
+| --- | --- | --- |
+| `columns` | `auto` | The columns: `auto`, a column name, an array of names, or a predicate on the name. |
+| `rows` | `auto` | The rows: `auto`, a row index from zero, an array of indices, or a predicate on the row. |
+
+Name the columns and the rows of the cells.
+
+```{typst}
+//| echo: true
+//| alt: "A table of four cities where only the units of Nice have a yellow fill."
+#display-table(
+  sales,
+  table-style(
+    style(fill: yellow.lighten(60%)),
+    locations: cells-body(columns: "units", rows: 2),
+  ),
+)
+```
+
+With a stub, `rows` alone selects the data cells of a row, and not its row name.
+
+```{typst}
+//| echo: true
+//| alt: "A table with city row names, where the region, units and price of Nice have a yellow fill and the name Nice has none."
+#display-table(
+  sales,
+  table-stub(rowname: "city"),
+  table-style(
+    style(fill: yellow.lighten(60%)),
+    locations: cells-body(rows: 2),
+  ),
+)
+```
+
+## `cells-stub` {#cells-stub}
+
+`cells-stub(rows: auto)`
+
+Use this location for the row names.
+The table needs a row-name column from [`table-stub`](table-parts.qmd#table-stub), or a style on this location changes nothing.
+
+| Argument | Default | Meaning |
+| --- | --- | --- |
+| `rows` | `auto` | The rows: `auto`, a row index from zero, an array of indices, or a predicate on the row. |
+
+Give the rows whose names you want.
+
+```{typst}
+//| echo: true
+//| alt: "A table where the row names Lille and Nice have a yellow fill and the data cells have none."
+#display-table(
+  sales,
+  table-stub(rowname: "city"),
+  table-style(
+    style(fill: yellow.lighten(60%)),
+    locations: cells-stub(rows: (0, 2)),
+  ),
+)
+```
+
+## `cells-stubhead` {#cells-stubhead}
+
+`cells-stubhead()`
+
+Use this location for the stubhead, which is the header of the stub.
+It has no arguments, and a table with no row-name column has no stubhead.
+
+Give the stub a label, and style its header.
+
+```{typst}
+//| echo: true
+//| alt: "A table where only the header City, above the row names, has a yellow fill."
+#display-table(
+  sales,
+  table-stub(rowname: "city", label: [City]),
+  table-style(
+    style(fill: yellow.lighten(60%)),
+    locations: cells-stubhead(),
+  ),
+)
+```
+
+## `cells-row-groups` {#cells-row-groups}
+
+`cells-row-groups(groups: auto)`
+
+Use this location for the labels of the row groups.
+Select a group by its raw value, even if a format changes how the label shows.
+
+| Argument | Default | Meaning |
+| --- | --- | --- |
+| `groups` | `auto` | The groups: `auto`, a label, an array of labels, or a predicate on the label. |
+
+Name a group.
+
+```{typst}
+//| echo: true
+//| alt: "A table with the groups North and South, where only the North label row has a yellow fill."
+#display-table(
+  sales,
+  table-stub(rowname: "city", group: "region"),
+  table-style(
+    style(fill: yellow.lighten(60%)),
+    locations: cells-row-groups(groups: "North"),
+  ),
+)
+```
+
+## `cells-column-labels` {#cells-column-labels}
+
+`cells-column-labels(columns: auto)`
+
+Use this location for the headers of the columns.
+The header of the stub is not one of them: use [`cells-stubhead`](#cells-stubhead).
+
+| Argument | Default | Meaning |
+| --- | --- | --- |
+| `columns` | `auto` | The columns: `auto`, a column name, an array of names, or a predicate on the name. |
+
+Name the columns whose headers you want.
+
+```{typst}
+//| echo: true
+//| alt: "A table where the headers units and price have a yellow fill and the other cells have none."
+#display-table(
+  sales,
+  table-style(
+    style(fill: yellow.lighten(60%)),
+    locations: cells-column-labels(columns: ("units", "price")),
+  ),
+)
+```
+
+## `cells-column-spanners` {#cells-column-spanners}
+
+`cells-column-spanners(spanners: auto)`
+
+Use this location for the labels that [`table-spanner`](table-parts.qmd#table-spanner) puts over columns.
+See [How summary rows and spanners are addressed](#how-summary-rows-and-spanners-are-addressed) for the empty cells of a spanner row.
+
+| Argument | Default | Meaning |
+| --- | --- | --- |
+| `spanners` | `auto` | The spanners: `auto`, a label, an array of labels, or a predicate on the label. |
+
+Select a spanner by the content of its label.
+
+```{typst}
+//| echo: true
+//| alt: "A table with the label Sales over units and price, where only that label has a yellow fill."
+#display-table(
+  sales,
+  table-spanner([Sales], ("units", "price")),
+  table-style(
+    style(fill: yellow.lighten(60%)),
+    locations: cells-column-spanners(spanners: [Sales]),
+  ),
+)
+```
+
+With `auto`, the style covers the whole spanner row.
+
+```{typst}
+//| echo: true
+//| alt: "The same table, where the whole row that holds the label Sales has a yellow fill, empty cells included."
+#display-table(
+  sales,
+  table-spanner([Sales], ("units", "price")),
+  table-style(
+    style(fill: yellow.lighten(60%)),
+    locations: cells-column-spanners(),
+  ),
+)
+```
+
+## `cells-title` {#cells-title}
+
+`cells-title(parts: ("title", "subtitle"))`
+
+Use this location for the title block that [`table-header`](table-parts.qmd#table-header) adds.
+
+| Argument | Default | Meaning |
+| --- | --- | --- |
+| `parts` | `("title", "subtitle")` | The rows of the title block: `"title"`, `"subtitle"`, or an array of them. |
+
+Name the title to style it alone.
+
+```{typst}
+//| echo: true
+//| alt: "A table with a title and a subtitle, where only the title Sales has a yellow fill."
+#display-table(
+  sales,
+  table-header(title: [Sales], subtitle: [First quarter]),
+  table-style(
+    style(fill: yellow.lighten(60%)),
+    locations: cells-title(parts: "title"),
+  ),
+)
+```
+
+With no argument, the location covers the title and the subtitle.
+
+```{typst}
+//| echo: true
+//| alt: "The same table, where the title and the subtitle First quarter both have a yellow fill."
+#display-table(
+  sales,
+  table-header(title: [Sales], subtitle: [First quarter]),
+  table-style(
+    style(fill: yellow.lighten(60%)),
+    locations: cells-title(),
+  ),
+)
+```
+
+## `cells-summary` {#cells-summary}
+
+`cells-summary(groups: auto, columns: auto, rows: auto)`
+
+Use this location for the summary rows of the groups, which [`summary-rows`](aggregations.qmd) adds.
+
+| Argument | Default | Meaning |
+| --- | --- | --- |
+| `groups` | `auto` | The groups: `auto`, a label, an array of labels, or a predicate on the label. |
+| `columns` | `auto` | With `auto`, the whole row, its label included. With `none`, the cell that holds the label. A name, an array of names or a predicate on the name selects those columns. |
+| `rows` | `auto` | The summary rows: `auto`, a label, a position in the group from zero, an array of them, or a predicate on the label. |
+
+Name a group to style its summary rows.
+
+```{typst}
+//| echo: true
+//| alt: "A table with a total of the units for each region, where the whole Total row of North has a yellow fill."
+#display-table(
+  sales,
+  table-stub(rowname: "city", group: "region"),
+  summary-rows(functions: (Total: aggregate-sum), columns: "units"),
+  table-style(
+    style(fill: yellow.lighten(60%)),
+    locations: cells-summary(groups: "North"),
+  ),
+)
+```
+
+With `columns: none`, only the label cell takes the style.
+
+```{typst}
+//| echo: true
+//| alt: "The same table, where only the two cells with the word Total have a yellow fill."
+#display-table(
+  sales,
+  table-stub(rowname: "city", group: "region"),
+  summary-rows(functions: (Total: aggregate-sum), columns: "units"),
+  table-style(
+    style(fill: yellow.lighten(60%)),
+    locations: cells-summary(columns: none),
+  ),
+)
+```
+
+## `cells-grand-summary` {#cells-grand-summary}
+
+`cells-grand-summary(columns: auto, rows: auto)`
+
+Use this location for the summary rows of the whole table, which [`grand-summary-rows`](aggregations.qmd) adds.
+
+| Argument | Default | Meaning |
+| --- | --- | --- |
+| `columns` | `auto` | As for [`cells-summary`](#cells-summary). |
+| `rows` | `auto` | The summary rows: `auto`, a label, a position from zero, an array of them, or a predicate on the label. |
+
+Name a summary row by its label.
+
+```{typst}
+//| echo: true
+//| alt: "A table with a Total row and a Mean row of the units, where only the Mean row has a yellow fill."
+#display-table(
+  sales,
+  table-stub(rowname: "city"),
+  grand-summary-rows(
+    functions: (Total: aggregate-sum, Mean: aggregate-mean),
+    columns: "units",
+  ),
+  table-style(
+    style(fill: yellow.lighten(60%)),
+    locations: cells-grand-summary(rows: "Mean"),
+  ),
+)
+```
+
+## `cells-source-notes` {#cells-source-notes}
+
+`cells-source-notes(notes: auto)`
+
+Use this location for the notes that [`table-source-note`](table-parts.qmd#table-source-note) adds.
+
+| Argument | Default | Meaning |
+| --- | --- | --- |
+| `notes` | `auto` | The notes: `auto`, a position from zero in the order you write them, an array of positions, or a predicate on `note._index`. |
+
+Give the position of the note.
+
+```{typst}
+//| echo: true
+//| alt: "A table with two source notes, where only the second note, Figures are provisional, has a yellow fill."
+#display-table(
+  sales,
+  table-source-note[Source: sales records.],
+  table-source-note[Figures are provisional.],
+  table-style(
+    style(fill: yellow.lighten(60%)),
+    locations: cells-source-notes(notes: 1),
+  ),
+)
+```
+
+## `cells-footnotes` {#cells-footnotes}
+
+`cells-footnotes(notes: auto)`
+
+Use this location for the footnote rows in the footer.
+Use it with `table-style` only: a footnote cannot mark a footnote.
+See [How footnotes are numbered](#how-footnotes-are-numbered) for the order of the rows.
+
+| Argument | Default | Meaning |
+| --- | --- | --- |
+| `notes` | `auto` | The footnote rows: `auto`, a position from zero in the order the footer prints them, an array of positions, or a predicate on `note._index`. |
+
+Position zero is the first footnote, and not a source note above it.
+
+```{typst}
+//| echo: true
+//| alt: "A table with a source note and two footnotes, where only the first footnote, Before tax, has a yellow fill."
+#display-table(
+  sales,
+  table-source-note[Source: sales records.],
+  table-footnote([Before tax.], locations: cells-column-labels(columns: "price")),
+  table-footnote[Units are whole boxes.],
+  table-style(
+    style(fill: yellow.lighten(60%)),
+    locations: cells-footnotes(notes: 0),
+  ),
+)
+```
+
+## `style` {#style}
+
+`style(text: none, fill: none, stroke: none, align: none, inset: none)`
+
+Use this function to build the properties that [`table-style`](table-parts.qmd#table-style) applies.
+See [Styles and colour](#styles-and-colour) for how two styles on one cell combine.
+
+| Argument | Default | Meaning |
+| --- | --- | --- |
+| `text` | `none` | A dictionary of arguments of the Typst `text` function, such as `fill` or `weight`. |
+| `fill` | `none` | The background of the cell. |
+| `stroke` | `none` | The lines of the cell, as a Typst stroke or a dictionary of sides. |
+| `align` | `none` | The alignment in the cell. |
+| `inset` | `none` | The space between the edge of the cell and its content. |
+
+Give a fill and a text colour.
+
+```{typst}
+//| echo: true
+//| alt: "A table of four cities where the units cells have a dark blue fill and white text."
+#display-table(
+  sales,
+  table-style(
+    style(fill: rgb("#08519c"), text: (fill: white)),
+    locations: cells-body(columns: "units"),
+  ),
+)
+```
+
+A dictionary of sides draws only those lines.
+
+```{typst}
+//| echo: true
+//| alt: "A table of four cities with a red line under each cell of the Amiens row, and centred text in that row."
+#display-table(
+  sales,
+  table-style(
+    style(stroke: (bottom: 1pt + red), align: center),
+    locations: cells-body(rows: 1),
+  ),
+)
+```
+
+Keisen sets the weight of the text itself in the title, the column labels, the stubhead, the spanners, the row names, the group labels and the summary labels.
+A `weight` in `text` does not change the weight of these parts.
+For some of them, a [theme option](themes.qmd) such as `stub-weight` or `column-labels-weight` does.
+
+## `data-colour` {#data-colour}
+
+`data-colour(palette, columns: auto, rows: auto, domain: auto, target: "fill", missing: none, reverse: false)`
+
+Use this function to colour data cells by their values.
+Keisen reads the values in the data, so a format does not change the colours.
+A `table-style` on the same cell wins over the colour.
+See [Styles and colour](#styles-and-colour) for the text colour and for values that are not numbers.
+
+| Argument | Default | Meaning |
+| --- | --- | --- |
+| `palette` |  | An array of colours, from the low end of the scale to the high end, or one colour. A colour can be a hex string. |
+| `columns` | `auto` | The columns: `auto`, a column name, an array of names, or a predicate on the name. |
+| `rows` | `auto` | The rows: `auto`, a row index from zero, an array of indices, or a predicate on the row. |
+| `domain` | `auto` | The low and the high of the scale, as two finite numbers. With `auto`, each column uses its smallest and largest number in the selected rows. |
+| `target` | `"fill"` | `"fill"` colours the background, and `"text"` colours the text. |
+| `missing` | `none` | The colour for a selected cell with no number. With `columns: auto`, this includes the cells of text columns. |
+| `reverse` | `false` | With `true`, the palette runs from high to low. |
+
+Give a palette and the column to colour.
+
+```{typst}
+//| echo: true
+//| alt: "A table of four cities whose units cells run from white for 860 to dark blue for 2310."
+#display-table(
+  sales,
+  data-colour((white, rgb("#08519c")), columns: "units"),
+)
+```
+
+With `domain`, you fix the ends of the scale.
+A value outside the domain takes the colour of the nearest end.
+
+```{typst}
+//| echo: true
+//| alt: "The same table with a scale from 0 to 4000, so the units of Nice are a middle blue and not the darkest."
+#display-table(
+  sales,
+  data-colour(
+    (white, rgb("#08519c")),
+    columns: "units", domain: (0, 4000),
+  ),
+)
+```
+
+With `target: "text"`, the palette colours the figures and not the cells.
+
+```{typst}
+//| echo: true
+//| alt: "A table of four cities whose units figures run from orange for the lowest to blue for the highest, with no fill."
+#display-table(
+  sales,
+  data-colour(
+    (rgb("#e66101"), rgb("#08519c")),
+    columns: "units", target: "text",
+  ),
+)
+```
+
+## How footnotes are numbered
+
+A footnote row is numbered by where it lands among the footnotes, so `notes: 0` is the first footnote printed.
+Source notes come before footnotes in the footer and have positions of their own.
+The footer prints the marked notes first, in the reading order of the cells that they mark, then the unmarked ones in the order they were written.
+Marks are numbered in reading order rather than in the order the `table-footnote` calls appear, so a note written first but marking a later row takes the second mark and prints second.
 In the rows of the table, group labels, row names, cells and summaries take their marks row by row, from left to right.
 A footnote cannot mark a footnote row: which row a note lands on is decided by numbering the marks, so a mark there would have to be numbered before the numbering it takes part in, and it is refused rather than silently ignored.
+
+## How summary rows and spanners are addressed
 
 A summary row answers to the label that names it and to its position within the group, so `rows: "Subtotal"` and `rows: 0` reach the same row.
 `columns: none` is the cell carrying the row's own label, which is how a note goes on the row once rather than on every cell of it.
@@ -27,8 +522,9 @@ A footnote marks the spanners and never the empty cells.
 A selector that spells a name out is held to it, and one that filters is not.
 A column name, a group label, a spanner label, a summary label, a row index, and a note position are all names, and one the table does not carry is an error rather than a style that quietly reaches nothing.
 `auto` and a predicate are filters, and matching nothing is not an error, since a table built from filtered data legitimately has fewer rows on some renderings than on others.
-This is the rule the row-index case follows in [Table parts](table-parts.qmd), and it holds for the format and substitution directives too: `format-number("uints")` is reported rather than formatting nothing.
-A column that exists but sits in the stub, or that `columns-hide` removed, is reported as such rather than as unknown.
+This is the rule the row-index case follows in [Table parts](table-parts.qmd), and the column names of the format and substitution directives follow it too: `format-number("uints")` is reported rather than formatting nothing.
+A row index that is not in the data is not an error in a format, a substitution or `data-colour`.
+In a location, a column that exists but sits in the stub, or that `columns-hide` removed, is reported as such rather than as unknown.
 
 An array holds the kind of name the field reads, and nothing else.
 `columns: ("units", 42)` is reported rather than aligning `units` alone, and `rows: (0, "2")` the same way.
