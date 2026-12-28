@@ -233,19 +233,23 @@
 ))
 
 // The column width when no `columns-width` names it: the plot plus the inset on
-// both sides, so the cell is as wide as the plot asked for. Several directives
-// can name one column, and the column holds the widest plot. Widths in mixed
-// units cannot be ordered outside `context`, so one is wider only when it is no
-// narrower in either unit.
+// both sides, so the cell is as wide as the plot asked for.
 #let nanoplot-track(directive, inset) = {
   let (left, right) = _horizontal-inset(inset)
   directive.nanoplot.width + left + right
 }
 
+// Several directives can name one column, and the column holds the widest plot.
+// If two widths are equal, the later directive wins.
+// Some widths do not have the same order at all font sizes, for example 4em and 60pt.
+// Those are compared at the current font size, which needs `context`.
+// Other widths need no `context`.
 #let widest-nanoplot(directives) = directives.fold(none, (widest, directive) => {
   if widest == none { return directive }
   let difference = directive.nanoplot.width - widest.nanoplot.width
-  if difference.abs >= 0pt and difference.em >= 0 { directive } else { widest }
+  if difference.abs >= 0pt and difference.em >= 0 { return directive }
+  if difference.abs <= 0pt and difference.em <= 0 { return widest }
+  if directive.nanoplot.width.to-absolute() >= widest.nanoplot.width.to-absolute() { directive } else { widest }
 })
 
 // What the plot may draw in, given the column's `columns-width` entry, or
