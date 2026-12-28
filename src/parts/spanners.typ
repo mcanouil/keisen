@@ -28,9 +28,22 @@
 
 #let validate-spanners(spec) = {
   let index = _index-of(spec.columns)
-  // One column name may be a string. Every later reader, here and in the
-  // renderer, takes an array, so the name is put in one first.
-  spec.spanners = spec.spanners.map(spanner => (..spanner, columns: named(spanner.columns, str)))
+  // A spanner takes one column name or an array of names. It does not take auto
+  // or a predicate, so this check comes before `named`, which reads both as no
+  // names. Every later reader takes an array.
+  spec.spanners = spec.spanners.map(spanner => {
+    let columns = spanner.columns
+    let problem = "columns must be a name or an array of names"
+    check(
+      type(columns) == str or (type(columns) == array and columns.all(name => type(name) == str)),
+      "table-spanner",
+      // `check` reads an auto value as no value, so the problem says it.
+      problem + if columns == auto { "; got auto" },
+      value: columns,
+      hint: "Write \"price\" or (\"units\", \"price\").",
+    )
+    (..spanner, columns: named(columns, str))
+  })
 
   // One entry per level, naming the spanner that already claimed each column.
   let claimed = (:)
