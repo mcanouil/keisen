@@ -100,7 +100,7 @@ The pages hold the arguments, defaults and types, which this skill does not repe
 
 | Topic | Page |
 | --- | --- |
-| `display-table`, selectors | `reference/display-table` |
+| `display-table`, selectors | `reference/display-table#display-table` |
 | Header, stub, spanners, notes | `reference/table-parts` |
 | Column directives | `reference/columns` |
 | Formatters | `reference/formatters` |

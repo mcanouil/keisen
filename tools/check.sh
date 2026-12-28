@@ -595,6 +595,38 @@ documented_files() {
 
 documented_files
 
+# Every function has a section of the reference: a heading on a page under
+# docs/reference that ends with the anchor of its name. The names are those of
+# `public` in the export test, which holds that list to lib.typ.
+documented_sections() {
+  local list=tests/unit/test-exports.typ
+  local names headings name
+  local missing=()
+  # A list that cannot be read would leave no name to miss, and pass.
+  names="$(sed -n '/^#let public = ($/,/^)$/p' "${list}" | grep -oE '"[a-z0-9-]+"' | tr -d '"')" || names=""
+  if [[ -z "${names}" ]]; then
+    printf 'docs: the list of public functions cannot be read; got no name from %s\n' "${list}" >&2
+    printf '  write it as #let public = ( .. ), with the closing ) on a line of its own\n' >&2
+    fail_check "docs sections"
+    return
+  fi
+  # /dev/null keeps grep off the standard input if no page matches.
+  headings="$(grep -hE '^#+ .*\{#[a-z0-9-]+\}$' docs/reference/*.qmd /dev/null)" || headings=""
+  while IFS= read -r name; do
+    [[ "${headings}" == *"{#${name}}"* ]] || missing+=("${name}")
+  done <<<"${names}"
+  if [[ ${#missing[@]} -gt 0 ]]; then
+    printf 'docs: a function has no reference section; got %d\n' "${#missing[@]}" >&2
+    printf '  %s\n' "${missing[@]}" >&2
+    printf '  %s\n' "add ## \`<name>\` {#<name>} to the page of its family under docs/reference" >&2
+    fail_check "docs sections"
+    return
+  fi
+  printf 'docs:     sections ok\n'
+}
+
+documented_sections
+
 # The landing page highlights a range of lines in a file it shows, by number. A
 # line added above the range would move the highlight off the code the prose
 # describes, so each range is held to the lines it must open and close on.

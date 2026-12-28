@@ -1,7 +1,11 @@
 ---
+engine: markdown
 title: "Serialised specifications"
 subtitle: "Reaching the pipeline from a generator in another language."
 description: "display-table(spec:), the JSON subset it accepts, and the keys a serialised Keisen specification can carry."
+extensions:
+  typst-render:
+    preamble: "/reference/_data/serialised.typ"
 ---
 
 `display-table(spec: ..)` renders a specification instead of data and directives, which is how a generator in another language reaches this pipeline without emitting table markup.
@@ -28,11 +32,60 @@ A specification that arrives as data, from `json()` or from a tool, cannot carry
 
 Formatters and aggregations are named from the built-ins, and row predicates are comparisons with `op` in `<`, `<=`, `>`, `>=`, `==`, `!=`, composed with `and`, `or`, and `not`.
 Comparing against `null` asks whether the cell is empty, which is the only way JSON has to spell absence.
-Every key is checked, inside a descriptor as well as at the top level, so a misspelled `columns` fails rather than quietly widening what it applies to.
+Keys are checked at the top level and in each descriptor, so a misspelled `columns` in a format or a style fails rather than quietly widening what it applies to.
+There are exceptions: a footnote's `locations`, the properties inside `style`, and the keys of a comparison are not checked.
+A misspelled key there is ignored, so a misspelled `columns` in a footnote location marks every column.
 That is the whole subset: no arithmetic, no function calls, no set tests.
 Anything more expressive belongs in a Typst specification, which keeps the schema from drifting into an expression language.
 
 A combine pattern arrives the same way, as a template rather than a closure: `"{1} ({2})"`, numbering the sources from one in `from` order.
+
+## Data used on this page
+
+The examples on this page use this dataset.
+To run an example, put this code before it.
+
+```{typst}
+//| file: _data/serialised.typ
+//| echo: true
+//| output: false
+```
+
+## Examples
+
+A Typst dictionary with the same keys works as `spec:`, so these examples write the specification in Typst.
+In Typst, an array of one item needs a trailing comma.
+
+This specification names the data, the column labels and two formats.
+
+```{typst}
+//| echo: true
+//| alt: "A table of four cities with the columns region, city, Units sold and Price. Units have a thousands separator and prices are in euros with two decimals."
+#display-table(spec: (
+  kind: "display-table",
+  data: sales,
+  labels: (units: "Units sold", price: "Price"),
+  formats: (
+    (name: "format-integer", columns: "units"),
+    (name: "format-currency", columns: "price"),
+  ),
+))
+```
+
+This one adds a stub with groups, a summary for each group and a footnote on a column label.
+
+```{typst}
+//| echo: true
+//| alt: "A table of four cities grouped under North and South, with a Total row under each group that adds the units. A footnote mark on the price column label points to the note Price per unit."
+#display-table(spec: (
+  kind: "display-table",
+  data: sales,
+  stub: (rowname: "city", group: "region"),
+  summaries: ((name: "aggregate-sum", columns: "units"),),
+  footnotes: ((note: "Price per unit.", locations: (
+    part: "column-labels", columns: "price")),),
+))
+```
 
 ## What the subset reaches
 
@@ -54,7 +107,7 @@ A combine pattern arrives the same way, as a template rather than a closure: `"{
 | `substitutions` | `test`, `columns`, `rows`, `replacement`. |
 | `colours` | `palette`, `columns`, `rows`, `domain`, `target`, `missing`, `reverse`. |
 | `summaries` | `name`, `label`, `columns`, `groups`, `side`. |
-| `grand-summaries` | The same, over the whole body. |
+| `grand-summaries` | The same keys, over the whole body; `groups` has no effect there. |
 | `styles` | A `style` dictionary and the location keys below. |
 | `footnotes` | `note`, `locations`, `mark`. |
 | `source-notes` | An array of strings. |
@@ -95,7 +148,7 @@ A `style` carries the same five properties `style()` takes, each written as JSON
 
 : Style properties {.striped .hover tbl-colwidths="[25,75]"}
 
-`tests/unit/test-serialised-surface.typ` holds this page to the tables the resolver reads, so a name added to one and not the other fails the suite.
+`tests/unit/test-serialised-surface.typ` checks that the reference names every serialised key, and that this page lists every nameable formatter and aggregation.
 
 A serialised specification is turned back into ordinary directives and folded through the same path as a hand-written table, so the two cannot diverge: one pipeline, entered two ways.
 `examples/serialised.typ` renders `examples/table-spec.json` and compiles with the test suite.

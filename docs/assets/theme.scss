@@ -181,3 +181,9 @@ img[src*="assets/typst-render/"]:not(.thumbnail-image) {
 .keisen-highlight {
   background-color: rgba(var(--bs-primary-rgb), 0.12);
 }
+
+// An argument or function name in the first two columns of a reference table
+// stays whole, or the browser breaks it in the middle of a word.
+body.keisen-reference main td:nth-child(-n+2) code {
+  white-space: nowrap;
+}

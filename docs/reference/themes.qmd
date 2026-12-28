@@ -3,16 +3,146 @@ engine: markdown
 title: "Themes and options"
 subtitle: "Four presets that are option dictionaries, and every key they hold."
 description: "Keisen's themes, the table-options call that merges into them, and the full list of option keys by part."
+extensions:
+  typst-render:
+    preamble: "/reference/_data/themes.typ"
 ---
 
-`theme-default()`, `theme-booktabs()`, `theme-compact()`, and `theme-minimal()` each return an option dictionary, so a preset and a `table-options()` call are the same kind of thing and compose by merging.
-Striping is `row-striping: true` on any of them, and the academic three-line style is `theme-booktabs()` plus options; a theme that differs by one boolean is not a theme.
+A theme is a set of values for the options of a table, such as the lines that it draws and its text size.
+Give one to the `theme:` argument of `display-table`.
 
-Option names are Typst identifiers, so they are written unquoted: `table-options(row-striping: true)`.
-An unknown key is an error rather than a silent no-op.
-`tests/unit/test-options-read.typ` holds every declared key to being read by the code.
-It searches the code with the comments cut out.
-It looks for the key as the argument of the call that reads it, so a key named in a comment or in a message does not count.
+## Data used on this page
+
+The examples on this page use this dataset.
+To run an example, put this code before it.
+
+```{typst}
+//| file: _data/themes.typ
+//| echo: true
+//| output: false
+```
+
+## Functions
+
+| Theme | Effect |
+| --- | --- |
+| [`theme-default`](#theme-default) | Grey lines around the table and its parts. The default. |
+| [`theme-booktabs`](#theme-booktabs) | Black lines in the three-line style. |
+| [`theme-compact`](#theme-compact) | The default lines, with smaller text and less space. |
+| [`theme-minimal`](#theme-minimal) | One light line under the column labels. |
+
+: Theme presets {.striped .hover tbl-colwidths="[30,70]"}
+
+Each function returns an option dictionary, the same kind of thing that `table-options` builds.
+Thus the two combine: a key that you set with `table-options` replaces the key of the theme.
+See [Option keys](#option-keys).
+A theme has no striping.
+Set `row-striping: true` with `table-options` on any of them.
+For the academic three-line style, start from `theme-booktabs()` and add the options that you want.
+There is no theme that differs from another by one boolean.
+
+## `theme-default` {#theme-default}
+
+`theme-default()`
+
+This theme is the one that `display-table` uses if you give no `theme:`.
+It draws grey lines above and below the table, under the column labels, above each summary row and above the notes.
+The line above the grand total is darker than the line above a group total.
+It takes no argument.
+
+```{typst}
+//| echo: true
+//| alt: "A table of four cities in two regions with a title, a spanner, group totals, a grand total and a source note. Grey lines run above and below the table, under the column labels and above the totals and the note."
+#display-table(
+  sales,
+  theme: theme-default(),
+  table-header(title: [Sales by city]),
+  table-stub(rowname: "city", group: "region"),
+  table-spanner([Quarter], ("units", "price")),
+  summary-rows(functions: (Total: aggregate-sum), columns: "units"),
+  grand-summary-rows(functions: ("All cities": aggregate-sum), columns: "units"),
+  table-source-note([Source: sales ledger.]),
+)
+```
+
+## `theme-booktabs` {#theme-booktabs}
+
+`theme-booktabs()`
+
+This theme draws black lines: thick ones above and below the table, and thin ones under the column labels, under the spanner and above each summary row.
+It draws no line above the notes, and it gives each cell slightly less space than the default.
+It takes no argument.
+
+```{typst}
+//| echo: true
+//| alt: "The same table with black lines: thick above and below, thin under the column labels and the spanner and above the totals. No line separates the source note from the table above it."
+#display-table(
+  sales,
+  theme: theme-booktabs(),
+  table-header(title: [Sales by city]),
+  table-stub(rowname: "city", group: "region"),
+  table-spanner([Quarter], ("units", "price")),
+  summary-rows(functions: (Total: aggregate-sum), columns: "units"),
+  grand-summary-rows(functions: ("All cities": aggregate-sum), columns: "units"),
+  table-source-note([Source: sales ledger.]),
+)
+```
+
+## `theme-compact` {#theme-compact}
+
+`theme-compact()`
+
+This theme draws the lines of `theme-default`.
+Its text is 0.9 times the size of the text around the table, and the space inside each cell is 0.3em in place of 0.5em.
+It takes no argument.
+
+```{typst}
+//| echo: true
+//| alt: "The same table with the grey lines of the default theme, in smaller text and with less space in each cell, so it is narrower and shorter."
+#display-table(
+  sales,
+  theme: theme-compact(),
+  table-header(title: [Sales by city]),
+  table-stub(rowname: "city", group: "region"),
+  table-spanner([Quarter], ("units", "price")),
+  summary-rows(functions: (Total: aggregate-sum), columns: "units"),
+  grand-summary-rows(functions: ("All cities": aggregate-sum), columns: "units"),
+  table-source-note([Source: sales ledger.]),
+)
+```
+
+## `theme-minimal` {#theme-minimal}
+
+`theme-minimal()`
+
+This theme draws one light line, under the column labels.
+It draws no line above or below the table, above the notes or above the totals.
+It takes no argument.
+
+```{typst}
+//| echo: true
+//| alt: "The same table with a single light line under the column labels and no other line."
+#display-table(
+  sales,
+  theme: theme-minimal(),
+  table-header(title: [Sales by city]),
+  table-stub(rowname: "city", group: "region"),
+  table-spanner([Quarter], ("units", "price")),
+  summary-rows(functions: (Total: aggregate-sum), columns: "units"),
+  grand-summary-rows(functions: ("All cities": aggregate-sum), columns: "units"),
+  table-source-note([Source: sales ledger.]),
+)
+```
+
+## Option keys
+
+Give these names to `table-options`.
+The function itself is on [Table parts](table-parts.qmd#table-options).
+Option names are Typst identifiers, so write them without quotes: `table-options(row-striping: true)`.
+An unknown key is an error.
+The test `tests/unit/test-options-read.typ` makes sure that the code reads every declared key.
+It searches the code with the comments removed, for the key as the argument of the call that reads it.
+Thus a key that only a comment or a message names does not count.
 
 | Group | Keys |
 | --- | --- |
@@ -33,11 +163,55 @@ Use the two options instead of the rule.
 
 `table-width` is `auto`, which lets the table size itself to its content.
 Given a width, the columns no `columns-width` names share whatever the named ones leave, since a track sized to its content would never fill the width.
+A nanoplot column keeps the width of its plot.
 
 `column-border` and `row-border` are off by default, and rule the table as a grid rather than by part.
 `column-labels-align` is `auto`, which follows the column beneath the label.
 `cell-vertical-align` is `auto`, which leaves the placement to Typst: a cell sits at the top of its row.
 Give it `horizon` to centre every cell against the tallest one beside it, which is what a row of unequal heights usually wants.
+
+`number-rounding` answers a `format-number(rounding: auto)`, as `number-group-separator` and `number-decimal-separator` answer the separators, so a document sets its rounding once rather than on every directive.
+
+## Examples of options
+
+Set a width for the table, and a smaller text size.
+
+```{typst}
+//| echo: true
+//| alt: "A table ten centimetres wide, with smaller text, whose four columns share the width equally."
+#display-table(
+  sales,
+  table-options(table-width: 10cm, table-font-size: 8pt),
+)
+```
+
+Rule the table as a grid with `column-border` and `row-border`.
+
+```{typst}
+//| echo: true
+//| alt: "A table with a light line between each pair of columns and between each pair of rows of the body."
+#display-table(
+  sales,
+  table-options(
+    column-border: 0.5pt + luma(180),
+    row-border: 0.5pt + luma(180),
+  ),
+)
+```
+
+Keisen gets the alignment of a column from its data, so a column of numbers sits at the end edge.
+Set `infer-alignment: false` to put every column at the start edge.
+
+```{typst}
+//| echo: true
+//| alt: "A table where the units and price columns sit at the start edge, as the text columns do."
+#display-table(
+  sales,
+  table-options(infer-alignment: false),
+)
+```
+
+## Where the rules fall
 
 Rules on a shared edge do not add up: the line under the column labels is the line over the body, and the line over the footer is the line under it.
 A part draws its own edge, and that wins over the table's, so `body-border-top` shows only where `column-labels-border-bottom` is `none`, and `body-border-bottom` only where `footer-border-top` is.
@@ -57,5 +231,3 @@ The fourth is a table with no notes under `theme-booktabs`, which is nothing but
 //| echo: false
 //| alt: "Four tables showing where a rule falls. The first is titled No notes and closes with a rule under its last body row. The second is titled Summary last and closes under a bold Total row. The third is titled Notes last, carries a footnote mark on its units label, and closes under three lines of notes. The fourth has no title and carries three rules: one above the column labels, one under them, and one under the last body row."
 ```
-
-`number-rounding` answers a `format-number(rounding: auto)`, as `number-group-separator` and `number-decimal-separator` answer the separators, so a document sets its rounding once rather than on every directive.

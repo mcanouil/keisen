@@ -3,23 +3,272 @@ engine: markdown
 title: "Aggregations"
 subtitle: "Summary rows, and the functions that fill them."
 description: "summary-rows, grand-summary-rows, and Keisen's built-in aggregations."
+extensions:
+  typst-render:
+    preamble: "/reference/_data/aggregations.typ"
 ---
 
-`summary-rows(functions: (:), columns: auto, groups: auto, format: none, side: bottom)` adds rows to each group.
-`grand-summary-rows(functions: (:), columns: auto, format: none, side: bottom)` adds rows to the whole body.
-`functions` maps a label to an aggregation, and an aggregation is any `values => value`.
+A summary row holds a value for each column that it summarises, computed from the rows that it covers.
+`summary-rows` adds such rows to each group, and `grand-summary-rows` adds them to the whole body.
+An aggregation is the function that computes a value: any function of the form `values => value`.
 
-| Function | Definition |
+## Data used on this page
+
+The examples on this page use these two datasets.
+To run an example, put this code before it.
+
+```{typst}
+//| file: _data/aggregations.typ
+//| echo: true
+//| output: false
+```
+
+## Functions
+
+| Function | Effect |
 | --- | --- |
-| `aggregate-sum`, `aggregate-min`, `aggregate-max` | Stay in decimal arithmetic, so a total is exact. |
-| `aggregate-mean`, `aggregate-median` | Convert to float, since division must. |
-| `aggregate-count` | Counts values that are present, of any type. |
-| `aggregate-standard-deviation` | The sample definition, with `n - 1` in the denominator. |
-| `aggregate-quantile(probability)` | Linear interpolation between order statistics, matching R's type 7 default. |
+| [`summary-rows`](#summary-rows) | Adds summary rows to each group. |
+| [`grand-summary-rows`](#grand-summary-rows) | Adds summary rows to the whole body. |
+| [`aggregate-sum`](#aggregate-sum) | Adds the numbers. |
+| [`aggregate-min`](#aggregate-min) | Finds the smallest number. |
+| [`aggregate-max`](#aggregate-max) | Finds the largest number. |
+| [`aggregate-mean`](#aggregate-mean) | Computes the mean. |
+| [`aggregate-median`](#aggregate-median) | Computes the median. |
+| [`aggregate-count`](#aggregate-count) | Counts the values that are present. |
+| [`aggregate-standard-deviation`](#aggregate-standard-deviation) | Computes the sample standard deviation. |
+| [`aggregate-quantile`](#aggregate-quantile) | Makes an aggregation for one quantile. |
 
-: Built-in aggregations {.striped .hover tbl-colwidths="[40,60]"}
+: Summaries and aggregations {.striped .hover tbl-colwidths="[40,60]"}
 
-Aggregations run on raw values before formatting, so a summary cell formats through whichever directive covers its column, or through its own `format:`.
+## `summary-rows` {#summary-rows}
+
+`summary-rows(functions: (:), columns: auto, groups: auto, format: none, side: bottom)`
+
+Use this function to add a row under each group, such as a total.
+The table needs groups, from the `group` column of `table-stub` or from `table-row-group`.
+Without groups, the table fails with `summary-rows: there are no groups to summarise`.
+
+| Argument | Default | Meaning |
+| --- | --- | --- |
+| `functions` | `(:)` | A dictionary from a row label to an aggregation. Each entry makes one row, in the order that you write them. |
+| `columns` | `auto` | The columns to summarise: a name, an array of names, a predicate on the name, or `auto` for every column that the table shows. |
+| `groups` | `auto` | The groups that get the rows: a group label, an array of labels, a predicate on the label, or `auto` for all groups. A name that is not a group is an error. |
+| `format` | `none` | A formatter for these rows: a function such as `value => [#value]`, or a format directive such as `format-number(auto)`. |
+| `side` | `bottom` | `bottom` or `top`, the side of the group where the rows go. See [Summaries above the rows](#summaries-above-the-rows). |
+
+The stub is the column of row names, and it is not summarised.
+With `columns: auto` or a predicate, the table also leaves out nanoplot columns, combined columns and columns that hold an infinite value.
+To name one of them, a hidden column or the stub in `columns` is an error.
+See [How a summary cell is formatted](#how-a-summary-cell-is-formatted).
+
+Give each row a label and an aggregation.
+The totals follow the format of the column.
+
+```{typst}
+//| echo: true
+//| alt: "A table of four cities in two regions, North and South. Each region ends with a Total row of units: 2 100 for North and 3 285 for South."
+#display-table(
+  sales,
+  table-stub(rowname: "city", group: "region"),
+  format-integer("units"),
+  summary-rows(functions: (Total: aggregate-sum), columns: "units"),
+)
+```
+
+Use `groups:` to summarise some of the groups, and `format:` to format the summary cells alone.
+
+```{typst}
+//| echo: true
+//| alt: "A table where only the South region ends with a Mean row: 1 642.5 units and a price of 18.0. The body cells keep their own form."
+#display-table(
+  sales,
+  table-stub(rowname: "city", group: "region"),
+  summary-rows(
+    functions: (Mean: aggregate-mean),
+    columns: ("units", "price"),
+    groups: "South",
+    format: format-number(auto, decimals: 1),
+  ),
+)
+```
+
+## `grand-summary-rows` {#grand-summary-rows}
+
+`grand-summary-rows(functions: (:), columns: auto, format: none, side: bottom)`
+
+Use this function to add a row for the whole body, such as a grand total.
+The table needs no groups.
+
+| Argument | Default | Meaning |
+| --- | --- | --- |
+| `functions` | `(:)` | A dictionary from a row label to an aggregation. Each entry makes one row, in the order that you write them. |
+| `columns` | `auto` | The columns to summarise, as in [`summary-rows`](#summary-rows). |
+| `format` | `none` | A formatter for these rows, as in [`summary-rows`](#summary-rows). |
+| `side` | `bottom` | `bottom` or `top`, the side of the body where the rows go. See [Summaries above the rows](#summaries-above-the-rows). |
+
+Name the columns to total.
+
+```{typst}
+//| echo: true
+//| alt: "A table of four cities that ends with a Total row, which shows 5385 units and an empty price cell."
+#display-table(
+  sales,
+  table-stub(rowname: "city"),
+  columns-hide("region"),
+  grand-summary-rows(functions: (Total: aggregate-sum), columns: "units"),
+)
+```
+
+With `columns: auto`, the table summarises every column that it shows.
+A column of text has no smallest or largest number, so its cells are empty.
+
+```{typst}
+//| echo: true
+//| alt: "A table with a Minimum row and a Maximum row. Units go from 860 to 2310 and the price from 16.75 to 21.00. The region cells of the two rows are empty."
+#display-table(
+  sales,
+  table-stub(rowname: "city"),
+  format-number("price"),
+  grand-summary-rows(
+    functions: (Minimum: aggregate-min, Maximum: aggregate-max),
+  ),
+)
+```
+
+## `aggregate-sum` {#aggregate-sum}
+
+`aggregate-sum(values)`
+
+This aggregation adds the numbers of a column.
+The result stays in decimal arithmetic, so a total is exact.
+
+| Argument | Default | Meaning |
+| --- | --- | --- |
+| `values` | | The values of one column in the rows that the summary covers. The summary row gives them to the function. |
+
+The numeric aggregations are `aggregate-sum`, `aggregate-min`, `aggregate-max`, `aggregate-mean`, `aggregate-median`, `aggregate-standard-deviation` and `aggregate-quantile`.
+They read integers, floats, decimals and strings that hold a plain number, such as `"12.5"`.
+They skip other values, such as `none` or a word.
+If a column has no number, the cell is empty.
+
+One table can hold several aggregations.
+Here the second directive gives its rows a format of their own, and the reading for Nice is missing.
+
+```{typst}
+//| echo: true
+//| alt: "A table of five readings with Nice empty. Seven summary rows follow: Sum 28, Minimum 4, Maximum 10, Count 4, Mean 7.00, Median 7.00 and Standard deviation 2.58."
+#display-table(
+  readings,
+  table-stub(rowname: "city"),
+  grand-summary-rows(functions: (
+    Sum: aggregate-sum, Minimum: aggregate-min,
+    Maximum: aggregate-max, Count: aggregate-count,
+  )),
+  grand-summary-rows(
+    functions: (
+      Mean: aggregate-mean, Median: aggregate-median,
+      "Standard deviation": aggregate-standard-deviation,
+    ),
+    format: format-number(auto),
+  ),
+)
+```
+
+## `aggregate-min` {#aggregate-min}
+
+`aggregate-min(values)`
+
+This aggregation returns the smallest number of a column.
+The result stays in decimal arithmetic, so it is exact.
+See the [example of the aggregations](#aggregate-sum).
+
+## `aggregate-max` {#aggregate-max}
+
+`aggregate-max(values)`
+
+This aggregation returns the largest number of a column.
+The result stays in decimal arithmetic, so it is exact.
+See the [example of the aggregations](#aggregate-sum).
+
+## `aggregate-mean` {#aggregate-mean}
+
+`aggregate-mean(values)`
+
+This aggregation returns the arithmetic mean of the numbers.
+It converts them to float, because it divides.
+See the [example of the aggregations](#aggregate-sum).
+
+## `aggregate-median` {#aggregate-median}
+
+`aggregate-median(values)`
+
+This aggregation returns the middle value of the numbers, which is [`aggregate-quantile(0.5)`](#aggregate-quantile).
+With an even count of numbers, it returns the mean of the two middle values.
+The result is a float.
+See the [example of the aggregations](#aggregate-sum).
+
+## `aggregate-count` {#aggregate-count}
+
+`aggregate-count(values)`
+
+This aggregation counts the values that are present, of any type, so a column of names has a count.
+A value is missing when it is `none`, a string that is empty or holds only spaces, or `float.nan`.
+A column with no value gives `0`, not an empty cell.
+A format on the column also applies to the count, so give the summary its own `format:`, such as `format-integer(auto)`.
+See the [example of the aggregations](#aggregate-sum).
+
+## `aggregate-standard-deviation` {#aggregate-standard-deviation}
+
+`aggregate-standard-deviation(values)`
+
+This aggregation returns the sample standard deviation, with `n - 1` in the denominator.
+The result is a float.
+A column with fewer than two numbers gives an empty cell.
+See the [example of the aggregations](#aggregate-sum).
+
+## `aggregate-quantile` {#aggregate-quantile}
+
+`aggregate-quantile(probability)`
+
+This function returns an aggregation for one quantile, the value below which a share of the numbers falls.
+It uses linear interpolation between the sorted numbers, which is type 7, the default of R.
+The result is a float.
+
+| Argument | Default | Meaning |
+| --- | --- | --- |
+| `probability` | | A number from 0 to 1. A number outside this range fails with `aggregate-quantile: probability must lie between 0 and 1`. |
+
+Give one probability for each row.
+
+```{typst}
+//| echo: true
+//| alt: "A table of five readings with Nice empty, followed by a 25th percentile row of 5.50 and a 90th percentile row of 9.40."
+#display-table(
+  readings,
+  table-stub(rowname: "city"),
+  grand-summary-rows(
+    functions: (
+      "25th percentile": aggregate-quantile(0.25),
+      "90th percentile": aggregate-quantile(0.9),
+    ),
+    format: format-number(auto),
+  ),
+)
+```
+
+## How a summary cell is formatted
+
+An aggregation reads the values of the data, before any format.
+A summary cell then takes the first of these that applies:
+
+1. The `format:` of its summary directive.
+   The columns that you write in that format directive do not count.
+2. The last `format-*` directive that covers the column and has no `rows:` argument.
+   A `format-cell` directive does not count, because a summary row has no data row to read.
+3. No format.
+   A mean, a median or a standard deviation can then show many decimal places.
+
+`format:` accepts no `format-cell` directive.
 
 ## Summaries above the rows
 
