@@ -172,6 +172,7 @@
   source("test-summary-format.typ"),
   source("test-summary-label-alignment.typ"),
   source("test-summary-locations.typ"),
+  source("test-table-font-metrics.typ"),
   source("test-theme-rounding.typ"),
   source("../visual/combined.typ"),
   source("../visual/compound-aligned.typ"),

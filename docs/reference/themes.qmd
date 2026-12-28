@@ -27,6 +27,10 @@ It looks for the key as the argument of the call that reads it, so a key named i
 
 : Theme options {.striped .hover tbl-colwidths="[25,75]"}
 
+`table-font` and `table-font-size` set the text of the whole table, and the decimal alignment measures numbers in that text.
+A document rule such as `show table: set text(size: 8pt)` applies after that measurement, so the numbers do not fit their boxes.
+Use the two options instead of the rule.
+
 `table-width` is `auto`, which lets the table size itself to its content.
 Given a width, the columns no `columns-width` names share whatever the named ones leave, since a track sized to its content would never fill the width.
 
