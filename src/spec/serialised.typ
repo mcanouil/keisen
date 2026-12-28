@@ -519,7 +519,10 @@
 // gives `grand-summary-rows`. It is passed rather than derived from `scope`, so
 // the caller that knows which key it is reading is the one that says so.
 #let _summary(descriptor, scope, directive) = {
-  _keys(descriptor, ("name", "label", "columns", "groups"), directive)
+  _keys(descriptor, ("name", "label", "columns", "groups", "side"), directive)
+  // A string that names no side is kept as written, for the directive to refuse.
+  let side = descriptor.at("side", default: bottom)
+  if type(side) == str { side = (top: top, bottom: bottom).at(side, default: side) }
   (
   kind: "summary",
   scope: scope,
@@ -527,6 +530,7 @@
   columns: _selector(descriptor.at("columns", default: auto)),
   groups: _selector(descriptor.at("groups", default: auto)),
   format: none,
+  side: side,
   )
 }
 

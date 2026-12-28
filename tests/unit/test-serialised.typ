@@ -115,8 +115,8 @@
     data: ((region: "North", units: 1250), (region: "South", units: none)),
     stub: (rowname: none, group: "region", label: none, indent: none),
     substitutions: ((test: "missing", columns: "units", replacement: "n/a"),),
-    summaries: ((name: "aggregate-sum", label: "Subtotal", columns: ("units",)),),
-    "grand-summaries": ((name: "aggregate-sum", label: "Total", columns: ("units",)),),
+    summaries: ((name: "aggregate-sum", label: "Subtotal", columns: ("units",), side: "top"),),
+    "grand-summaries": ((name: "aggregate-sum", label: "Total", columns: ("units",), side: "bottom"),),
   ),
   build-spec,
 )
@@ -140,6 +140,9 @@
 #assert.eq(blocks.grand-summaries.first().scope, "grand")
 #assert.eq(blocks.grand-summaries.first().functions.keys(), ("Total",))
 #assert.eq((blocks.grand-summaries.first().functions.Total)((1, 2)), 3)
+// A side is written as a string and arrives as the alignment a document gives.
+#assert.eq(blocks.summaries.first().side, top)
+#assert.eq(blocks.grand-summaries.first().side, bottom)
 
 // A substitution left without a replacement takes the same default the written
 // directive takes. The resolver spells that default itself, so the two are

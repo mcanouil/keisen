@@ -18,7 +18,7 @@
 #import "spec/order.typ": apply-alignments, apply-combines, apply-moves
 #import "theme/options.typ": validate-options
 #import "utils/columns.typ": check-addressable
-#import "utils/errors.typ": check, check-domain, check-column, column-name, fail
+#import "utils/errors.typ": check, check-domain, check-column, column-name, fail, fail-enum
 
 // Every directive kind the fold below handles, named once so the hint it prints
 // cannot fall behind the branches it describes. It listed thirteen while the
@@ -204,6 +204,7 @@
   // error that names neither the directive nor the reason.
   for directive in spec.summaries + spec.grand-summaries {
     let scope = _summary-scope(directive)
+    if directive.side not in (top, bottom) { fail-enum(scope, "side", directive.side, (top, bottom)) }
     // A formatter function or a format directive, which is what the design
     // documents. Anything else reached the field access below and failed as a
     // Typst error about closures, naming neither the directive nor the reason.

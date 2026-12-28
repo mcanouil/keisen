@@ -14,7 +14,7 @@ Doc-only: this file documents names already in the code, it does not change any.
 | spanner | label spanning adjacent columns | Extra header rows of `colspan` cells above the column labels. |
 | row group | labelled block of body rows | Rendered as a level-3 subheader so it repeats across page breaks. |
 | body | the data rows | The only rows counted for striping. |
-| summary row | aggregated row inside a group | Grand summaries close the body instead. |
+| summary row | aggregated row inside a group | Closes its group, or opens it with `side: top`. Grand summaries do the same for the body. |
 | source note | unmarked footer note | Lives in a non-repeating native footer. |
 | footnote | marked footer note | Marks are assigned in reading order across parts. |
 
@@ -24,9 +24,9 @@ Doc-only: this file documents names already in the code, it does not change any.
 | --- | --- | --- |
 | spec | display-table specification | The dictionary directives fold into; the contract for generators. |
 | directive | one user call | A tagged dictionary such as `(kind: "format", ...)`; mutates nothing. |
-| row plan | array of row descriptors | `(part, level, source, stripe)`; every layout decision is a lookup into it. |
+| row plan | array of row descriptors | `(part, level, source, stripe, side)`; every layout decision is a lookup into it. `side` is `top` only for a summary row above the rows it covers. |
 | `axis-top` | row plan part | The axis row of nanoplot columns, level 2, right after the labels in the repeating header; present only when a renderer draws one. Not addressable by a location. |
-| `axis-bottom` | row plan part | The axis row right after the last body row, ahead of any summaries; present only when a renderer draws one. Not addressable by a location. |
+| `axis-bottom` | row plan part | The axis row right after the last body row, ahead of any summaries that follow it; present only when a renderer draws one. Not addressable by a location. |
 | location | a set of cell addresses | What `cells-*` expands to: `(part, row-id, column-id)`. |
 | slots | alignment dictionary | `(sign, prefix, integer, separator, fraction, exponent, suffix)` returned by built-in formatters. |
 | accounting form | negative number in parentheses | `negative: "parentheses"`: `(` fills the sign slot and `)` ends the suffix slot. |

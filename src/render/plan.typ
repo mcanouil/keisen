@@ -7,9 +7,11 @@
 
 #import "../format/apply.typ": column-axes
 #import "../parts/spanners.typ": spanner-rows
-#import "../parts/summaries.typ": directives-for, summary-count
+#import "../parts/summaries.typ": directives-for, summary-positions
 
-#let entry(part, level: none, source: none, stripe: false) = (
+// `side` is `top` only for a summary row that sits above the rows it covers.
+#let entry(part, level: none, source: none, stripe: false, side: bottom) = (
+  side: side,
   part: part,
   level: level,
   source: source,
@@ -50,6 +52,11 @@
     (range(spec.data.len()),)
   }
 
+  // Grand summaries asked on top come before the first row of the body.
+  for row in summary-positions(spec.grand-summaries, top) {
+    plan.push(entry("grand-summary", source: row, side: top))
+  }
+
   let stripe = 0
 
   // Declared groups need not cover the data, so whatever no group claims leads
@@ -65,17 +72,19 @@
     // Level 3: the group label, which repeats until the next group retires it,
     // so a group spanning a page break reprints its name.
     if grouped { plan.push(entry("group", level: 3, source: index)) }
+    let applicable = if grouped { directives-for(spec.summaries, spec.groups.at(index).label) } else { () }
+    for row in summary-positions(applicable, top) {
+      plan.push(entry("summary", source: (group: index, row: row), side: top))
+    }
     for position in positions {
       plan.push(entry("body", source: position, stripe: calc.odd(stripe)))
       stripe += 1
     }
-    // Group summaries close their group. They are not body rows, so they take
-    // no stripe and do not shift the phase of the rows below.
-    if grouped {
-      let applicable = directives-for(spec.summaries, spec.groups.at(index).label)
-      for row in range(summary-count(applicable)) {
-        plan.push(entry("summary", source: (group: index, row: row)))
-      }
+    // The other group summaries close their group. A summary row is not a body
+    // row, so on either side it takes no stripe and does not shift the phase of
+    // the rows below.
+    for row in summary-positions(applicable, bottom) {
+      plan.push(entry("summary", source: (group: index, row: row)))
     }
   }
 
@@ -85,7 +94,7 @@
     if last != none { plan.insert(plan.len() - last, entry("axis-bottom")) }
   }
 
-  for row in range(summary-count(spec.grand-summaries)) {
+  for row in summary-positions(spec.grand-summaries, bottom) {
     plan.push(entry("grand-summary", source: row))
   }
 

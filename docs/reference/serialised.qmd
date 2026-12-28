@@ -53,7 +53,7 @@ A combine pattern arrives the same way, as a template rather than a closure: `"{
 | `formats` | Descriptors naming a formatter, with its own options. |
 | `substitutions` | `test`, `columns`, `rows`, `replacement`. |
 | `colours` | `palette`, `columns`, `rows`, `domain`, `target`, `missing`, `reverse`. |
-| `summaries` | `name`, `label`, `columns`, `groups`. |
+| `summaries` | `name`, `label`, `columns`, `groups`, `side`. |
 | `grand-summaries` | The same, over the whole body. |
 | `styles` | A `style` dictionary and the location keys below. |
 | `footnotes` | `note`, `locations`, `mark`. |
@@ -66,6 +66,8 @@ A location is written with `part`, `columns`, `rows`, `groups`, `spanners`, `not
 
 The nameable formatters are `format-number`, `format-integer`, `format-percent`, `format-currency`, `format-scientific`, `format-bytes`, `format-date` and `format-markup`.
 The formatters that cannot be named are `format`, `format-cell` and `format-nanoplot`: each is given a function or a renderer that holds functions, and JSON has no way to write one, so they are absent by nature rather than by omission.
+
+A summary `side` is `"bottom"` or `"top"`, and `"bottom"` is the default.
 
 The nameable aggregations are `aggregate-sum`, `aggregate-mean`, `aggregate-median`, `aggregate-min`, `aggregate-max`, `aggregate-count` and `aggregate-standard-deviation`.
 Not every aggregation can be named: `aggregate-quantile` takes a probability and returns the aggregation, so naming it would mean calling it.

@@ -72,7 +72,7 @@ Writing `columns: "note"` there is an error.
 | Labels, widths, alignment, order, hiding | `columns-label`, `columns-width`, `columns-align`, `columns-move`, `columns-hide`, `columns-combine` |
 | Number, percent, date, currency and other text | `format-number`, `format-percent`, `format-date`, `format-currency`, and the other `format-*` |
 | Missing or zero values | `substitute-missing`, `substitute-zero` |
-| Totals and group summaries | `summary-rows`, `grand-summary-rows`, with `aggregate-*` |
+| Totals and group summaries | `summary-rows`, `grand-summary-rows`, with `aggregate-*`; `side: top` puts them above the rows |
 | Colour that follows the data | `data-colour` |
 | Styling a part of the table | `table-style(style(...), locations: ...)` with a `cells-*` location |
 | Small charts in cells | `format-nanoplot` with `nanoplot-*` |

@@ -1,7 +1,7 @@
 // A typo inside a descriptor used to change the table rather than fail: a
 // misspelled columns key meant the subtotal spanned every column.
 // expect: summary-rows: unknown key colums
-// expect: Known keys: name, label, columns, groups.
+// expect: Known keys: name, label, columns, groups, side.
 
 #import "../../src/spec.typ": build-spec
 #import "../../src/spec/serialised.typ": resolve-serialised
