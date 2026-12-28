@@ -17,9 +17,11 @@
   missing: none,
   reverse: false,
 ) = {
-  let stops = if type(palette) == array { palette.map(stop => resolve-colour(stop, "data-colour", "palette")) } else {
-    (resolve-colour(palette, "data-colour", "palette"),)
-  }
+  let stops = (if type(palette) == array { palette } else { (palette,) }).map(stop => resolve-colour(
+    stop,
+    "data-colour",
+    "palette",
+  ))
   check(
     stops.len() > 0,
     "data-colour",
@@ -61,7 +63,7 @@
   let matched = rows.filter(row => matches-row(directive.rows, row))
   let numbers = column(matched, name).map(colour-number)
   // A span that ends at infinity places no value on the palette.
-  let infinite = numbers.position(number => number in (float.inf, -float.inf))
+  let infinite = numbers.position(number => number != none and number.is-infinite())
   if infinite != none {
     fail(
       "data-colour",

@@ -12,7 +12,7 @@
 #import "../../src/data.typ": normalise
 #import "../../src/parts/colour.typ": colour-styles, data-colour
 #import "../../src/spec.typ": build-spec
-#import "../../src/utils/colour.typ": fraction-of
+#import "../../src/utils/colour.typ": fraction-of, readable-on
 
 #let palette = (rgb("#ff0000"), rgb("#00ff00"))
 #let spread = normalise((units: (0, 50, 100)))
@@ -167,7 +167,6 @@
 
 // --- Text contrast weighs the alpha of a fill, over a white page ---
 
-#import "../../src/utils/colour.typ": readable-on
 #assert.eq(readable-on(rgb(0, 0, 0, 10)), black)
 #assert.eq(readable-on(rgb(0, 0, 0, 240)), white)
 #assert.eq(readable-on(rgb("#08306b")), white)

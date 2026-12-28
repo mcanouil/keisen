@@ -407,7 +407,7 @@
     // A column spelled out that holds text and no number would stay plain. A
     // column of gaps only, or no matching row, is what filtered data looks like,
     // and a missing colour has something to draw in every cell.
-    if directive.missing == none {
+    if directive.missing == none and named(directive.columns, str).len() > 0 {
       let rows = spec.data.filter(row => matches-row(directive.rows, row))
       for name in named(directive.columns, str) {
         let values = column(rows, name).filter(value => not is-missing(value))
