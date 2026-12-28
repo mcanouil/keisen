@@ -112,7 +112,7 @@ If two directives name the same column, the last one wins.
 
 Use this function to fix the width of a column.
 In a table with no set width, a column that you do not name takes the width of its content.
-A nanoplot column always takes the width of its plot.
+A nanoplot column that you do not name takes the width of its plot, also in a table with a set width.
 
 | Argument | Default | Meaning |
 | --- | --- | --- |
