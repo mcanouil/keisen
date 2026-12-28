@@ -225,14 +225,22 @@
   column(spec.data, spec.stub.indent).map(level => if level == none { 0 } else { level })
 }
 
+// The `text` settings that keisen gives a label, less those that the style of
+// its cell sets. The style is outside the label, so a setting kept here wins.
+#let label-settings(properties, ..settings) = {
+  let styled = properties.at("text", default: (:))
+  settings.named().pairs().filter(((key, _)) => key not in styled).to-dict()
+}
+
 // A stub cell's body: the row name in the stub's weight, moved one indentation
 // step in per level of depth.
 //
 // Named here rather than written inside the renderer, for the reason
 // `stub-cells` is: the rule is then one call, and a test can measure what the
 // renderer emits rather than rebuilding it.
-#let stub-body(spec, name, depth) = {
-  let named = text(weight: option(spec.options, "stub-weight"), name)
+#let stub-body(spec, name, depth, properties: (:)) = {
+  let weight = option(spec.options, "stub-weight")
+  let named = text(..label-settings(properties, weight: weight), name)
   if depth == 0 { return named }
   h(option(spec.options, "stub-indent-step") * depth) + named
 }
