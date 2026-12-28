@@ -1,21 +1,331 @@
 ---
+engine: markdown
 title: "Table parts"
 subtitle: "The header, the stub, row groups, spanners, notes, styles, and options."
 description: "Keisen's table-part directives: table-header, table-stub, table-row-group, table-spanner, table-source-note, table-footnote, table-style, and table-options."
+extensions:
+  typst-render:
+    preamble: "/reference/_data/table-parts.typ"
 ---
+
+## Data used on this page
+
+The examples on this page use these two datasets.
+To run an example, put this code before it.
+
+```{typst}
+//| file: _data/table-parts.typ
+//| echo: true
+//| output: false
+```
+
+## Functions
 
 | Function | Effect |
 | --- | --- |
-| `table-header(title: none, subtitle: none)` | The title block above the column labels. |
-| `table-stub(rowname: none, group: none, label: none, indent: none)` | Promotes a column to row names, optionally another to group labels, and a column of integers to indentation levels. |
-| `table-row-group(label, rows)` | Declares a group over data with no group column. `rows` is the ordinary row selector. |
-| `table-spanner(label, columns, level: 1)` | Labels a run of adjacent columns. Higher levels stack above lower ones. |
-| `table-source-note(note)` | An unmarked note in the footer. |
-| `table-footnote(note, locations: none, mark: auto)` | A marked note. Without locations it is an unmarked footer note. |
-| `table-style(properties, locations: none)` | Applies a style to the cells a location names. |
-| `table-options(..keys)` | Merges option keys into the theme. |
+| [`table-header`](#table-header) | Adds a title block above the column labels. |
+| [`table-stub`](#table-stub) | Makes columns into row names, group labels and indentation levels. |
+| [`table-row-group`](#table-row-group) | Declares a group of rows over data with no group column. |
+| [`table-spanner`](#table-spanner) | Puts one label over a run of adjacent columns. |
+| [`table-source-note`](#table-source-note) | Adds a note with no mark to the footer. |
+| [`table-footnote`](#table-footnote) | Adds a note that marks cells. |
+| [`table-style`](#table-style) | Applies a style to the cells that a location names. |
+| [`table-options`](#table-options) | Changes option keys of the theme. |
 
-: Table parts {.striped .hover tbl-colwidths="[45,55]"}
+: Table parts {.striped .hover tbl-colwidths="[30,70]"}
+
+## `table-header` {#table-header}
+
+`table-header(title: none, subtitle: none)`
+
+Use this function to put a title block above the column labels.
+The title block appears one time, and does not repeat after a page break.
+
+| Argument | Default | Meaning |
+| --- | --- | --- |
+| `title` | `none` | The content of the title. With `none`, the table has no title row. |
+| `subtitle` | `none` | The content below the title. With `none`, the table has no subtitle row. |
+
+Give the title as content.
+
+```{typst}
+//| echo: true
+//| alt: "A table of four cities under the bold title Sales by city."
+#display-table(
+  sales,
+  table-header(title: [Sales by city]),
+)
+```
+
+A subtitle goes below the title, in the normal weight.
+
+```{typst}
+//| echo: true
+//| alt: "A table of four cities under the bold title Sales by city and the subtitle First quarter."
+#display-table(
+  sales,
+  table-header(title: [Sales by city], subtitle: [First quarter]),
+)
+```
+
+## `table-stub` {#table-stub}
+
+`table-stub(rowname: none, group: none, label: none, indent: none)`
+
+Use this function to make columns of the data into the stub, which is the column of row names at the start of the table.
+The columns that you name here are no longer data columns, but row predicates can still read them.
+Put all the stub columns in one call.
+
+| Argument | Default | Meaning |
+| --- | --- | --- |
+| `rowname` | `none` | The name of the column that holds the row names. |
+| `group` | `none` | The name of the column that holds the group labels, as strings or numbers. |
+| `label` | `none` | The content of the stubhead, which is the header of the stub. It needs `rowname`. With `none`, the stubhead shows the `columns-label` of the row-name column, or nothing. |
+| `indent` | `none` | The name of a column of integers from zero, one indentation level for each row. It indents the row names, so use it with `rowname`. |
+
+Name the column of row names, and give a label for its header.
+
+```{typst}
+//| echo: true
+//| alt: "A table with the city names in a stub column under the header City."
+#display-table(
+  sales,
+  table-stub(rowname: "city", label: [City]),
+)
+```
+
+With `group`, the rows that have the same value come together under that value.
+The groups come in the order in which their values first appear.
+See [How row groups work](#how-row-groups-work) for how to format the group labels.
+
+```{typst}
+//| echo: true
+//| alt: "A table with the groups North and South, each with its two cities as row names."
+#display-table(
+  sales,
+  table-stub(rowname: "city", group: "region"),
+)
+```
+
+With `indent`, a row with level 1 starts one step further in than a row with level 0.
+
+```{typst}
+//| echo: true
+//| alt: "A table with the groups Income and Costs, where the rows Online and Shops are indented below Sales."
+#display-table(
+  accounts,
+  table-stub(rowname: "line", group: "section", indent: "level"),
+)
+```
+
+## `table-row-group` {#table-row-group}
+
+`table-row-group(label, rows)`
+
+Use this function to group rows when the data has no column to group them by.
+Do not use it together with `table-stub(group: ..)`.
+See [How row groups work](#how-row-groups-work) for rows that two groups select, and rows that no group selects.
+
+| Argument | Default | Meaning |
+| --- | --- | --- |
+| `label` | | The label of the group. |
+| `rows` | | The rows of the group: an index from zero, an array of indices, a predicate on the row, or `auto` for all rows. |
+
+Give each group a label and a predicate.
+The groups come in the order in which you write them.
+
+```{typst}
+//| echo: true
+//| alt: "A table with the group Large, holding Lille and Nice, above the group Small, holding Amiens and Toulon."
+#display-table(
+  sales,
+  table-stub(rowname: "city"),
+  table-row-group([Large], row => row.units > 1000),
+  table-row-group([Small], row => row.units <= 1000),
+)
+```
+
+The rows that no group selects come first, with no label.
+
+```{typst}
+//| echo: true
+//| alt: "A table where Lille and Amiens come first with no label, then the group Southern cities with Nice and Toulon."
+#display-table(
+  sales,
+  table-stub(rowname: "city"),
+  table-row-group([Southern cities], (2, 3)),
+)
+```
+
+## `table-spanner` {#table-spanner}
+
+`table-spanner(label, columns, level: 1)`
+
+Use this function to put one label over several columns.
+The columns must be adjacent in the final column order, and they cannot be stub columns or hidden columns.
+If they are not adjacent, the compilation stops with an error such as `table-spanner: columns city, price are not adjacent`.
+To put them side by side, use [`columns-move`](columns.qmd#columns-move).
+
+| Argument | Default | Meaning |
+| --- | --- | --- |
+| `label` | | The content of the spanner. |
+| `columns` | | An array of the names of the columns that the spanner covers. For one column, write `("price",)`. |
+| `level` | `1` | A whole number. Level 1 is directly above the column labels, and a higher level is above a lower one. |
+
+Give the label, and then the names of the columns.
+
+```{typst}
+//| echo: true
+//| alt: "A table of four cities with the label Sales over the units and price columns."
+#display-table(
+  sales,
+  table-spanner([Sales], ("units", "price")),
+)
+```
+
+Use a higher `level` to put a spanner over another spanner.
+Two spanners on the same level cannot cover the same column.
+
+```{typst}
+//| echo: true
+//| alt: "A table with the label Details over the city, units and price columns, and below it the label Sales over units and price."
+#display-table(
+  sales,
+  table-spanner([Sales], ("units", "price")),
+  table-spanner([Details], ("city", "units", "price"), level: 2),
+)
+```
+
+## `table-source-note` {#table-source-note}
+
+`table-source-note(note)`
+
+Use this function to add a note about the table as a whole, such as the source of the data.
+The note has no mark of its own.
+Source notes come before footnotes in the footer, in the order in which you write them.
+
+| Argument | Default | Meaning |
+| --- | --- | --- |
+| `note` | | The content of the note. |
+
+Give the note as content.
+
+```{typst}
+//| echo: true
+//| alt: "A table of four cities with the note Source: regional sales records below it."
+#display-table(
+  sales,
+  table-source-note[Source: regional sales records.],
+)
+```
+
+## `table-footnote` {#table-footnote}
+
+`table-footnote(note, locations: none, mark: auto)`
+
+Use this function to add a note about some cells.
+Keisen puts a mark on each of these cells and the same mark before the note in the footer.
+It numbers the marks in reading order.
+Two footnotes with the same note and the same `mark` share one mark.
+
+| Argument | Default | Meaning |
+| --- | --- | --- |
+| `note` | | The content of the note. |
+| `locations` | `none` | The cells to mark: a [location](locations.qmd#names-and-filters), or an array of locations. With `none`, or if the locations select no cell, the note has no mark. |
+| `mark` | `auto` | The mark of the note. With `auto`, Keisen gives the next number. The `footnote-marks` option can change the numbers to letters or symbols. |
+
+Give the note, and then the cells that it is about.
+
+```{typst}
+//| echo: true
+//| alt: "A table of four cities with the mark 1 on the units of Nice, and the note Includes online orders below the table."
+#display-table(
+  sales,
+  table-footnote(
+    [Includes online orders.],
+    locations: cells-body(columns: "units", rows: 2),
+  ),
+)
+```
+
+Without `locations`, the note goes in the footer with no mark.
+
+```{typst}
+//| echo: true
+//| alt: "A table of four cities with a note with no mark below it, and no mark in the table."
+#display-table(
+  sales,
+  table-footnote[Prices do not include tax.],
+)
+```
+
+With `mark`, you choose the mark, and that note takes no number.
+
+```{typst}
+//| echo: true
+//| alt: "A table with a dagger on the price header and the mark 1 on the city Nice, each with its note below the table."
+#display-table(
+  sales,
+  table-footnote(
+    [Before tax.], mark: "†",
+    locations: cells-column-labels(columns: "price"),
+  ),
+  table-footnote([New in March.], locations: cells-body(columns: "city", rows: 2)),
+)
+```
+
+## `table-style` {#table-style}
+
+`table-style(properties, locations: none)`
+
+Use this function to change how some cells look.
+If two calls set the same property of a cell, the last one wins.
+See [Styles and colour](locations.qmd#styles-and-colour) for the properties and how they combine.
+
+| Argument | Default | Meaning |
+| --- | --- | --- |
+| `properties` | | A dictionary that `style()` builds, with `text`, `fill`, `stroke`, `align` or `inset`. |
+| `locations` | `none` | The cells to style: a location, or an array of locations. You must give it, because with `none` the compilation stops with an error. |
+
+Give the style, and then the cells that it applies to.
+
+```{typst}
+//| echo: true
+//| alt: "A table of four cities where the row for Nice has a yellow fill and bold text."
+#display-table(
+  sales,
+  table-style(
+    style(fill: yellow.lighten(60%), text: (weight: "bold")),
+    locations: cells-body(rows: row => row.city == "Nice"),
+  ),
+)
+```
+
+## `table-options` {#table-options}
+
+`table-options(..keys)`
+
+Use this function to change single settings of the theme for one table.
+The keys that you give replace the values of the theme, and a later call replaces the values of an earlier one.
+An unknown key stops the compilation with an error.
+See [Themes](themes.qmd) for the keys.
+
+| Argument | Default | Meaning |
+| --- | --- | --- |
+| `..keys` | | Named arguments, each an option key and its value. |
+
+Name each option and give its value.
+
+```{typst}
+//| echo: true
+//| alt: "A table of four cities with a grey fill on the second and fourth rows."
+#display-table(
+  sales,
+  table-options(row-striping: true),
+)
+```
+
+## How row groups work
 
 Row groups render as level-3 native subheaders, so a group spanning a page break reprints its label.
 
@@ -23,7 +333,7 @@ Groups come from the data, through `table-stub(group: ..)`, or from the document
 Declared groups need not cover the data: rows no group claims lead the body as a nameless block, exactly as an ungrouped table does.
 Later groups win on overlap, so a second group correcting the first leaves it with the rows it still owns, and a group left with none of its own is dropped rather than printed as a label over nothing.
 A row index outside the data is an error; a predicate that matches no row is not, since a table built from filtered data legitimately has fewer rows on some renderings than on others.
-A specification built elsewhere cannot declare groups this way, and names its group column on the stub instead.
+A [serialised specification](serialised.qmd) can also declare groups, with its `row-groups` key.
 
 A format that names the group column formats the group labels, as a format that names the row-name column formats the row names.
 
