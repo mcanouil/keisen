@@ -372,3 +372,14 @@
   build-spec,
 )
 #assert.eq(single-spanner.spanners.first().columns, ("price",))
+
+// A `null` is how the serialised form says "not given", so a generator can write
+// every location key and leave the ones a part does not take at `null`.
+#display-table(spec: (
+  kind: "display-table",
+  data: ((units: 1),),
+  footnotes: ((note: "n", locations: (
+    part: "column-labels", columns: "units", rows: none, groups: none, spanners: none, notes: none, parts: none,
+  )),),
+  styles: ((style: (fill: "#ffffff"), part: "stubhead", columns: none, rows: none),),
+))

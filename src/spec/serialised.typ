@@ -551,14 +551,15 @@
     .to-dict()
 )
 
-// A key of another part selects nothing, so it is refused. An unknown part
+// A key of another part selects nothing, so it is refused, unless it is `null`,
+// which is how the serialised form says "not given". An unknown part
 // passes through, and `expand` reports it.
 #let _part-keys(descriptor, scope, subject) = {
   let part = descriptor.at("part", default: PARTS.body)
   if type(part) != str or part not in PART-KEYS { return }
   let allowed = PART-KEYS.at(part)
   for key in descriptor.keys() {
-    if key in LOCATION-KEYS and key != "part" and key not in allowed {
+    if key in LOCATION-KEYS and key != "part" and key not in allowed and descriptor.at(key) != none {
       fail(
         scope,
         subject + " in " + part + " takes no " + key,
