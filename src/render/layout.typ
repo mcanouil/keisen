@@ -6,7 +6,7 @@
 
 #import "../data.typ": column
 #import "../format/align.typ": align-slots, fitted, styled-metrics
-#import "../format/compound.typ": align-compound, compound-metrics, split-matches, split-pattern, value-marker
+#import "../format/compound.typ": align-compound, compound-metrics, is-number, split-matches, split-pattern, value-marker
 #import "../format/date.typ": iso-pattern
 #import "../format/apply.typ": apply-formats, formatter-for, matches-column, reaches-group-label
 #import "../parts/substitutions.typ": is-missing, substitution-applies
@@ -148,9 +148,16 @@
 // `align: false`, it is not, so a pattern that cannot take a marker still has a
 // way to run. The markers are the same in every row, so one call serves the whole
 // column. A row keeps the split, as a compound cell, only when putting its own
-// values back gives what the pattern returned for them; a pattern that branches
-// on its values keeps its real output in the rows the split does not describe.
+// values back gives what the pattern returned for them.
+//
+// A pattern can drop a gap, and that split does not describe the row. The
+// pattern is then called once more for the row, with a marker for each number
+// and the row's own content for the rest, so it takes the branch it took for the
+// real values. The row keeps this split under the same condition, and only when
+// its values come in the column's order. A pattern that branches on a number
+// keeps its real output in the rows no split describes.
 #let column-cells(spec) = {
+  let value-order(pieces) = pieces.filter(piece => piece.kind == "value").map(piece => piece.index)
   let formatted(name) = apply-formats(
     spec.data,
     spec.formats,
@@ -176,11 +183,24 @@
       let real = (directive.pattern)(..contents)
       // A cell of words has no separator to line up on, and padding each word
       // to the widest in the column would only open gaps between them.
-      let numeric = values.any(value => type(value) == dictionary and value.at("kind", default: none) == "number")
-      if pieces == none or not numeric or not split-matches(marked, real, contents) { return real }
+      if pieces == none or not values.any(is-number) { return real }
+      let shape = pieces
+      let full = split-matches(marked, real, contents)
+      if not full {
+        let arguments = values.enumerate().map(((index, value)) => {
+          if is-number(value) { value-marker(index) } else { contents.at(index) }
+        })
+        let output = (directive.pattern)(..arguments)
+        shape = split-pattern(output, sources.len(), partial: true)
+        if shape == none or not split-matches(output, real, contents) { return real }
+        let order = value-order(shape)
+        if order != value-order(pieces).filter(index => index in order) { return real }
+      }
       (
         kind: "compound",
-        pieces: pieces.map(piece => if piece.kind == "value" { piece + (value: values.at(piece.index)) } else { piece }),
+        base: pieces,
+        full: full,
+        pieces: shape.map(piece => if piece.kind == "value" { piece + (value: values.at(piece.index)) } else { piece }),
         real: real,
       )
     })

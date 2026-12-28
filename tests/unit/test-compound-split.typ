@@ -75,6 +75,10 @@
 #assert.eq(split-pattern(call((low, high) => [#low]), 2), none)
 // No value at all.
 #assert.eq(split-pattern(call((low, high) => [text]), 2), none)
+// A source left out splits with `partial`, as long as one value is there.
+#assert.eq(kinds(split-pattern(call((low, high) => [(#high)]), 2, partial: true)), ("glue", 1, "glue"))
+#assert.eq(split-pattern(call((low, high) => [text]), 2, partial: true), none)
+#assert.eq(split-pattern(call((low, high) => [#low #low]), 2, partial: true), none)
 // A wrapper holding more than the value.
 #assert.eq(split-pattern(call((low, high) => [#strong[#low x] #high]), 2), none)
 

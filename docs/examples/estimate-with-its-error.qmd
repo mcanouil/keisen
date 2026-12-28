@@ -21,7 +21,7 @@ Each value still lines up down the column.
 The estimates line up on their decimal separators, and so do the errors.
 The bracket and the dash between the values line up too.
 Keisen finds the values with a second call to the pattern, with markers in place of the sources.
-[How a combined column lines up](../reference/columns.qmd#how-a-combined-column-lines-up) gives the rules, and the cases where a cell is not lined up.
+[How a combined column lines up](../reference/columns.qmd#how-a-combined-column-lines-up) gives the rules, the pattern that drops the brackets around a missing error, and the cases where a cell is not lined up.
 A combined column cannot be summarised, because content has no total.
 
 A label follows its own column by default, so these labels would not share one edge.

@@ -8,6 +8,10 @@
 ///! each piece of glue starts right after its value. Glue lines up with the
 ///! glue at the same place in other rows only where their values are the same
 ///! width.
+///!
+///! A pattern can drop the gap in a row that lacks a value. That row is split
+///! on its own, and its values are placed by source, so they stay in line with
+///! the rows that have every value.
 
 #import "align.typ": align-slots, column-metrics
 
@@ -70,8 +74,8 @@
 // wrapper)` or `(kind: "glue", body)`. `wrapper` is the element around the
 // marker, or `none` for a bare one. Returns `none` when the output cannot be
 // split: a marker nested deeper than one wrapper, a source written twice or
-// left out.
-#let split-pattern(output, count) = {
+// left out. With `partial`, a source can be left out, and one value is enough.
+#let split-pattern(output, count, partial: false) = {
   let pieces = ()
   let glue = ()
   let seen = ()
@@ -95,7 +99,7 @@
     pieces.push((kind: "value", index: index, wrapper: wrapper))
   }
   if glue.len() > 0 { pieces.push((kind: "glue", body: glue.join())) }
-  if seen.sorted() != range(count) { return none }
+  if seen.len() == 0 or (not partial and seen.len() != count) { return none }
   pieces
 }
 
@@ -154,35 +158,52 @@
 // each space becomes a non-breaking one, which is kept and measures the same.
 #let _glue(body) = flatten(body).map(child => if child.func() == [ ].func() { [#sym.space.nobreak] } else { child }).join(default: [])
 
-#let _is-number(value) = type(value) == dictionary and value.at("kind", default: none) == "number"
+#let is-number(value) = type(value) == dictionary and value.at("kind", default: none) == "number"
 #let _is-compound(value) = type(value) == dictionary and value.at("kind", default: none) == "compound"
 #let _opaque(value) = if type(value) == content { value } else { [#value] }
 
+// The value piece of the source at `index`, or `none` in a row that lacks it.
+#let _value-at(pieces, index) = pieces.find(piece => piece.kind == "value" and piece.index == index)
+
 // The widest rendering of each piece of a combined column, measured in each
-// cell's text style. A value position holds the decimal metrics of the numbers
+// cell's text style. The pieces are those of `base`, the shape of a row that
+// has every value. A value position holds the decimal metrics of the numbers
 // in it, and a width that also covers the widest value that is not a number,
-// such as a substituted gap. Returns `none` when no cell in the column split.
+// such as a substituted gap. Glue is measured on full rows only, so the text of
+// a row that lacks a value never widens the column. Returns `none` when no cell
+// in the column split.
 #let compound-metrics(cells, styles) = {
   let rows = cells.zip(styles).filter(((cell, style)) => _is-compound(cell))
   if rows.len() == 0 { return none }
   let in-style(body, style) = measure(if style == none { body } else { text(..style, body) }).width
   let widest(widths) = calc.max(0pt, ..widths)
+  let full = rows.filter(((cell, style)) => cell.full)
 
-  let pieces = rows.first().first().pieces.enumerate().map(((position, piece)) => {
-    let entries = rows.map(((cell, style)) => (piece: cell.pieces.at(position), style: style))
+  let pieces = rows.first().first().base.enumerate().map(((position, piece)) => {
     if piece.kind == "glue" {
-      return (kind: "glue", width: widest(entries.map(entry => in-style(_glue(entry.piece.body), entry.style))))
+      let widths = full.map(((cell, style)) => in-style(_glue(cell.pieces.at(position).body), style))
+      return (kind: "glue", width: widest(widths))
     }
-    let number = column-metrics(
-      entries.map(entry => entry.piece.value),
-      styles: entries.map(entry => entry.style),
-      dress: body => _dressed(body, piece),
-    )
-    let numbers = if number == none { 0pt } else { number.values().sum() }
+    let entries = rows
+      .map(((cell, style)) => (piece: _value-at(cell.pieces, piece.index), style: style))
+      .filter(entry => entry.piece != none)
+    // The element around a value can differ in a row that lacks another one, so
+    // each number is measured inside its own.
+    let numbers = entries
+      .map(entry => column-metrics(
+        (entry.piece.value,),
+        styles: (entry.style,),
+        dress: body => _dressed(body, entry.piece),
+      ))
+      .filter(measures => measures != none)
+    let number = if numbers.len() > 0 {
+      numbers.first().keys().map(slot => (slot, widest(numbers.map(measures => measures.at(slot))))).to-dict()
+    }
     let opaque = entries
-      .filter(entry => not _is-number(entry.piece.value))
+      .filter(entry => not is-number(entry.piece.value))
       .map(entry => in-style(_dressed(_opaque(entry.piece.value), entry.piece), entry.style))
-    (kind: "value", number: number, width: calc.max(numbers, widest(opaque)))
+    let digits = if number == none { 0pt } else { number.values().sum() }
+    (kind: "value", index: piece.index, number: number, width: calc.max(digits, widest(opaque)))
   })
   (kind: "compound", pieces: pieces)
 }
@@ -191,15 +212,15 @@
 // decimal metrics of its position, anything else as it is, both inside the
 // pattern's wrapper.
 #let _value-body(piece, number) = _dressed(
-  if _is-number(piece.value) and number != none { align-slots(piece.value, number) } else { _opaque(piece.value) },
+  if is-number(piece.value) and number != none { align-slots(piece.value, number) } else { _opaque(piece.value) },
   piece,
 )
 
 // Each piece of a compound cell as it renders inside its box, padded to the
 // column's metrics.
-#let compound-pieces(cell, metric) = cell.pieces.enumerate().map(((position, piece)) => {
+#let compound-pieces(cell, metric) = cell.pieces.map(piece => {
   if piece.kind == "glue" { return _glue(piece.body) }
-  _value-body(piece, metric.pieces.at(position).number)
+  _value-body(piece, _value-at(metric.pieces, piece.index).number)
 })
 
 // A number's decimal metrics with its trailing slots shrunk to its own
@@ -211,7 +232,7 @@
 // renders.
 #let compound-slack(piece, measures) = {
   let number = measures.number
-  if not _is-number(piece.value) or number == none { return (number: number, slack: 0pt) }
+  if not is-number(piece.value) or number == none { return (number: number, slack: 0pt) }
   let own = column-metrics((piece.value,), dress: body => _dressed(body, piece))
   let slack = 0pt
   for name in ("trail", "exponent", "fraction", "separator") {
@@ -222,34 +243,68 @@
   (number: number, slack: slack)
 }
 
-// A compound cell laid out as a run of boxes, one per piece, each as wide as
-// its position is down the column. A number hugs the end of its value, and the
-// width it leaves moves into the glue after it, so glue starts right after its
+// Two widths that differ by less than this are the same width: a sum of
+// measured widths carries rounding, more so in a row with its own text style.
+#let _TOLERANCE = 0.01pt
+
+// Where each value of a combined column starts in the run, by source index,
+// and where the run ends.
+#let _places(pieces) = {
+  let places = (:)
+  let end = 0pt
+  for piece in pieces {
+    if piece.kind == "value" { places.insert(str(piece.index), piece + (start: end)) }
+    end += piece.width
+  }
+  (places: places, end: end)
+}
+
+// A compound cell laid out as a run of boxes. Each value starts at the place of
+// its source down the column, and glue fills the space up to the next value the
+// row has, or up to the end of the run. A number hugs the end of its value, and
+// the width it leaves goes to the glue after it, so glue starts right after its
 // value. Glue lines up with other rows only where their values are the same
-// width. A value with no glue after it is followed by a box of that width, not
-// `h`, which a line end would drop. The run keeps its total width, and is
-// pinned left to right like a single number, which reads left to right in
-// every script. Overhang is off: it lets a value's last full stop hang past
-// its box, where the glue that follows covers it, and `n.e.` reads as `n.e`.
+// width. A value that is not a number starts right after the glue before it.
+// At the start of a row there is no such glue, so the value sits at the end of
+// its box, and glue there sits against the value after it.
+//
+// Space with no glue in it is a box, not `h`, which a line end would drop. The
+// run keeps its total width, and is pinned left to right like a single number,
+// which reads left to right in every script. Overhang is off: it lets a value's
+// last full stop hang past its box, where the glue that follows covers it, and
+// `n.e.` reads as `n.e`.
 //
 // A run of boxes cannot wrap, so in a column narrower than the run the cell
-// falls back to the pattern's own content, which can.
+// falls back to the pattern's own content, which can. A row that lacks a value
+// falls back too when its glue does not fit the space it has.
 #let align-compound(cell, metric) = layout(size => {
-  if metric.pieces.map(piece => piece.width).sum() > size.width { return cell.real }
-  text(dir: ltr, overhang: false, {
-    let slack = 0pt
-    for (position, piece) in cell.pieces.enumerate() {
-      let measures = metric.pieces.at(position)
-      if piece.kind == "glue" {
-        box(width: measures.width + slack, align(left, _glue(piece.body)))
-        slack = 0pt
-        continue
-      }
-      if slack > 0pt { box(width: slack) }
-      let hugged = compound-slack(piece, measures)
-      slack = hugged.slack
-      box(width: measures.width - slack, align(right, _value-body(piece, hugged.number)))
+  let (places, end) = _places(metric.pieces)
+  if end > size.width + _TOLERANCE { return cell.real }
+  let place(piece) = places.at(str(piece.index))
+
+  let run = ()
+  let cursor = 0pt
+  for (position, piece) in cell.pieces.enumerate() {
+    if piece.kind == "glue" {
+      // Glue is one piece up to the next value, so what follows it is a value.
+      let next = cell.pieces.at(position + 1, default: none)
+      let stop = if next == none { end } else { place(next).start }
+      let glue = _glue(piece.body)
+      if not cell.full and measure(glue).width > stop - cursor + _TOLERANCE { return cell.real }
+      run.push(box(width: stop - cursor, align(if position == 0 { right } else { left }, glue)))
+      cursor = stop
+      continue
     }
-    if slack > 0pt { box(width: slack) }
-  })
+    let measures = place(piece)
+    if measures.start > cursor { run.push(box(width: measures.start - cursor)) }
+    let (number, slack) = compound-slack(piece, measures)
+    if position > 0 and not is-number(piece.value) {
+      slack = measures.width - measure(_value-body(piece, none)).width
+    }
+    let width = measures.width - slack
+    run.push(box(width: width, align(right, _value-body(piece, number))))
+    cursor = measures.start + width
+  }
+  if end > cursor { run.push(box(width: end - cursor)) }
+  text(dir: ltr, overhang: false, run.join())
 })

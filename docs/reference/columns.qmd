@@ -42,20 +42,48 @@ A `text(..)` call with settings does not count as such an element, because keise
 Other elements, such as `box`, `pad` or `footnote`, can add space of their own, so they do not count either.
 
 Keisen then calls the pattern with the real values of each row, as it always does.
-If the split does not give the same content as this call, that cell is not lined up.
-The cell then shows the content of the pattern, at the edge of the column.
+If the split gives the same content as this call, the cell lines up.
+
+A pattern can drop the brackets around a value that is missing:
+
+```typst
+format-number(("estimate", "error")),
+substitute-missing("error", replacement: []),
+columns-combine(
+  "effect",
+  ("estimate", "error"),
+  (estimate, error) => if error == [] { estimate } else [#estimate (#error)],
+),
+```
+
+`substitute-missing` is necessary because `format-number` does not accept `none`.
+If the replacement is not empty, compare with that replacement, for example `if error == [--]`.
+
+The split does not describe a row with a missing error.
+Keisen then calls the pattern one more time for that row, with a marker for each number and the real content for each other value.
+The estimate stays in line with the other estimates, and the row shows no empty brackets.
+A table from serialised data gives its pattern as a template, such as `"{1} ({2})"`.
+A template cannot test a value, so its brackets stay.
+
+When a pattern drops a value in the middle of a cell, the space of that value stays open, because the values after it keep their place.
+
+In all other cases, the cell shows the content of the pattern, at the edge of the column.
 This occurs when:
 
 - no value in the cell is a number, for example a combine of a first name and a last name;
 - a value is inside more than one element, for example `box(strong(low))`, inside an element that is not on the list above, for example `pad(low)`, or inside a `text(..)` call with settings;
 - the glue holds a line break or a paragraph break;
-- the pattern writes a value twice, or does not write one of its values;
-- the pattern gives a different result for some values, for example `if error == [--] [#estimate] else [#estimate (#error)]`.
+- the pattern writes a value twice, or drops one of its values in every row;
+- the pattern tests a number, for example `if error == [1.00] [#estimate] else [#estimate (#error)]`;
+- the pattern writes the values of a row in a different order from the other rows;
+- the text in a row that lacks a value is too long for the space that the other rows leave for it.
+  This text does not make the column wider, so the other rows stay in line.
 
 A cell also shows the content of the pattern when its column is narrower than the lined-up cell, so that the content can wrap.
 
-A value that is not a number, such as a substituted gap, sits at the end of its box.
-The box is wide enough for the widest such value, and the glue after it starts at the end of the box.
+A value that is not a number, such as a substituted gap, starts right after the glue before it.
+If the cell starts with this value, the value sits at the end of the space that its column of values has.
+The glue after the value starts right after it.
 
 A combined column with one or more lined-up cells sits against the end edge, as a numeric column does.
 `columns-align` changes this edge, in either spelling.
