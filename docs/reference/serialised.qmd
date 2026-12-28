@@ -60,20 +60,14 @@ This specification names the data, the column labels and two formats.
 
 ```{typst}
 //| echo: true
-//| alt: "A table of four cities with the columns Region, City, Units and Price. Units have a thousands separator and prices are in euros with two decimals."
+//| alt: "A table of four cities with the columns region, city, Units sold and Price. Units have a thousands separator and prices are in euros with two decimals."
 #display-table(spec: (
   kind: "display-table",
   data: sales,
-  labels: (
-    region: "Region", city: "City",
-    units: "Units", price: "Price",
-  ),
+  labels: (units: "Units sold", price: "Price"),
   formats: (
     (name: "format-integer", columns: "units"),
-    (
-      name: "format-currency",
-      columns: "price", currency: "EUR",
-    ),
+    (name: "format-currency", columns: "price"),
   ),
 ))
 ```
@@ -82,19 +76,14 @@ This one adds a stub with groups, a summary for each group and a footnote on a c
 
 ```{typst}
 //| echo: true
-//| alt: "A table of four cities grouped under North and South, with a Subtotal row under each group that adds the units. A footnote mark on the price column label points to the note Price per unit."
+//| alt: "A table of four cities grouped under North and South, with a Total row under each group that adds the units. A footnote mark on the price column label points to the note Price per unit."
 #display-table(spec: (
   kind: "display-table",
   data: sales,
   stub: (rowname: "city", group: "region"),
-  summaries: ((
-    name: "aggregate-sum",
-    label: "Subtotal", columns: "units",
-  ),),
-  footnotes: ((
-    note: "Price per unit.",
-    locations: (part: "column-labels", columns: "price"),
-  ),),
+  summaries: ((name: "aggregate-sum", columns: "units"),),
+  footnotes: ((note: "Price per unit.", locations: (
+    part: "column-labels", columns: "price")),),
 ))
 ```
 
