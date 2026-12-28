@@ -55,7 +55,7 @@
 )
 #import "../style.typ": INSET-SIDES, STYLE-PROPERTIES
 #import "../utils/colour.typ": is-hex-colour, resolve-colour
-#import "../utils/errors.typ": check, fail, fail-enum
+#import "../utils/errors.typ": check, fail, fail-enum, fail-type
 
 // Every formatter that takes no closure. `format`, `format-cell` and
 // `format-nanoplot` are absent by nature rather than by omission: each is given
@@ -94,6 +94,14 @@
 
 #let OPERATORS = ("<", "<=", ">", ">=", "==", "!=")
 
+// A descriptor is read by its keys. A value of a different type has none, so it
+// is refused here before a key is read. `name` is what the caller wrote.
+#let _dictionary(value, scope, name) = {
+  if type(value) != dictionary {
+    fail-type(scope, name, value, "a dictionary", hint: "Write it as keys with values, in braces in JSON.")
+  }
+}
+
 // The two halves of one reading of a descriptor: the keys it may carry, and the
 // keys it must. They sit together because a directive is usually held to both,
 // and because a reader looking for one goes looking for the other.
@@ -101,7 +109,8 @@
 // scope is the directive rather than the key. Several of them share the scope
 // `display-table`, and without it a bad key in a format, a style, an inset, an
 // alignment or the specification itself would all read the same.
-#let _keys(descriptor, allowed, scope, subject: none) = {
+#let _keys(descriptor, allowed, scope, subject: none, name: "a descriptor") = {
+  _dictionary(descriptor, scope, name)
   for key in descriptor.keys() {
     if key not in allowed {
       fail(
@@ -342,7 +351,7 @@
 // Typst, which reads a key it does not know as no inset at all.
 #let _inset(value) = {
   if type(value) != dictionary { return _length(value, "display-table", what: "an inset") }
-  _keys(value, INSET-SIDES, "display-table", subject: "inset")
+  _keys(value, INSET-SIDES, "display-table", subject: "inset", name: "inset")
   let out = (:)
   for (side, length) in value {
     out.insert(side, _length(length, "display-table", what: "an inset"))
@@ -392,9 +401,11 @@
 // the renderer and failed there, as a Typst type error pointing into this
 // package rather than as a message naming the key the caller wrote.
 #let _properties(given) = {
-  _keys(given, STYLE-PROPERTIES, "display-table", subject: "the style dictionary")
+  _keys(given, STYLE-PROPERTIES, "display-table", subject: "the style dictionary", name: "style")
   let out = (:)
   for (key, value) in given {
+    // `null` sets no text property, so it stays.
+    if key == "text" and value != none { _dictionary(value, "display-table", "text") }
     out.insert(
       key,
       if key == "fill" {
@@ -475,12 +486,14 @@
 )
 
 #let _format(descriptor) = {
+  _dictionary(descriptor, "display-table", "a formats entry")
   let builder = _named(FORMATTERS, descriptor, "display-table", subject: "format", what: "formatter")
   _keys(
     descriptor,
     ("name", "columns", "rows") + FORMAT-OPTIONS.at(descriptor.name),
     "display-table",
     subject: "format",
+    name: "a formats entry",
   )
   let options = (:)
   for (key, value) in descriptor {
@@ -568,13 +581,13 @@
 )
 
 #let _footnote-location(descriptor) = {
-  _keys(descriptor, LOCATION-KEYS, "table-footnote", subject: "a location")
+  _keys(descriptor, LOCATION-KEYS, "table-footnote", subject: "a location", name: "a location")
   _part-keys(descriptor, "table-footnote", "a location")
   _location(descriptor)
 }
 
 #let _style(descriptor) = {
-  _keys(descriptor, ("style",) + LOCATION-KEYS, "display-table", subject: "style")
+  _keys(descriptor, ("style",) + LOCATION-KEYS, "display-table", subject: "style", name: "a styles entry")
   _part-keys(descriptor, "display-table", "style")
   (
   kind: "style",
@@ -588,7 +601,8 @@
 // gives `grand-summary-rows`. It is passed rather than derived from `scope`, so
 // the caller that knows which key it is reading is the one that says so.
 #let _summary(descriptor, scope, directive) = {
-  _keys(descriptor, ("name", "label", "columns", "groups", "side"), directive)
+  let key = if scope == "group" { "summaries" } else { "grand-summaries" }
+  _keys(descriptor, ("name", "label", "columns", "groups", "side"), directive, name: "a " + key + " entry")
   (
   kind: "summary",
   scope: scope,
@@ -656,12 +670,12 @@
 // through the same path as a hand-written table, so the two cannot drift: there
 // is one pipeline, entered two ways.
 #let resolve-serialised(serialised, build, theme: (:)) = {
-  _keys(serialised, SERIALISED-KEYS, "display-table", subject: "the specification")
+  _keys(serialised, SERIALISED-KEYS, "display-table", subject: "the specification", name: "spec")
 
   let directives = ()
 
   let header = serialised.at("header", default: (:))
-  _keys(header, ("title", "subtitle"), "table-header")
+  _keys(header, ("title", "subtitle"), "table-header", name: "header")
   if header.at("title", default: none) != none or header.at("subtitle", default: none) != none {
     directives.push((
       kind: "header",
@@ -671,7 +685,7 @@
   }
 
   let stub = serialised.at("stub", default: (:))
-  _keys(stub, ("rowname", "group", "label", "indent"), "table-stub")
+  _keys(stub, ("rowname", "group", "label", "indent"), "table-stub", name: "stub")
   if stub.len() > 0 and stub.values().any(value => value != none) {
     directives.push((
       kind: "stub",
@@ -683,7 +697,7 @@
   }
 
   for descriptor in serialised.at("row-groups", default: ()) {
-    _keys(descriptor, ("label", "rows"), "table-row-group")
+    _keys(descriptor, ("label", "rows"), "table-row-group", name: "a row-groups entry")
     _required(
       descriptor,
       ("label", "rows"),
@@ -698,6 +712,7 @@
   }
 
   let labels = serialised.at("labels", default: (:))
+  if labels != () { _dictionary(labels, "columns-label", "labels") }
   if labels.len() > 0 {
     let mapped = (:)
     for (name, label) in labels { mapped.insert(name, _content(label)) }
@@ -709,7 +724,7 @@
   if hidden.len() > 0 { directives.push((kind: "hide", columns: hidden)) }
 
   for descriptor in serialised.at("combines", default: ()) {
-    _keys(descriptor, ("into", "from", "pattern", "label", "hide-sources"), "columns-combine")
+    _keys(descriptor, ("into", "from", "pattern", "label", "hide-sources"), "columns-combine", name: "a combines entry")
     _required(
       descriptor,
       ("into", "from", "pattern"),
@@ -730,7 +745,7 @@
   }
 
   for descriptor in serialised.at("moves", default: ()) {
-    _keys(descriptor, ("columns", "before", "after"), "columns-move")
+    _keys(descriptor, ("columns", "before", "after"), "columns-move", name: "a moves entry")
     let columns = descriptor.at("columns", default: ())
     directives.push((
       kind: "move",
@@ -741,7 +756,7 @@
   }
 
   for spanner in serialised.at("spanners", default: ()) {
-    _keys(spanner, ("label", "columns", "level"), "table-spanner")
+    _keys(spanner, ("label", "columns", "level"), "table-spanner", name: "a spanners entry")
     _required(
       spanner,
       ("label", "columns"),
@@ -757,6 +772,7 @@
   }
 
   let widths = serialised.at("widths", default: (:))
+  if widths != () { _dictionary(widths, "columns-width", "widths") }
   if widths.len() > 0 {
     let mapped = (:)
     for (name, given) in widths { mapped.insert(name, _length(given, "columns-width")) }
@@ -764,7 +780,7 @@
   }
 
   for descriptor in serialised.at("alignments", default: ()) {
-    _keys(descriptor, ("alignment", "columns"), "columns-align")
+    _keys(descriptor, ("alignment", "columns"), "columns-align", name: "an alignments entry")
     if "alignment" not in descriptor {
       fail(
         "columns-align",
@@ -792,6 +808,7 @@
       ("test", "columns", "rows", "replacement"),
       "display-table",
       subject: "substitutions",
+      name: "a substitutions entry",
     )
     let test = descriptor.at("test", default: "missing")
     if test not in ("missing", "zero") {
@@ -811,6 +828,7 @@
       descriptor,
       ("palette", "columns", "rows", "domain", "target", "missing", "reverse"),
       "data-colour",
+      name: "a colours entry",
     )
     if "palette" not in descriptor {
       fail(
@@ -852,7 +870,7 @@
   for descriptor in serialised.at("styles", default: ()) { directives.push(_style(descriptor)) }
 
   for descriptor in serialised.at("footnotes", default: ()) {
-    _keys(descriptor, ("note", "locations", "mark"), "table-footnote")
+    _keys(descriptor, ("note", "locations", "mark"), "table-footnote", name: "a footnotes entry")
     if "note" not in descriptor {
       fail(
         "table-footnote",
@@ -882,9 +900,14 @@
   // The third argument is the theme, not the option set: passing options there
   // silently replaced the theme, so a serialised table drew none of its rules.
   // Options belong on top of whatever theme the caller asked for.
+  // `null` sets no option.
+  let options = serialised.at("options", default: none)
+  if options == none { options = (:) }
+  _dictionary(options, "table-options", "options")
+
   build(
     serialised.at("data", default: ()),
     directives,
-    theme + serialised.at("options", default: (:)),
+    theme + options,
   )
 }

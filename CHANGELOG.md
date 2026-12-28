@@ -36,6 +36,7 @@
 - fix: `table-spanner` now accepts one column name as a string, such as `"price"`, as other `columns` selectors do. Before, it read the name letter by letter and reported an unknown column. (#180)
 - fix: `display-table(spec:)` now reports a footnote or style location key that its part does not take, such as `rows` for `column-labels`. Before, it ignored the key.
 - fix: A serialised style now accepts a `stroke` for each side, such as `(bottom: "1pt")`. Before, it failed with a Typst type error.
+- fix: When `display-table(spec:)` needs a dictionary and gets something else, such as `locations: "body"`, the error now names it. Before, it failed with a Typst error.
 - docs: The README example defines its data and passes `columns:` to `cells-column-labels`, so it compiles as written. (#150)
 - docs: Each function now has a section in the reference, with its signature and rendered examples. (#167, #168, #169, #170)
 

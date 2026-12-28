@@ -34,6 +34,8 @@ Formatters and aggregations are named from the built-ins, and row predicates are
 Comparing against `null` asks whether the cell is empty, which is the only way JSON has to spell absence.
 Keys are checked at the top level and in each descriptor, so a misspelled `columns` in a format or a style fails rather than quietly widening what it applies to.
 The same check applies to a footnote's `locations`, to the properties inside `style`, and to a row predicate.
+A descriptor is one entry of the specification, written as keys with values.
+A value of a different type, such as `"body"` for a location, is an error.
 That is the whole subset: no arithmetic, no function calls, no set tests.
 Anything more expressive belongs in a Typst specification, which keeps the schema from drifting into an expression language.
 
