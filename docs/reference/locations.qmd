@@ -11,6 +11,7 @@ description: "Keisen's location functions, the rule that separates a name from a
 A footnote row is numbered by where it lands in the footer, so `notes: 0` is the first note printed under the table.
 The footer prints the marked notes in mark order, then the unmarked ones in the order they were written.
 Marks are numbered in reading order rather than in the order the `table-footnote` calls appear, so a note written first but marking a later row prints second, behind the higher mark.
+In the rows of the table, group labels, row names, cells and summaries take their marks row by row, from left to right.
 A footnote cannot mark a footnote row: which row a note lands on is decided by numbering the marks, so a mark there would have to be numbered before the numbering it takes part in, and it is refused rather than silently ignored.
 
 A summary row answers to the label that names it and to its position within the group, so `rows: "Subtotal"` and `rows: 0` reach the same row.

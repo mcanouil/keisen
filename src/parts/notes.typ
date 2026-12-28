@@ -17,9 +17,11 @@
   mark: mark,
 )
 
-// Marks in reading order: header, then column labels and spanners, then the
-// body in display order, then the footer. Identical notes share one mark, so
-// repeating the same caveat does not renumber the table.
+// Marks in reading order: title, column spanners, column labels and stubhead,
+// then the rows as displayed, then the source notes. Group labels, stub cells,
+// body cells and summaries share the rows, so `marks.typ` gives them one rank.
+// Identical notes share one mark, so repeating the same caveat does not
+// renumber the table.
 //
 // Named from PARTS, so an order naming a part the vocabulary does not have is a
 // compile error rather than a mark nothing ever reaches. `PARTS.footnotes` is

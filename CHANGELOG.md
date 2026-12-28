@@ -19,6 +19,7 @@
 - fix: `format-currency` now shows the number of decimal places that ISO 4217 gives each currency, so KRW has none, KWD has three and CLF has four, not two. (#159)
 - fix: A cell with no format now shows a boolean as `true` or `false` and a `datetime` as an ISO 8601 date or time, not as Typst code. A duration, an array or a dictionary in such a cell is now an error, so format its column with `format()`. (#160)
 - fix: In a combined column, a value that is not a number, such as `n.e.`, now sits right after the text before it, so `(  n.e.)` becomes `(n.e.)`. (#163)
+- fix: Footnote marks now follow the rows as you read them, with group labels, row names and summaries included, so some tables get different numbers. (#165)
 - docs: The README example defines its data and passes `columns:` to `cells-column-labels`, so it compiles as written. (#150)
 
 ## 0.3.0 (2026-12-10)
