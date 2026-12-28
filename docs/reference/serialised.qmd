@@ -122,7 +122,8 @@ A location is written with `part`, `columns`, `rows`, `groups`, `spanners`, `not
 Each part takes only the arguments of its `cells-*` function.
 For example, a `column-labels` location takes `columns`, because `cells-column-labels` takes `columns`.
 A key that belongs to a different part is an error.
-A key with the value `null` is not an error, because `null` means that no value is given.
+A key with the value `null` means that no value is given.
+The key then takes its default, and a key of a different part is not an error.
 
 The nameable formatters are `format-number`, `format-integer`, `format-percent`, `format-currency`, `format-scientific`, `format-bytes`, `format-date` and `format-markup`.
 The formatters that cannot be named are `format`, `format-cell` and `format-nanoplot`: each is given a function or a renderer that holds functions, and JSON has no way to write one, so they are absent by nature rather than by omission.

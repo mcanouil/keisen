@@ -147,6 +147,14 @@
   }
 }
 
+// An operand of and, or, not is called for each row, so it is a comparison, a
+// composite, or a function that a Typst caller wrote.
+#let _operand(value, name, resolve) = {
+  if type(value) == function { return value }
+  _dictionary(value, "predicate", name)
+  resolve(value)
+}
+
 // A comparison, or and/or/not over comparisons, as a one-argument predicate.
 // Anything that is already a selector in its own right passes straight through,
 // so an index or an array of indices means what it means everywhere else.
@@ -155,17 +163,21 @@
 
   if "and" in descriptor {
     _keys(descriptor, ("and",), "predicate")
-    let parts = _list(descriptor.at("and"), "predicate", "and").map(resolve-predicate)
+    let parts = _list(descriptor.at("and"), "predicate", "and").map(
+      part => _operand(part, "an item of and", resolve-predicate),
+    )
     return row => parts.all(test => test(row))
   }
   if "or" in descriptor {
     _keys(descriptor, ("or",), "predicate")
-    let parts = _list(descriptor.at("or"), "predicate", "or").map(resolve-predicate)
+    let parts = _list(descriptor.at("or"), "predicate", "or").map(
+      part => _operand(part, "an item of or", resolve-predicate),
+    )
     return row => parts.any(test => test(row))
   }
   if "not" in descriptor {
     _keys(descriptor, ("not",), "predicate")
-    let inner = resolve-predicate(descriptor.at("not"))
+    let inner = _operand(descriptor.at("not"), "not", resolve-predicate)
     return row => not inner(row)
   }
 
@@ -595,11 +607,17 @@
     .to-dict()
 )
 
+// `null` means "not given", so the key takes its default.
+#let _given(descriptor, key, default) = {
+  let value = descriptor.at(key, default: none)
+  if value == none { default } else { value }
+}
+
 // A key of another part selects nothing, so it is refused, unless it is `null`,
 // which is how the serialised form says "not given". An unknown part
 // passes through, and `expand` reports it.
 #let _part-keys(descriptor, scope, subject) = {
-  let part = descriptor.at("part", default: PARTS.body)
+  let part = _given(descriptor, "part", PARTS.body)
   if type(part) != str or part not in PART-KEYS { return }
   let allowed = PART-KEYS.at(part)
   for key in descriptor.keys() {
@@ -616,7 +634,7 @@
 
 #let _location(descriptor) = (
   kind: "location",
-  part: descriptor.at("part", default: PARTS.body),
+  part: _given(descriptor, "part", PARTS.body),
   columns: _selector(descriptor.at("columns", default: auto)),
   rows: resolve-predicate(_selector(descriptor.at("rows", default: auto))),
   groups: _selector(descriptor.at("groups", default: auto)),
@@ -630,7 +648,7 @@
   },
   notes: _selector(descriptor.at("notes", default: auto)),
   parts: {
-    let given = descriptor.at("parts", default: TITLE-PARTS)
+    let given = _given(descriptor, "parts", TITLE-PARTS)
     if type(given) == array { given } else { (given,) }
   },
 )

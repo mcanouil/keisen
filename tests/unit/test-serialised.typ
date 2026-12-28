@@ -383,3 +383,37 @@
   )),),
   styles: ((style: (fill: "#ffffff"), part: "stubhead", columns: none, rows: none),),
 ))
+
+// A `null` in a key that the part does take is the same "not given", so it
+// gives the default that the `cells-*` function has for that argument.
+#import "../../src/locations.typ" as locations
+#let _null-location(cells) = {
+  let written = cells()
+  let given = (part: written.part)
+  for key in written.keys() {
+    if key not in ("kind", "part") { given.insert(key, none) }
+  }
+  let resolved = resolve-serialised(
+    (kind: "display-table", data: ((units: 1),), footnotes: ((note: "n", locations: given),)),
+    (data, directives, theme) => directives,
+  ).first().locations
+  for key in written.keys() {
+    assert.eq(resolved.at(key), written.at(key), message: written.part + " " + key)
+  }
+}
+#for cells in (
+  locations.cells-body, locations.cells-stub, locations.cells-stubhead, locations.cells-row-groups,
+  locations.cells-column-labels, locations.cells-column-spanners, locations.cells-title, locations.cells-summary,
+  locations.cells-grand-summary, locations.cells-source-notes, locations.cells-footnotes,
+) {
+  _null-location(cells)
+}
+
+// `part` has a default too.
+#assert.eq(
+  resolve-serialised(
+    (kind: "display-table", data: ((units: 1),), footnotes: ((note: "n", locations: (part: none)),)),
+    (data, directives, theme) => directives,
+  ).first().locations.part,
+  "body",
+)
