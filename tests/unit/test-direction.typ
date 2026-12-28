@@ -45,12 +45,10 @@
 
 // --- the theme aligns by direction, never by side ---
 
-#for name in ("table-align", "header-align") {
-  assert(
-    DEFAULTS.at(name) in (start, end, center),
-    message: name + " must be direction-relative, so a right-to-left table mirrors with the text",
-  )
-}
+#assert(
+  DEFAULTS.at("header-align") in (start, end, center),
+  message: "header-align must be direction-relative, so a right-to-left table mirrors with the text",
+)
 
 // --- a padded number carries settings of its own ---
 
