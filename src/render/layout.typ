@@ -263,9 +263,13 @@
 // The content of one summary cell, padded to its column's metrics. `style` is
 // the cell's `text` style, as `metrics` read it.
 #let summarised(spec, entry, name, metric, style: none) = {
-  let value = entry.values.at(name, default: none)
+  // A column that the summary does not cover has no key. Its cell is blank and
+  // takes no substitution, because nothing is missing there.
+  if name not in entry.values { return [] }
+  let value = entry.values.at(name)
 
-  // A substitution that covers the whole column covers its summary too.
+  // A covered column takes the substitutions that cover the whole column, also
+  // when its aggregate returns `none`.
   let substitution = substitution-for(covering(spec.substitutions, name), value)
   if substitution != none { return substitution.replacement }
 
