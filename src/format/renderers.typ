@@ -16,7 +16,8 @@
 ///! renderer written in a document works exactly as well as these four.
 
 #import "../utils/errors.typ": check, fail-type
-#import "nanoplot.typ": reading-of, series-of, values-of
+#import "nanoplot.typ": series-of, values-of
+#import "number.typ": reading-of
 
 // The ink follows the surrounding text unless a colour is given, so a plot in a
 // styled cell is drawn in that cell's colour rather than in a fixed black.

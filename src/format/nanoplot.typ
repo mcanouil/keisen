@@ -13,13 +13,7 @@
 ///! aimed at another.
 
 #import "../utils/errors.typ": check, check-domain, fail, fail-type
-
-// A number as a float, else none, NaN included.
-#let reading-of(entry) = {
-  if type(entry) not in (int, float, decimal) { return none }
-  let number = float(entry)
-  if number.is-nan() { none } else { number }
-}
+#import "number.typ": reading-of
 
 // One entry for each element, so that a reading keeps its position, and none
 // for a gap.

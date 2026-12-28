@@ -2,7 +2,7 @@
 
 #import "../data.typ": column
 #import "../format/apply.typ": matches-row
-#import "../format/number.typ": fits-decimal, plain-digits
+#import "../format/number.typ": reading-of
 #import "../utils/colour.typ": fraction-of, readable-on, resolve-colour, sample-palette
 #import "../utils/errors.typ": check, column-name, fail
 
@@ -40,29 +40,13 @@
   )
 }
 
-// Where a value sits on the scale, or none for a value the scale cannot place.
-// Nothing goes through `to-decimal`: it refuses magnitudes past 28 digits, such
-// as a p-value of 1e-40. A string reads as the float of the same value, but one
-// with no exponent and more than 28 digits is an identifier.
-#let colour-number(value) = {
-  if type(value) in (int, float, decimal) {
-    // NaN is a gap, as `is-missing` says.
-    let number = float(value)
-    return if number.is-nan() { none } else { number }
-  }
-  if type(value) != str { return none }
-  let text = plain-digits(value)
-  if text == none or (text == value and not fits-decimal(text)) { return none }
-  float(text)
-}
-
 // The domain spans every matching row in the column, not each group separately:
 // per-group scaling is one data-colour per group with a rows predicate, which
 // keeps one rule rather than adding an option.
 #let _domain(directive, rows, name) = {
   if directive.domain != auto { return directive.domain.map(float) }
   let matched = rows.filter(row => matches-row(directive.rows, row))
-  let numbers = column(matched, name).map(colour-number)
+  let numbers = column(matched, name).map(reading-of)
   // A span that ends at infinity places no value on the palette.
   let infinite = numbers.position(number => number != none and number.is-infinite())
   if infinite != none {
@@ -90,7 +74,7 @@
   for row in rows {
     if not matches-row(directive.rows, row) { continue }
     let value = row.at(name, default: none)
-    let number = colour-number(value)
+    let number = reading-of(value)
     if number == none {
       if directive.missing != none {
         styles.insert(

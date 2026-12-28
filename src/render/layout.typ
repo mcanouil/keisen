@@ -9,6 +9,7 @@
 #import "../format/compound.typ": align-compound, compound-cell, compound-metrics, split-pattern, value-marker
 #import "../format/date.typ": iso-pattern
 #import "../format/apply.typ": apply-formats, formatter-for, matches-column, reaches-group-label
+#import "../format/number.typ": reading-of
 #import "../parts/substitutions.typ": is-missing, substitution-applies
 #import "../theme/options.typ": option
 #import "../utils/errors.typ": fail
@@ -44,7 +45,7 @@
 #let infer-alignment(rows, name) = {
   let values = column(rows, name).filter(value => not is-missing(value))
   if values.len() == 0 { return start }
-  if values.all(value => type(value) in (int, float, decimal)) { end } else { start }
+  if values.all(value => reading-of(value) != none) { end } else { start }
 }
 
 // A combined column has no data of its own to infer from. When `cells` is

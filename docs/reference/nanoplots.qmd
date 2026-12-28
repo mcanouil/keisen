@@ -261,6 +261,7 @@ A renderer that reads the salary draws it:
 ## Gaps in a series {#gaps}
 
 In a series, an element that is not a number, such as `none` or NaN, is a gap.
+A string that holds a plain number, such as `"12.5"` or `"1e-05"`, is a reading, and any other string is a gap.
 The line, points and bar renderers keep the place of a gap, so the readings after it do not move.
 The line stops at a gap, and a reading with no reading beside it is a dot.
 A bar chart leaves the slot of a gap empty.
@@ -305,7 +306,8 @@ The `plain` column beside it has no axis.
 ## Value bar
 
 `nanoplot-value-bar` draws one number per cell as a bar from zero, with the number written after it.
-The number can be an integer, a float, or a decimal.
+The number can be an integer, a float, a decimal, or a string that holds a plain number, such as `"12.5"` from a CSV file.
+A value that is not a number gives an empty cell.
 The bars of a column share its domain, so their lengths can be compared.
 A gradient is sampled at the position of the value in the range from zero, so the colour and the length of a bar agree.
 For a column of fractions, give a label function, since `auto` writes 0.2 as 0.

@@ -6,7 +6,7 @@
 ///! each directive, which is what makes directive order free.
 
 #import "data.typ": column, column-names, group-rows, normalise
-#import "parts/colour.typ": colour-number
+#import "format/number.typ": reading-of
 #import "parts/spanners.typ": validate-spanners
 #import "parts/substitutions.typ": is-missing
 #import "parts/summaries.typ": infinite-columns
@@ -400,7 +400,7 @@
       for name in named(directive.columns, str) {
         let values = column(rows, name).filter(value => not is-missing(value))
         check(
-          values.len() == 0 or values.any(value => colour-number(value) != none),
+          values.len() == 0 or values.any(value => reading-of(value) != none),
           "data-colour",
           "column " + column-name(name) + " holds no number to colour",
           hint: "Name a column of numbers, or give a missing colour for the cells the scale cannot place.",

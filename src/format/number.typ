@@ -16,7 +16,7 @@
 
 // The exact largest decimal, which the rounding below measures its shift
 // against. `_limit` above is a conservative float bound that sits under it, and
-// `fits-decimal` closes the gap between the two by counting digits.
+// `_fits` closes the gap between the two by counting digits.
 #let _decimal-max = decimal("79228162514264337593543950335")
 
 #let _NUMERIC = regex("^([+-]?)([0-9]+)(?:\.([0-9]+))?(?:[eE]([+-]?[0-9]+))?$")
@@ -51,7 +51,7 @@
 
 // Digits a decimal literal would need, counting the fractional ones that a
 // leading run of zeroes pushes beyond the scale.
-#let fits-decimal(text) = {
+#let _fits(text) = {
   let parts = text.trim("-", at: start).trim("+", at: start).split(".")
   let integer = parts.first().trim("0", at: start)
   let fraction = if parts.len() > 1 { parts.at(1) } else { "" }
@@ -70,15 +70,32 @@
     let text = str(value)
     // Exponent forms are the scientific formatter's business, not this one's.
     if "e" in text or "E" in text { return none }
-    if not fits-decimal(text) { return none }
+    if not _fits(text) { return none }
     return decimal(text)
   }
   if kind == str {
     let text = plain-digits(value)
-    if text == none or not fits-decimal(text) { return none }
+    if text == none or not _fits(text) { return none }
     return decimal(text)
   }
   none
+}
+
+// A cell value as the float that alignment, colours and nanoplots read, or none
+// for a gap, NaN included, and for a value that is not a number.
+//
+// A magnitude past what a decimal holds, such as a p-value of 1e-40, reads here
+// although `to-decimal` refuses it. A string of more than 28 digits with no
+// exponent does not: it is an identifier.
+#let reading-of(value) = {
+  if type(value) in (int, float, decimal) {
+    let number = float(value)
+    return if number.is-nan() { none } else { number }
+  }
+  if type(value) != str { return none }
+  let text = plain-digits(value)
+  if text == none or (text == value and not _fits(text)) { return none }
+  float(text)
 }
 
 // Even without an int to divide: halving an even number lands on a whole one,

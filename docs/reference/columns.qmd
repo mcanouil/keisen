@@ -74,7 +74,7 @@ A label for that column sets its header, the stubhead.
 `columns-align(alignment, columns: auto)`
 
 Use this function to change the alignment that Keisen infers from the data.
-See [What `columns-align` reaches](#what-columns-align-reaches) for the columns that accept an alignment.
+See [How Keisen infers an alignment](#inferred-alignment) for the rule, and [What `columns-align` reaches](#what-columns-align-reaches) for the columns that accept an alignment.
 
 | Argument | Default | Meaning |
 | --- | --- | --- |
@@ -103,6 +103,21 @@ If two directives name the same column, the last one wins.
   columns-width((region: 6em, city: 6em, units: 6em, price: 6em)),
   columns-align(center),
   columns-align(start, columns: "region"),
+)
+```
+
+Identifiers made of digits read as numbers, so their column sits at the end edge.
+Give `start` to keep it at the start edge.
+
+```{typst}
+//| echo: true
+//| alt: "A table of two sites. The site codes 00123 and 00045 sit at the start edge, and the counts 1200 and 87 sit at the end edge."
+#display-table(
+  (
+    (site: "00123", count: "1200"),
+    (site: "00045", count: "87"),
+  ),
+  columns-align(start, columns: "site"),
 )
 ```
 
@@ -341,6 +356,32 @@ With either option, keisen does not call the pattern with markers.
 Use `align: false` for a pattern that cannot take a marker, for example one that converts a value with `float(value.text)`.
 
 A combined column cannot be summarised, because content has no total.
+
+## How Keisen infers an alignment {#inferred-alignment}
+
+A column sits at the end edge when it has at least one value and all its values are numbers.
+Any other column sits at the start edge.
+Missing values, such as `none` and an empty string, do not count.
+The column label follows its column.
+
+A string that holds a plain number, such as `"12.5"` or `"1e-05"`, counts as a number.
+Thus a column of numbers from `csv()` sits at the end edge, with or without a formatter.
+The alignment does not change the text of a string: `"00123"` keeps its zeros, and `"-3"` keeps its hyphen.
+Without a formatter, the decimal separators of a column of strings do not line up.
+
+These strings are not numbers, and one of them puts its column at the start edge:
+
+- A word, such as `"n/a"`.
+- A date, such as `"2026-01-02"`.
+- A number with spaces or a group separator, such as `"12 345"` or `"1,234"`.
+- A number with no digit on one side of the point, such as `".5"` or `"5."`.
+- A string of more than 28 digits with no exponent.
+- A number with an exponent that a float cannot hold, such as `"1e400"`.
+
+Years, postcodes, telephone numbers such as `"+33612345678"`, and codes such as `"1e5"` have the form of a number, so they count as numbers.
+Use [`columns-align`](#columns-align) with `start` for a column of identifiers.
+
+The stub does not follow this rule: it stays at the start edge.
 
 ## What `columns-align` reaches
 
