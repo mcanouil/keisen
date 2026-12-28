@@ -16,6 +16,7 @@
   sign: false,
   rounding: "half-up",
   negative-zero: false,
+  negative: "minus",
 )
 
 #let written(value, count) = {

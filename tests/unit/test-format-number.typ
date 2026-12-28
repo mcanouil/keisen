@@ -45,6 +45,7 @@
   sign: false,
   rounding: "half-up",
   negative-zero: false,
+  negative: "minus",
 )
 
 #let slots = format-value(1234.5, options)

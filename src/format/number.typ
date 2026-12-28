@@ -201,8 +201,7 @@
   let written = options.at("infinity", default: none)
   if written == none or value not in (float.inf, -float.inf) { return none }
   if value != -float.inf { return written }
-  // Scientific notation and byte sizes have no `negative` option.
-  if options.at("negative", default: "minus") == "parentheses" { [(] + written + [)] } else { [#"\u{2212}"] + written }
+  if options.negative == "parentheses" { [(] + written + [)] } else { [#"\u{2212}"] + written }
 }
 
 #let format-value(value, options) = {
@@ -258,9 +257,9 @@
   let signed = negative and (not zero or options.negative-zero)
   // Accounting form: `(` takes the sign slot and `)` ends the suffix slot, so
   // the digits stay aligned with the positive rows.
-  let parentheses = signed and options.at("negative", default: "minus") == "parentheses"
+  let parentheses = signed and options.negative == "parentheses"
   let suffix = options.at("suffix", default: none)
-  if parentheses { suffix = if suffix == none { [)] } else { suffix + [)] } }
+  if parentheses { suffix += [)] }
   let sign = if parentheses {
     "("
   } else if signed {
