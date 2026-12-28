@@ -9,6 +9,8 @@
 - fix: In `data-colour`, NaN is a gap and takes the `missing` colour, which now accepts a hex string. An infinite value with an automatic domain, even in a column of only infinities, and a domain with an infinite or NaN edge are now clear errors. (#155)
 - fix: Text on a translucent fill is now black or white according to how the fill looks over a white page, so a pale fill keeps black text. (#155)
 - fix: On a table with no stub, a summary that names the first column now shows its value there. The label moves to a column of its own. (#156)
+- fix: A gap in a nanoplot series now keeps its place, so a series with `none` or NaN keeps its length and can change shape. An infinite reading, from a custom renderer and with an explicit `domain` too, and a `domain` that is not two finite numbers are now errors. (#157)
+- fix: A `nanoplot-line` sparkline is now drawn at its true height in a vertically aligned cell, such as with `cell-vertical-align: horizon`. (#157)
 - docs: The README example defines its data and passes `columns:` to `cells-column-labels`, so it compiles as written. (#150)
 
 ## 0.3.0 (2026-12-10)

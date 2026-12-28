@@ -14,12 +14,18 @@
 
 #import "../utils/errors.typ": check, fail, fail-type
 
-#let values-of(value) = {
+// One entry for each element, so that a reading keeps its position: none for a
+// gap, which is any element that is not a number, NaN included.
+#let series-of(value) = {
   if type(value) != array { return () }
-  value
-    .filter(entry => type(entry) in (int, float, decimal))
-    .map(entry => float(entry))
+  value.map(entry => {
+    if type(entry) not in (int, float, decimal) { return none }
+    let number = float(entry)
+    if number.is-nan() { none } else { number }
+  })
 }
+
+#let values-of(value) = series-of(value).filter(entry => entry != none)
 
 // A renderer's readings of one cell value. The renderer may be written in a
 // document, so what it returns is checked before the core counts or spans it.
@@ -31,6 +37,15 @@
     "readings must return an array of numbers",
     value: numbers,
     hint: "Return () for a value the renderer cannot read.",
+  )
+  // A renderer written in a document can return NaN, which is a gap here too.
+  let numbers = numbers.filter(entry => not float(entry).is-nan())
+  check(
+    numbers.all(entry => not float(entry).is-infinite()),
+    "format-nanoplot",
+    "readings must be finite",
+    value: numbers,
+    hint: "Replace the infinite reading, or write none to leave a gap.",
   )
   numbers
 }
@@ -101,6 +116,20 @@
       hint: "Give none for no axis.",
     )
   }
+  check(
+    domain == auto
+      or (
+        type(domain) == array
+          and domain.len() == 2
+          and domain.all(edge => (
+            type(edge) in (int, float, decimal) and not float(edge).is-nan() and not float(edge).is-infinite()
+          ))
+      ),
+    "format-nanoplot",
+    "domain must be auto or a low and a high",
+    value: domain,
+    hint: "Write domain: (0, 100), or leave it auto to span the data.",
+  )
   // A fractional width would have to be resolved inside the cell with layout(),
   // which forbids page breaking there; em and pt need no such thing.
   for (name, size) in (("width", width), ("height", height)) {

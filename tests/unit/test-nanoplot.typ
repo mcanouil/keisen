@@ -4,10 +4,11 @@
 
 #import "../../lib.typ": (
   aggregate-count, format-nanoplot, grand-summary-rows, nanoplot-bar, nanoplot-line, nanoplot-points,
-  table-stub,
+  nanoplot-value-bar, table-stub,
 )
 #import "../../src/format/apply.typ": apply-formats, nanoplot-columns
-#import "../../src/format/nanoplot.typ": nanoplot-cell, shared-domain
+#import "../../src/format/nanoplot.typ": nanoplot-cell, series-of, shared-domain, values-of
+#import "../../src/format/renderers.typ": _fractions
 #import "../../src/parts/summaries.typ": summary-values
 #import "../../src/spec.typ": build-spec
 
@@ -123,3 +124,17 @@
 // tests/expect-fail/ holds the refusals, one per series: whether a gap is usable
 // does not depend on the data.
 #assert.eq((nanoplot-bar(gap: 30%).draw)((), width: 4em, height: 0.8em), box(width: 4em, height: 0.8em))
+
+// A gap keeps its place in the series, so the readings after it do not move.
+#assert.eq(series-of((1, none, 3, float.nan, 5)), (1.0, none, 3.0, none, 5.0))
+#assert.eq(values-of((1, none, 3, float.nan, 5)), (1.0, 3.0, 5.0))
+#assert.eq(series-of(none), ())
+#let across(series) = _fractions(series, 1.0, 5.0).map(point => if point != none { point.first() })
+#let full = across((1.0, 2.0, 3.0, 5.0))
+#assert.eq(across((1.0, none, 3.0, 5.0)), (full.at(0), none, full.at(2), full.at(3)))
+
+// A renderer written in a document may return NaN, which is a gap and no part
+// of the domain.
+#assert.eq(shared-domain((none,), value => (1.0, float.nan, 3.0)), (1.0, 3.0))
+#assert.eq(nanoplot-cell(directive.nanoplot, (0.9, 2.1), 4em)((float.nan, none)), [])
+#assert.eq((nanoplot-value-bar().readings)(float.nan), ())
