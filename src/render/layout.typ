@@ -7,9 +7,11 @@
 #import "../data.typ": column
 #import "../format/align.typ": align-slots, fitted, styled-metrics
 #import "../format/compound.typ": align-compound, compound-metrics, split-matches, split-pattern, value-marker
+#import "../format/date.typ": iso-pattern
 #import "../format/apply.typ": apply-formats, formatter-for, matches-column, reaches-group-label
 #import "../parts/substitutions.typ": is-missing, substitution-applies
 #import "../theme/options.typ": option
+#import "../utils/errors.typ": fail
 
 // Directives that cover a whole column rather than picking rows out of it.
 //
@@ -93,6 +95,10 @@
   alignments.at(0, default: start)
 }
 
+// The types that Typst can only print as code, with the article that the error
+// message needs.
+#let _NO-DISPLAY = (duration: "a duration", array: "an array", dictionary: "a dictionary")
+
 // Built-in formatters return the alignment dictionary rather than content, so
 // the slots can be padded to line a column up on its separator. Always returns
 // content: a cell holds content, and an unformatted column still carries
@@ -115,6 +121,17 @@
     if value.exponent != none { pieces.push([#(value.exponent)]) }
     if value.suffix != none { pieces.push([#(value.suffix)]) }
     return pieces.join()
+  }
+  if type(value) == bool { return [#repr(value)] }
+  if type(value) == datetime { return [#value.display(iso-pattern(value))] }
+  let kind = repr(type(value))
+  if kind in _NO-DISPLAY {
+    fail(
+      "display-table",
+      "a cell holds " + _NO-DISPLAY.at(kind) + ", which has no display of its own",
+      value: value,
+      hint: "Name the column in format() and return the text to show.",
+    )
   }
   [#value]
 }

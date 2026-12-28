@@ -48,6 +48,15 @@
   none
 }
 
+// The ISO 8601 pattern for the parts that a datetime holds. A datetime with a
+// date only, or a time only, cannot display the other part.
+#let iso-pattern(moment) = {
+  let patterns = ()
+  if moment.year() != none { patterns.push("[year]-[month]-[day]") }
+  if moment.hour() != none { patterns.push("[hour]:[minute]:[second]") }
+  patterns.join(" ")
+}
+
 // `pattern` is Typst's own, so anything `datetime.display` accepts works here.
 // An invalid pattern is reported by Typst rather than pre-checked: its grammar
 // is Typst's to define, and duplicating it here would drift.
