@@ -196,8 +196,6 @@
 
 // The options no test gives a value, in the order they are declared.
 #let UNCOVERED = (
-  "table-font",
-  "table-font-size",
   "table-align",
   "breakable",
   "header-title-size",
