@@ -4,6 +4,7 @@
 ///! final column order, so it is checked once on the folded spec: a
 ///! `columns-move` may legally be written after the spanner it rearranges.
 
+#import "../format/apply.typ": named
 #import "../utils/columns.typ": check-addressable
 #import "../utils/errors.typ": check
 #import "stub.typ": stub-column-names
@@ -27,6 +28,10 @@
 
 #let validate-spanners(spec) = {
   let index = _index-of(spec.columns)
+  // One column name may be a string. Every later reader, here and in the
+  // renderer, takes an array, so the name is put in one first.
+  spec.spanners = spec.spanners.map(spanner => (..spanner, columns: named(spanner.columns, str)))
+
   // One entry per level, naming the spanner that already claimed each column.
   let claimed = (:)
 

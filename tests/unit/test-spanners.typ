@@ -63,3 +63,10 @@
 
 // No spanners, no rows.
 #assert.eq(spanner-rows(build-spec(data, (), (:))), ())
+
+// One column name is read as a string, as every other `columns` selector reads
+// it, and not as the characters that spell it.
+#let single = build-spec(data, (table-spanner([Cost], "price"),), (:))
+#assert.eq(single.spanners.first().columns, ("price",))
+#assert.eq(spanner-rows(single).first().cells.map(cell => cell.span), (1, 1, 1))
+#assert.eq(spanner-rows(single).first().cells.last().label, [Cost])
