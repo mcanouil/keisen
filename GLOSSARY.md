@@ -33,7 +33,8 @@ Doc-only: this file documents names already in the code, it does not change any.
 | fits | per-style slot widths | `(style, fraction, exponent)` for each text style in a numeric column; part of the metrics `styled-metrics` returns. |
 | value marker | stand-in for a combine source | Text holding the index between two U+F8FF characters; a combine pattern is called with one per source so its output can be split. |
 | glue | text between combined values | The pattern content between two values; starts right after its value, and lines up with other rows only where their values are the same width. |
-| compound cell | a split combined cell | `(kind: "compound", pieces, real)`: value and glue pieces, plus the pattern's own output to fall back on. |
+| compound cell | a split combined cell | `(kind: "compound", pieces, base, full, real)`: value and glue pieces, the pieces of a row that has every value, whether this row is one, and the pattern's own output to fall back on. |
+| full row | combined row with every value | A row whose pieces are those of `base`; a row that lacks a value is not full, and its glue never widens the column. |
 | selector | column, row, or group filter | `auto`, a name, an array, or a one-argument predicate. |
 | renderer | nanoplot renderer | A dictionary `(kind: "nanoplot-renderer", draw, readings, axis)`; `nanoplot-line()` and its siblings build one. |
 | readings | numbers in a cell value | What a renderer's `readings` function returns; the column's shared domain spans them. |

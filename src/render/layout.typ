@@ -5,8 +5,8 @@
 ///! cells together; nothing here knows what a `table.cell` is.
 
 #import "../data.typ": column
-#import "../format/align.typ": align-slots, fitted, styled-metrics
-#import "../format/compound.typ": align-compound, compound-metrics, split-matches, split-pattern, value-marker
+#import "../format/align.typ": align-slots, fitted, is-number, styled-metrics
+#import "../format/compound.typ": align-compound, compound-cell, compound-metrics, split-pattern, value-marker
 #import "../format/date.typ": iso-pattern
 #import "../format/apply.typ": apply-formats, formatter-for, matches-column, reaches-group-label
 #import "../parts/substitutions.typ": is-missing, substitution-applies
@@ -107,7 +107,7 @@
   if value == none { return [] }
   if type(value) == content { return value }
   if type(value) == dictionary and value.at("kind", default: none) == "compound" { return value.real }
-  if type(value) == dictionary and value.at("kind", default: none) == "number" {
+  if is-number(value) {
     let digits = value.integer + value.separator + value.fraction
     // Only the slots that carry something are joined, so a plain number stays
     // one piece of content rather than becoming a sequence padded with empties.
@@ -147,9 +147,7 @@
 // and glue. With decimal alignment off, for the table or for this combine with
 // `align: false`, it is not, so a pattern that cannot take a marker still has a
 // way to run. The markers are the same in every row, so one call serves the whole
-// column. A row keeps the split, as a compound cell, only when putting its own
-// values back gives what the pattern returned for them; a pattern that branches
-// on its values keeps its real output in the rows the split does not describe.
+// column. `compound-cell` decides which rows keep the split.
 #let column-cells(spec) = {
   let formatted(name) = apply-formats(
     spec.data,
@@ -172,17 +170,7 @@
     let pieces = if aligned { split-pattern(marked, sources.len()) } else { none }
     range(spec.data.len()).map(position => {
       let values = sources.map(cells => cells.at(position))
-      let contents = values.map(slots-to-content)
-      let real = (directive.pattern)(..contents)
-      // A cell of words has no separator to line up on, and padding each word
-      // to the widest in the column would only open gaps between them.
-      let numeric = values.any(value => type(value) == dictionary and value.at("kind", default: none) == "number")
-      if pieces == none or not numeric or not split-matches(marked, real, contents) { return real }
-      (
-        kind: "compound",
-        pieces: pieces.map(piece => if piece.kind == "value" { piece + (value: values.at(piece.index)) } else { piece }),
-        real: real,
-      )
+      compound-cell(directive.pattern, marked, pieces, values, values.map(slots-to-content))
     })
   })
 }

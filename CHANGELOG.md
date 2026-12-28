@@ -5,6 +5,7 @@
 - feat: Add the `keisen` Claude Code plugin and skill, which teach coding agents to author Keisen tables against the reference pages.
 - feat: `format-date` now accepts ISO 8601 strings with a UTC offset, such as `+02:00`, and shows the time as written. A time-only `datetime` now shows as hours, minutes and seconds, not as a Typst error. (#161)
 - feat: `format-number`, `format-integer`, `format-percent` and `format-currency` accept `negative: "parentheses"`, so a negative value or total can show as `(1 500.25)`, as in accounts. (#162)
+- feat: In a combined column, a pattern can now drop a missing value, as in `if error == [] { estimate } else [#estimate (#error)]`. The estimate in that row stays in line with the others. (#163)
 - fix: Numbers stay aligned when a table sets `table-font` or `table-font-size`, or uses `theme-compact`. They no longer wrap, overlap or leave gaps. (#153)
 - fix: In a column with a bold row, the unit or exponent of a regular row sits right beside its digits. (#154)
 - fix: Numeric strings, such as a CSV column, now take the colours of `data-colour`, under `columns: auto` too. A named column with no number is now an error. (#155)
@@ -16,6 +17,7 @@
 - fix: A later `table-style` now keeps the `text` settings and the `stroke` or `inset` sides of an earlier one, so a red text colour no longer drops the bold set before it. (#158)
 - fix: `format-currency` now shows the number of decimal places that ISO 4217 gives each currency, so KRW has none, KWD has three and CLF has four, not two. (#159)
 - fix: A cell with no format now shows a boolean as `true` or `false` and a `datetime` as an ISO 8601 date or time, not as Typst code. A duration, an array or a dictionary in such a cell is now an error, so format its column with `format()`. (#160)
+- fix: In a combined column, a value that is not a number, such as `n.e.`, now sits right after the text before it, so `(  n.e.)` becomes `(n.e.)`. (#163)
 - docs: The README example defines its data and passes `columns:` to `cells-column-labels`, so it compiles as written. (#150)
 
 ## 0.3.0 (2026-12-10)
