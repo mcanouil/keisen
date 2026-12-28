@@ -22,7 +22,7 @@
 - fix: In a combined column, a value that is not a number, such as `n.e.`, now sits right after the text before it, so `(  n.e.)` becomes `(n.e.)`. (#163)
 - fix: Footnote marks now follow the rows as you read them, with group labels, row names and summaries included, so some tables get different numbers. (#165)
 - docs: The README example defines its data and passes `columns:` to `cells-column-labels`, so it compiles as written. (#150)
-- docs: The reference now has a section with rendered examples for each function, starting with the column directives. (#167)
+- docs: The column reference now has a section with rendered examples for each function. (#167)
 
 ## 0.3.0 (2026-12-10)
 

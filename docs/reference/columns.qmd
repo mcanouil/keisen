@@ -56,8 +56,8 @@ Name each column and give its label as content.
 )
 ```
 
-The stub is the column of row names, and its header is the stubhead.
-A label for the row name column sets the stubhead.
+The stub is the column of row names.
+A label for that column sets its header, the stubhead.
 
 ```{typst}
 //| echo: true
@@ -111,7 +111,8 @@ If two directives name the same column, the last one wins.
 `columns-width(widths)`
 
 Use this function to fix the width of a column.
-A column that you do not name takes the width of its content.
+In a table with no set width, a column that you do not name takes the width of its content.
+A nanoplot column always takes the width of its plot.
 
 | Argument | Default | Meaning |
 | --- | --- | --- |
@@ -128,15 +129,16 @@ Give a length for each column that you want to size.
 )
 ```
 
-A fraction, such as `1fr`, takes a share of the space that is left in a table with a set width.
+In a table with a set width, the columns that you do not name share the space equally, one fraction each.
+Thus `2fr` makes the city column twice as wide as each of them.
 
 ```{typst}
 //| echo: true
-//| alt: "A table twelve centimetres wide, where the city column takes all the spare space."
+//| alt: "A table twelve centimetres wide, where the city column is twice as wide as each other column."
 #display-table(
   sales,
   table-options(table-width: 12cm),
-  columns-width((city: 1fr)),
+  columns-width((city: 2fr)),
 )
 ```
 
@@ -305,9 +307,7 @@ Other elements, such as `box`, `pad` or `footnote`, can add space of their own, 
 Keisen then calls the pattern with the real values of each row, as it always does.
 If the split gives the same content as this call, the cell lines up.
 
-A pattern can drop the brackets around a value that is missing, as the third example of [`columns-combine`](#columns-combine) shows.
-
-The split does not describe a row with a missing error.
+The split does not describe a row with a missing error, as in the [pattern that drops its brackets](#columns-combine).
 Keisen then calls the pattern one more time for that row, with a marker for each number and the real content for each other value.
 The estimate stays in line with the other estimates, and the row shows no empty brackets.
 A table from serialised data gives its pattern as a template, such as `"{1} ({2})"`.
