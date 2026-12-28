@@ -151,6 +151,7 @@
   source("test-label-alignment.typ"),
   source("test-locations-footnotes.typ"),
   source("test-locations.typ"),
+  source("test-marks-absent-parts.typ"),
   source("test-marks-order.typ"),
   source("test-marks.typ"),
   source("test-nanoplot.typ"),
