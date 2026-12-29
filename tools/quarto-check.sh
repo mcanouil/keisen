@@ -34,7 +34,8 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "${REPO_ROOT}"
 
-OUT_DIR="${OUT_DIR:-/tmp/keisen-check}"
+# shellcheck source=tools/out-dir.sh
+source tools/out-dir.sh
 STAGE="${OUT_DIR}/quarto"
 
 # Loudly, rather than as a skip. A check that passes on a machine without the

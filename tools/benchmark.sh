@@ -32,7 +32,9 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "${REPO_ROOT}"
 
-OUT_DIR="${OUT_DIR:-/tmp/keisen-check}"
+# Without OUT_DIR, each run gets a private directory. It stays after the run,
+# because it holds the record.
+OUT_DIR="${OUT_DIR:-$(mktemp -d "${TMPDIR:-/tmp}/keisen-benchmark.XXXXXX")}"
 mkdir -p "${OUT_DIR}"
 
 # The small size carries the fixed cost of starting the compiler and resolving

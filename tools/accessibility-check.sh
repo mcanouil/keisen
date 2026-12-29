@@ -139,8 +139,8 @@ if [[ $# -gt 0 ]]; then
   exit 2
 fi
 
-OUT_DIR="${OUT_DIR:-/tmp/keisen-check}"
-mkdir -p "${OUT_DIR}"
+# shellcheck source=tools/out-dir.sh
+source tools/out-dir.sh
 
 shopt -s nullglob
 

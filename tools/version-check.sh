@@ -26,7 +26,7 @@ package_description() {
   local toml="$1" readme_file="$2" quarto="$3" webmanifest_file="$4"
   local manifest readme site webmanifest offenders=()
 
-  manifest="$(sed -n 's/^description[[:space:]]*=[[:space:]]*"\(.*\)"[[:space:]]*$/\1/p' "${toml}" | head -1)"
+  manifest="$(sed -n 's/^description[[:space:]]*=[[:space:]]*"\(.*\)"[[:space:]]*$/\1/p' "${toml}" | sed -n '1p')"
   readme="$(awk '/^[[:space:]]*$/ || /^#/ || /^!/ || /^\[/ || /^</ { next } { print; exit }' \
     "${readme_file}" | tr -d '*')"
   # The site description is read inside the `website:` block alone, since Quarto
@@ -39,7 +39,7 @@ package_description() {
     -e 's/^[[:space:]]\{1,\}description:[[:space:]]*"\(.*\)"[[:space:]]*$/\1/p' \
     -e "s/^[[:space:]]\{1,\}description:[[:space:]]*'\(.*\)'[[:space:]]*\$/\1/p" \
     -e 's/^[[:space:]]\{1,\}description:[[:space:]]*\([^"'"'"'[:space:]].*[^[:space:]]\)[[:space:]]*$/\1/p' |
-    head -1)"
+    sed -n '1p')"
 
   if grep -qE '^[[:space:]]+description:' <<<"${block}" && [[ -z "${site}" ]]; then
     printf 'description: %s carries a website description this cannot read\n' "${quarto}" >&2
@@ -47,7 +47,7 @@ package_description() {
     return 1
   fi
   webmanifest="$(sed -n 's/^[[:space:]]*"description":[[:space:]]*"\(.*\)",\{0,1\}[[:space:]]*$/\1/p' \
-    "${webmanifest_file}" | head -1)"
+    "${webmanifest_file}" | sed -n '1p')"
 
   if [[ -z "${manifest}" ]]; then
     printf 'description: %s carries no description\n' "${toml}" >&2
@@ -127,7 +127,7 @@ manifest_categories() {
 released_on() {
   local changelog="$1" version="$2"
   local heading="${version//./\\.}"
-  sed -n "s/^## ${heading} (\([0-9]\{4\}-[0-9]\{2\}-[0-9]\{2\}\))$/\1/p" "${changelog}" | head -1
+  sed -n "s/^## ${heading} (\([0-9]\{4\}-[0-9]\{2\}-[0-9]\{2\}\))$/\1/p" "${changelog}" | sed -n '1p'
 }
 
 citation_date() {
@@ -150,7 +150,7 @@ citation_date() {
     -e "s/${key}${day}${tail}/\1/p" \
     -e "s/${key}'${day}'${tail}/\1/p" \
     -e "s/${key}\"${day}\"${tail}/\1/p" \
-    "${citation}" | head -1)"
+    "${citation}" | sed -n '1p')"
 
   # The key is read the same loose way on both sides, since YAML accepts a space
   # before the colon and a reader that missed it would report the field absent.
@@ -485,7 +485,7 @@ if [[ "${manifest}" != "${citation}" ]]; then
   exit 1
 fi
 
-plugin="$(sed -nE 's/^[[:space:]]*"version"[[:space:]]*:[[:space:]]*"([^"]+)".*/\1/p' .claude-plugin/plugin.json | head -1)"
+plugin="$(sed -nE 's/^[[:space:]]*"version"[[:space:]]*:[[:space:]]*"([^"]+)".*/\1/p' .claude-plugin/plugin.json | sed -n '1p')"
 if [[ "${manifest}" != "${plugin}" ]]; then
   printf 'version: typst.toml and .claude-plugin/plugin.json disagree\n' >&2
   printf '  typst.toml:                   %s\n' "${manifest}" >&2

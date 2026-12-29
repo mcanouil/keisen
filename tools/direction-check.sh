@@ -32,8 +32,8 @@ export LC_ALL=C
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "${REPO_ROOT}"
 
-OUT_DIR="${OUT_DIR:-/tmp/keisen-check}"
-mkdir -p "${OUT_DIR}"
+# shellcheck source=tools/out-dir.sh
+source tools/out-dir.sh
 
 # Refused rather than ignored. `--recrod` would otherwise run the verification
 # and print `direction: ok`, reporting success at the job the caller thought
