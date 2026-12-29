@@ -232,7 +232,8 @@ Each value is rounded to a whole number.
 )
 ```
 
-With `compact: true`, a number with a unit keeps one decimal place, as [Compact numbers](#compact-numbers) explains.
+`format-integer(compact: true)` keeps one decimal place for a value with a unit, so `1500` shows as `1.5K`, and `format-number(decimals: 0, compact: true)` gives `2K`.
+See [Compact numbers](#compact-numbers).
 
 ## `format-percent` {#format-percent}
 

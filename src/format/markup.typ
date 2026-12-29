@@ -5,12 +5,12 @@
 ///! carries emphasis it could not express as content.
 
 #import "../utils/errors.typ": fail-type
-#import "number.typ": format
+#import "number.typ": format-directive
 
 // `eval` cannot be attempted speculatively, since Typst has no `try`, so a
 // string that is not valid markup is reported by Typst itself. The type is
 // checked here, which is the part this package can answer for.
-#let format-markup(columns, rows: auto) = format(
+#let format-markup(columns, rows: auto) = format-directive(
   columns,
   rows: rows,
   scope: "format-markup",

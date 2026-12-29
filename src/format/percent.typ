@@ -1,7 +1,7 @@
 ///! Percentage formatting.
 
 #import "../utils/errors.typ": check-type
-#import "number.typ": format-number, forward-decimals
+#import "number.typ": forward-decimals, number-directive, refuse-private
 
 // `scale: 100` suits a proportion; pass `scale: 1` when the values already sit
 // on a 0 to 100 range.
@@ -16,10 +16,11 @@
   space: true,
   ..options
 ) = {
+  refuse-private("format-percent", options)
   check-type("format-percent", "symbol", symbol, (str, std.symbol, content, none), "a string, a symbol, content or none")
   check-type("format-percent", "space", space, bool, "a boolean")
 
-  format-number(
+  number-directive(
     columns,
     rows: rows,
     decimals: forward-decimals(decimals, options, 1),

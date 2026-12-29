@@ -7,7 +7,7 @@
 ///! width.
 
 #import "../utils/errors.typ": check-type, fail-enum
-#import "number.typ": format-number, forward-decimals
+#import "number.typ": forward-decimals, number-directive, refuse-private
 
 // The currencies worth spelling. Anything else is written as its code, which is
 // what a reader would accept and what an unknown symbol could not be.
@@ -38,6 +38,7 @@
   space: auto,
   ..options
 ) = {
+  refuse-private("format-currency", options)
   if position not in (start, end) {
     fail-enum("format-currency", "position", position, ("start", "end"))
   }
@@ -63,7 +64,7 @@
     mark + sym.space.nobreak
   }
 
-  format-number(
+  number-directive(
     columns,
     rows: rows,
     // The currency's own count yields to `significant`: see `forward-decimals`

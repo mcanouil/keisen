@@ -419,10 +419,24 @@
   in-units(number, decimal(1000), _COMPACT-UNITS.len(), options, render)
 }
 
-// `columns` is a required positional argument throughout the format family:
-// Typst positional parameters cannot carry defaults, so "every column" is
-// written explicitly as `auto`.
-#let format(columns, function, rows: auto, scope: "format") = (
+// What the formatters set for each other. A caller who names one of these gets
+// an error of this package, not the "unexpected argument" of Typst.
+#let _PRIVATE-OPTIONS = ("scope", "exponent", "unit-place")
+
+#let refuse-private(scope, options) = {
+  for (name, value) in options.named() {
+    check(
+      name not in _PRIVATE-OPTIONS,
+      scope,
+      "unknown option " + name,
+      value: value,
+      hint: "See the reference for the options that this formatter takes.",
+    )
+  }
+}
+
+// The directive behind `format` and the formatters built on it.
+#let format-directive(columns, function, rows: auto, scope: "format") = (
   kind: "format",
   columns: columns,
   rows: rows,
@@ -432,6 +446,14 @@
   // not have reports under `format-date` rather than under `format`.
   scope: scope,
 )
+
+// `columns` is a required positional argument throughout the format family:
+// Typst positional parameters cannot carry defaults, so "every column" is
+// written explicitly as `auto`.
+#let format(columns, function, rows: auto, ..options) = {
+  refuse-private("format", options)
+  format-directive(columns, function, rows: rows, ..options)
+}
 
 // What a directive was given, or what the theme says when it was given `auto`.
 // Written out at eight sites across this file, `scientific.typ` and `bytes.typ`,
@@ -577,7 +599,8 @@
   }
 }
 
-#let format-number(
+// The directive behind `format-number` and the formatters built on it.
+#let number-directive(
   columns,
   rows: auto,
   // `auto` here is the formatter's own count, two decimal places, and not the
@@ -600,11 +623,10 @@
   negative: "minus",
   // Writes a large number with a unit: K, M, B or T.
   compact: false,
-  // For the formatters of this family only: see `_compact-value`.
+  // See `_compact-value`.
   unit-place: false,
   prefix: none,
   suffix: none,
-  exponent: none,
   infinity: none,
   // Named by whichever formatter in the family called, so a failure reports the
   // function the caller actually wrote.
@@ -636,9 +658,6 @@
     value: places,
     hint: "Use significant to round to fewer digits.",
   )
-  if type(unit-place) != bool {
-    fail-type(scope, "unit-place", unit-place, "a boolean")
-  }
   // A compact number takes one place of its own, not two.
   let own-places = compact and decimals == auto and significant == none
   if own-places { places = 1 }
@@ -653,7 +672,7 @@
         scope: scope,
         prefix: prefix,
         suffix: suffix,
-        exponent: exponent,
+        exponent: none,
         infinity: infinity,
         decimals: places,
         significant: significant,
@@ -677,6 +696,47 @@
   )
 }
 
+#let format-number(
+  columns,
+  rows: auto,
+  decimals: auto,
+  significant: none,
+  grouping: 3,
+  group-separator: auto,
+  decimal-separator: auto,
+  scale: 1,
+  sign: false,
+  rounding: auto,
+  negative-zero: false,
+  negative: "minus",
+  compact: false,
+  prefix: none,
+  suffix: none,
+  infinity: none,
+  ..options
+) = {
+  refuse-private("format-number", options)
+  number-directive(
+    columns,
+    rows: rows,
+    decimals: decimals,
+    significant: significant,
+    grouping: grouping,
+    group-separator: group-separator,
+    decimal-separator: decimal-separator,
+    scale: scale,
+    sign: sign,
+    rounding: rounding,
+    negative-zero: negative-zero,
+    negative: negative,
+    compact: compact,
+    prefix: prefix,
+    suffix: suffix,
+    infinity: infinity,
+    ..options,
+  )
+}
+
 // Forwarded options come after `decimals`, and a later named argument wins, so
 // a decimal count is refused rather than quietly turning integers into
 // fractions.
@@ -693,6 +753,7 @@
       hint: "Name several columns as an array, such as (\"units\", \"stock\").",
     )
   }
+  refuse-private("format-integer", options)
   let named = options.named()
   check(
     named.at("decimals", default: auto) == auto and named.at("significant", default: none) == none,
@@ -702,10 +763,10 @@
   )
   // Forwarded options come after `decimals: 0`, and a later named argument wins,
   // so a key that asked for nothing is dropped rather than passed on: `auto`
-  // reaching format-number would resolve to its own two places.
+  // reaching number-directive would resolve to its own two places.
   let forwarded = (:)
   for (key, value) in named {
     if key not in ("decimals", "significant") { forwarded.insert(key, value) }
   }
-  format-number(columns, rows: rows, decimals: 0, unit-place: true, scope: "format-integer", ..forwarded)
+  number-directive(columns, rows: rows, decimals: 0, unit-place: true, scope: "format-integer", ..forwarded)
 }
