@@ -190,12 +190,15 @@
   marked + unmarked
 }
 
-// Marks that belong on one cell, in the order they were numbered.
+// Marks that belong on one cell, in the order of their footer rows.
 #let marks-for(footnotes, part, row, column) = {
-  footnotes
+  let marks = footnotes
     .filter(footnote => footnote.mark != none)
     .filter(footnote => footnote.addresses.any(address => (
       address.part == part and address.row == row and address.column == column
     )))
     .map(footnote => footnote.mark)
+  if marks.len() < 2 { return marks }
+  let printed = footer-notes(footnotes).map(footnote => footnote.mark)
+  marks.sorted(key: mark => printed.position(other => other == mark))
 }
