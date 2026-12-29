@@ -48,6 +48,14 @@
 // A dash is a name Typst already reads, so it passes through.
 #assert.eq(resolved((stroke: (paint: "#000000", dash: "dashed"))).stroke.dash, "dashed")
 
+// A dash is also a list of lengths, where "dot" is a mark as wide as the line,
+// or a dictionary of that list and a phase.
+#assert.eq(resolved((stroke: (dash: ("4pt", "dot", "0.2em")))).stroke.dash, (4pt, "dot", 0.2em))
+#assert.eq(
+  resolved((stroke: (bottom: (dash: (array: ("4pt", "2pt"), phase: "1pt"))))).stroke.bottom.dash,
+  (array: (4pt, 2pt), phase: 1pt),
+)
+
 // Typst takes a stroke per side. Each side is read as the single form is, so it
 // can be a colour, a thickness, a dictionary of the two, or no rule.
 #assert.eq(resolved((stroke: (bottom: "1pt"))).stroke, (bottom: 1pt))

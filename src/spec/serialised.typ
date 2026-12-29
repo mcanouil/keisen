@@ -449,6 +449,15 @@
     let units = LENGTH-UNITS + if ratio { ("%": 1%) }
     check-inset("display-table", name, _length(value, "display-table", what, units: units, allow-auto: allow-auto))
   }
+  if type(value) == array {
+    fail-type(
+      "display-table",
+      name,
+      value,
+      "a length or a dictionary of sides",
+      hint: "Write \"4pt\" or (x: \"4pt\"), in braces in JSON.",
+    )
+  }
   if type(value) != dictionary { return side(value, allow-auto: allow-auto) }
   _keys(value, INSET-SIDES, "display-table", subject: name)
   let out = (:)
@@ -460,6 +469,20 @@
 
 // The keys Typst reads in one stroke written as a dictionary.
 #let STROKE-KEYS = ("paint", "thickness", "cap", "join", "dash", "miter-limit")
+
+// A dash is a name that Typst reads, a list of lengths and "dot", or a
+// dictionary of that list and a phase. `what` names each length in it.
+#let _dash(value, what) = {
+  let length(value) = _length(value, "display-table", what, alternative: "\"dot\"")
+  let list(items) = if type(items) != array { items } else {
+    items.map(item => if item == "dot" { item } else { length(item) })
+  }
+  if type(value) != dictionary { return list(value) }
+  let out = value
+  if "array" in out { out.insert("array", list(out.array)) }
+  if "phase" in out { out.insert("phase", _length(out.phase, "display-table", what)) }
+  out
+}
 
 // A stroke is a colour, a thickness, or a dictionary carrying both and whatever
 // else Typst reads: `dash`, `cap`, `join`, `miter-limit`. Written as one string
@@ -476,6 +499,7 @@
   _keys(value, STROKE-KEYS, "display-table", subject: name)
   let out = _present(value)
   if "paint" in out { out.insert("paint", _colour(out.paint, "display-table", name + " paint")) }
+  if "dash" in out { out.insert("dash", _dash(out.dash, "a length for " + name + " dash")) }
   if "thickness" in out {
     out.insert("thickness", _length(out.thickness, "display-table", what, allow-auto: true))
   }
@@ -977,10 +1001,23 @@
       )
     }
     // `data-colour` also takes a string with no hash, so each string is read here.
-    let stop(value) = _colour(value, "data-colour", "palette")
+    let colour(value) = _colour(value, "data-colour", "palette")
+    let stop(value) = {
+      if type(value) != array { return colour(value) }
+      let (paint, offset) = if value.len() == 2 { value } else { (none, none) }
+      check(
+        type(paint) in (str, color)
+          and (type(offset) == ratio or (type(offset) == str and offset.match(regex("^[0-9]*\\.?[0-9]+%$")) != none)),
+        "data-colour",
+        "a palette stop must be a colour, or a colour and a percentage",
+        value: value,
+        hint: "Write \"#08519c\" or (\"#08519c\", \"100%\"), in square brackets in JSON.",
+      )
+      (colour(paint), _length(offset, "data-colour", "an offset", units: UNITS))
+    }
     let palette = descriptor.palette
     directives.push(data-colour(
-      if type(palette) == array { palette.map(stop) } else { stop(palette) },
+      if type(palette) == array { palette.map(stop) } else { colour(palette) },
       .._arguments(descriptor, (
         columns: _written,
         rows: resolve-predicate,

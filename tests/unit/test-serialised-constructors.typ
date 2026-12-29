@@ -49,10 +49,12 @@
     (
       (palette: ("#ffffff", "#08519c"), columns: "price", domain: (0, 10), reverse: true),
       (palette: "#08519c", columns: "units", rows: (0, 1), target: "text", missing: "#cccccc"),
+      (palette: (("#ffffff", "0%"), ("#08519c", "100%")), columns: "error"),
     ),
     (
       data-colour((rgb("#ffffff"), rgb("#08519c")), columns: "price", domain: (0, 10), reverse: true),
       data-colour(rgb("#08519c"), columns: "units", rows: (0, 1), target: "text", missing: rgb("#cccccc")),
+      data-colour(((rgb("#ffffff"), 0%), (rgb("#08519c"), 100%)), columns: "error"),
     ),
   ),
   "summaries": (

@@ -35,6 +35,7 @@
     message: name,
   )
 }
+#assert.eq(read("row-border", (dash: ("4pt", "2pt"))), (dash: (4pt, 2pt)))
 #for (written, value) in (("12cm", 12cm), ("100%", 100%), ("auto", auto)) {
   assert.eq(read("table-width", written), value)
 }
