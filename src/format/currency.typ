@@ -7,7 +7,7 @@
 ///! width.
 
 #import "../utils/errors.typ": check-type, fail-enum
-#import "number.typ": forward-decimals, number-directive, refuse-private
+#import "number.typ": TEXT-TYPES, forward-decimals, number-directive, refuse-private
 
 // The currencies worth spelling. Anything else is written as its code, which is
 // what a reader would accept and what an unknown symbol could not be.
@@ -48,7 +48,7 @@
     "format-currency",
     "symbol",
     symbol,
-    (str, std.symbol, content, none, auto),
+    (..TEXT-TYPES, none, auto),
     "a string, a symbol, content, none or auto",
   )
   check-type("format-currency", "space", space, (bool, auto), "a boolean or auto")

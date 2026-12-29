@@ -581,17 +581,17 @@
 }
 
 // The types that each option takes, and the words that name them.
-#let _TEXT = (str, symbol, content)
+#let TEXT-TYPES = (str, symbol, content)
 #let _OPTION-TYPES = (
   "grouping": ((int, none), "an integer or none"),
-  "group-separator": ((.._TEXT, none, auto), "a string, a symbol, content, none or auto"),
-  "decimal-separator": ((.._TEXT, auto), "a string, a symbol, content or auto"),
+  "group-separator": ((..TEXT-TYPES, none, auto), "a string, a symbol, content, none or auto"),
+  "decimal-separator": ((..TEXT-TYPES, auto), "a string, a symbol, content or auto"),
   "sign": (bool, "a boolean"),
   "negative-zero": (bool, "a boolean"),
   "compact": (bool, "a boolean"),
-  "prefix": ((.._TEXT, none), "a string, a symbol, content or none"),
-  "suffix": ((.._TEXT, none), "a string, a symbol, content or none"),
-  "infinity": ((.._TEXT, none), "a string, a symbol, content or none"),
+  "prefix": ((..TEXT-TYPES, none), "a string, a symbol, content or none"),
+  "suffix": ((..TEXT-TYPES, none), "a string, a symbol, content or none"),
+  "infinity": ((..TEXT-TYPES, none), "a string, a symbol, content or none"),
 )
 
 // Refuses a wrong value for an option of a numeric formatter. This runs when the
