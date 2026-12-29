@@ -6,7 +6,7 @@
 ///! shortest round-trip string, since `decimal(3.14)` is documented as
 ///! imprecise and warns.
 
-#import "../utils/errors.typ": check, fail, fail-enum, fail-type
+#import "../utils/errors.typ": check, check-type, fail, fail-enum, fail-type
 
 // A decimal holds 28 to 29 significant digits and raises rather than saturating
 // on overflow, so both ends of the range are checked before construction: too
@@ -549,6 +549,31 @@
   fallback
 }
 
+// The types that each option takes, and the words that name them.
+#let _TEXT = (str, symbol, content)
+#let _OPTION-TYPES = (
+  "grouping": ((int, none), "an integer or none"),
+  "group-separator": ((.._TEXT, none, auto), "a string, a symbol, content, none or auto"),
+  "decimal-separator": ((.._TEXT, auto), "a string, a symbol, content or auto"),
+  "sign": (bool, "a boolean"),
+  "negative-zero": (bool, "a boolean"),
+  "compact": (bool, "a boolean"),
+  "prefix": ((.._TEXT, none), "a string, a symbol, content or none"),
+  "suffix": ((.._TEXT, none), "a string, a symbol, content or none"),
+  "infinity": ((.._TEXT, none), "a string, a symbol, content or none"),
+)
+
+// Refuses a wrong value for an option of a numeric formatter. This runs when the
+// directive is written, so the error does not depend on the data.
+#let check-options(scope, rounding: auto, ..options) = {
+  for (name, value) in options.named() {
+    check-type(scope, name, value, .._OPTION-TYPES.at(name))
+  }
+  if rounding not in ("half-up", "half-even", auto) {
+    fail-enum(scope, "rounding", rounding, ("half-up", "half-even", auto))
+  }
+}
+
 #let format-number(
   columns,
   rows: auto,
@@ -586,9 +611,19 @@
   if to-decimal(scale) == none {
     fail-type(scope, "scale", scale, "a number within the range of a decimal", hint: "Write a number such as scale: 100.")
   }
-  if type(compact) != bool {
-    fail-type(scope, "compact", compact, "a boolean")
-  }
+  check-options(
+    scope,
+    grouping: grouping,
+    group-separator: group-separator,
+    decimal-separator: decimal-separator,
+    sign: sign,
+    rounding: rounding,
+    negative-zero: negative-zero,
+    compact: compact,
+    prefix: prefix,
+    suffix: suffix,
+    infinity: infinity,
+  )
   // A negative count rounds to tens or more, which leaves nothing of a number
   // that is below a thousand in its unit.
   check(

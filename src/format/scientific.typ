@@ -7,7 +7,9 @@
 ///! full, so the digits are always there to read.
 
 #import "../utils/errors.typ": fail-enum
-#import "number.typ": convention, fail-unreadable, format-family, format-value, plain-digits, resolve-decimals, unbounded
+#import "number.typ": (
+  check-options, convention, fail-unreadable, format-family, format-value, plain-digits, resolve-decimals, unbounded,
+)
 
 // A decimal holds 28 to 29 significant digits, and a mantissa needs far fewer,
 // so the digit run is cut to what can be constructed.
@@ -112,6 +114,14 @@
     fail-enum("format-scientific", "exponent", exponent, ("power", "e"))
   }
   let places = resolve-decimals("format-scientific", decimals, 2, minimum: 0)
+  check-options(
+    "format-scientific",
+    decimal-separator: decimal-separator,
+    sign: sign,
+    rounding: rounding,
+    negative-zero: negative-zero,
+    infinity: infinity,
+  )
 
   format-family(
     columns,

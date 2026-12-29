@@ -6,7 +6,7 @@
 ///! leading symbols do not line up with one another when the integers differ in
 ///! width.
 
-#import "../utils/errors.typ": fail-enum
+#import "../utils/errors.typ": check-type, fail-enum
 #import "number.typ": format-number, forward-decimals
 
 // The currencies worth spelling. Anything else is written as its code, which is
@@ -41,6 +41,16 @@
   if position not in (start, end) {
     fail-enum("format-currency", "position", position, ("start", "end"))
   }
+
+  check-type("format-currency", "currency", currency, str, "a string", hint: "Write an ISO 4217 code, such as \"EUR\".")
+  check-type(
+    "format-currency",
+    "symbol",
+    symbol,
+    (str, std.symbol, content, none, auto),
+    "a string, a symbol, content, none or auto",
+  )
+  check-type("format-currency", "space", space, (bool, auto), "a boolean or auto")
 
   let mark = if symbol == auto { _SYMBOLS.at(currency, default: [#currency]) } else { symbol }
   // A trailing symbol takes a space, as "1 234,00 €" is written; a leading one
