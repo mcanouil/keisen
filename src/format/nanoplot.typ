@@ -12,7 +12,7 @@
 ///! as an argument, so a directive cannot be handed one column's readings and
 ///! aimed at another.
 
-#import "../utils/errors.typ": check, check-domain, fail, fail-type
+#import "../utils/errors.typ": check, check-domain, check-type, fail, fail-type
 #import "number.typ": reading-of
 
 // One entry for each element, so that a reading keeps its position, and none
@@ -193,15 +193,14 @@
     )
   }
   let ink-end = plot.at("ink-end", default: none)
-  if ink-end != none and type(ink-end) != function {
-    fail-type(
-      "format-nanoplot",
-      "ink-end",
-      ink-end,
-      "a function",
-      hint: "Leave the key out for a mark at the edge of the plot.",
-    )
-  }
+  check-type(
+    "format-nanoplot",
+    "ink-end",
+    ink-end,
+    (std.function, none),
+    "a function",
+    hint: "Leave the key out for a mark at the edge of the plot.",
+  )
   check-domain("format-nanoplot", domain)
   // A fractional width would have to be resolved inside the cell with layout(),
   // which forbids page breaking there; em and pt need no such thing.

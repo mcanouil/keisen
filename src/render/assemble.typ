@@ -8,7 +8,7 @@
 
 #import "../format/align.typ": align-slots
 #import "../format/apply.typ": (
-  column-axes, holds-combined-plot, matches-column, nanoplot-directives, nanoplot-track, plot-gap, plot-rows,
+  column-axes, holds-combined-plot, matches-column, nanoplot-directives, nanoplot-track, plot-gaps, plot-rows,
   widest-nanoplot,
 )
 #import "../format/nanoplot.typ": in-table-text, table-text
@@ -85,7 +85,11 @@
   })
   let room = calc.max(0pt, ..widths.map(((row, width)) => width))
   if room == 0pt { return none }
-  (room: room, pads: widths.map(((row, width)) => (str(row), room - width)).to-dict())
+  (
+    room: room,
+    marked: widths.filter(((row, width)) => width > 0pt).map(((row, width)) => row),
+    pads: widths.map(((row, width)) => (str(row), room - width)).to-dict(),
+  )
 }
 
 // The largest indent of a plot in the stub, which a fixed width takes from the
@@ -159,13 +163,12 @@
     .map(((name, part)) => (name, _mark-room(spec, footnotes, index, part, name)))
     .filter(((name, found)) => found != none)
     .to-dict()
-  let mark-rooms = marked-plots.pairs().map(((name, found)) => (name, found.room)).to-dict()
   let depths = stub-depths(spec)
   let rooms = plot-columns
     .map(((name, part)) => (
       name,
       (
-        mark: mark-rooms.at(name, default: 0pt),
+        mark: marked-plots.at(name, default: (room: 0pt)).room,
         indent: if part == PARTS.stub { _indent-room(spec, index, depths) } else { 0pt },
         combined: holds-combined-plot(spec.combines, name),
       ),
@@ -174,10 +177,16 @@
   // A renderer measures `ink-end` from the left, so right to left the mark stays
   // at the edge of the plot box, where it overprints nothing.
   let right-to-left = text.dir == rtl or (text.dir == auto and text.lang in _RIGHT-TO-LEFT)
+  let gaps = if right-to-left { (:) } else {
+    marked-plots
+      .pairs()
+      .map(((name, found)) => (name, plot-gaps(spec, name, found.marked, rooms.at(name))))
+      .to-dict()
+  }
   let beside-plot(body, marks, name, row) = {
     let pad = marked-plots.at(name, default: (pads: (:))).pads.at(str(row), default: none)
     if pad == none { return _marked(body, marks) }
-    let gap = if marks.len() == 0 or right-to-left { 0pt } else { plot-gap(spec, name, row, rooms.at(name)) }
+    let gap = gaps.at(name, default: (:)).at(str(row), default: 0pt)
     let out = _marked(if gap == 0pt { body } else { body + h(-gap) }, marks)
     if pad + gap == 0pt { out } else { out + h(pad + gap) }
   }
@@ -397,7 +406,7 @@
     for (position, pair) in axes.enumerate() {
       let drawn = pair.at(side)
       let body = if drawn == none [] else { in-table-text(plot-text, drawn) }
-      let room = mark-rooms.at(names.at(position), default: 0pt)
+      let room = rooms.at(names.at(position)).mark
       if drawn != none and room != 0pt { body += h(room) }
       out.push(table.cell(align: alignments.at(position), body))
     }
@@ -412,9 +421,7 @@
   let plots(name) = nanoplot-directives(spec.formats, name)
   // The plot columns whose cells hold more than the plot: a mark, combined text or
   // a stub indent. Their stub and body cells size their track.
-  let widened = (
-    if has-stub { (spec.stub.rowname,) + names } else { names }
-  ).filter(name => (
+  let widened = plot-columns.map(((name, part)) => name).filter(name => (
     plots(name).len() > 0
       and (
         name in marked-plots
