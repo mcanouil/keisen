@@ -7,7 +7,7 @@
 ///! width.
 
 #import "../utils/errors.typ": check-type, fail-enum
-#import "number.typ": TEXT-TYPES, forward-decimals, number-directive, refuse-private
+#import "number.typ": TEXT-TYPES, forward-decimals, number-directive, refuse-positional, refuse-private
 
 // The currencies worth spelling. Anything else is written as its code, which is
 // what a reader would accept and what an unknown symbol could not be.
@@ -38,6 +38,7 @@
   space: auto,
   ..options
 ) = {
+  refuse-positional("format-currency", options)
   refuse-private("format-currency", options)
   if position not in (start, end) {
     fail-enum("format-currency", "position", position, ("start", "end"))

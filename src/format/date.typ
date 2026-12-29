@@ -8,7 +8,7 @@
 ///! so `datetime` is only ever constructed from parts already known to be whole
 ///! numbers in range.
 
-#import "../utils/errors.typ": fail, fail-type
+#import "../utils/errors.typ": check-type, fail, fail-type
 #import "number.typ": format-directive
 
 // Date, optional time, optional seconds, optional UTC marker or offset. The date
@@ -68,29 +68,39 @@
 // `pattern` is Typst's own, so anything `datetime.display` accepts works here.
 // An invalid pattern is reported by Typst rather than pre-checked: its grammar
 // is Typst's to define, and duplicating it here would drift.
-#let format-date(columns, rows: auto, pattern: auto) = format-directive(
-  columns,
-  rows: rows,
-  scope: "format-date",
-  value => {
-    if type(value) != datetime and type(value) != str {
-      fail-type(
-        "format-date",
-        "value",
-        value,
-        "a datetime or an ISO-8601 string",
-        hint: "Write \"2026-08-26\" in the data, or datetime(year: 2026, month: 8, day: 26).",
-      )
-    }
-    let moment = to-datetime(value)
-    if moment == none {
-      fail(
-        "format-date",
-        "value is not a date",
-        value: value,
-        hint: "Give a datetime, or a string such as 2026-08-14 or 2026-08-14T09:30:00.",
-      )
-    }
-    [#moment.display(if pattern == auto { _default-pattern(moment) } else { pattern })]
-  },
-)
+#let format-date(columns, rows: auto, pattern: auto) = {
+  check-type(
+    "format-date",
+    "pattern",
+    pattern,
+    (str, symbol, auto),
+    "a string, a symbol or auto",
+    hint: "Write \"[day]/[month]/[year]\".",
+  )
+  format-directive(
+    columns,
+    rows: rows,
+    scope: "format-date",
+    value => {
+      if type(value) != datetime and type(value) != str {
+        fail-type(
+          "format-date",
+          "value",
+          value,
+          "a datetime or an ISO-8601 string",
+          hint: "Write \"2026-08-26\" in the data, or datetime(year: 2026, month: 8, day: 26).",
+        )
+      }
+      let moment = to-datetime(value)
+      if moment == none {
+        fail(
+          "format-date",
+          "value is not a date",
+          value: value,
+          hint: "Give a datetime, or a string such as 2026-08-14 or 2026-08-14T09:30:00.",
+        )
+      }
+      [#moment.display(if pattern == auto { _default-pattern(moment) } else { pattern })]
+    },
+  )
+}
