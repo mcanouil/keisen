@@ -14,15 +14,13 @@
 #let table-spanner(label, columns, level: 1) = {
   check-content("table-spanner", "label", label)
   // A level that is not a whole number is reported by validate-spanners.
-  if type(level) == int {
-    check(
-      level >= 1,
-      "table-spanner",
-      "level must be a whole number from 1",
-      value: level,
-      hint: "Level 1 sits directly above the column labels, and higher levels stack above it.",
-    )
-  }
+  check(
+    type(level) != int or level >= 1,
+    "table-spanner",
+    "level must be a whole number from 1",
+    value: level,
+    hint: "Level 1 sits directly above the column labels, and higher levels stack above it.",
+  )
   (
     kind: "spanner",
     label: label,
