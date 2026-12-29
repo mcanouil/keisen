@@ -34,6 +34,33 @@
 #let wide = format-nanoplot("trend", plot: nanoplot-line(), width: 6em)
 #assert.eq(widest-nanoplot((directive, wide, directive)), wide)
 
+// Widths in mixed units are compared at the table font size, so the order of the
+// directives does not change the result. 4em is 44pt at 11pt, and 80pt at 20pt.
+#let in-points = format-nanoplot("trend", plot: nanoplot-line(), width: 60pt)
+#let both-parts = format-nanoplot("trend", plot: nanoplot-line(), width: 2em + 10pt)
+#context {
+  assert.eq(widest-nanoplot((directive, in-points)), in-points)
+  assert.eq(widest-nanoplot((in-points, directive)), in-points)
+  assert.eq(widest-nanoplot((directive, both-parts)), directive)
+  assert.eq(widest-nanoplot((both-parts, directive)), directive)
+}
+// Widths that order the same way at any font size need no context.
+#let larger = format-nanoplot("trend", plot: nanoplot-line(), width: 4em + 10pt)
+#assert.eq(widest-nanoplot((larger, directive)), larger)
+#assert.eq(widest-nanoplot((directive, larger)), larger)
+
+// The track holds the widest plot, against the table font size.
+#for (size, plot-width) in ((11pt, 60pt), (20pt, 80pt)) {
+  context {
+    let data = (trend: ((1, 2, 3), (3, 2, 1)))
+    let narrow = format-nanoplot("trend", plot: nanoplot-line(), width: 4em, rows: (0,))
+    let broad = format-nanoplot("trend", plot: nanoplot-line(), width: 60pt, rows: (1,))
+    let sized = table-options(table-font-size: size)
+    assert.eq(measure(display-table(data, narrow, broad, sized)).width, plot-width + size)
+    assert.eq(measure(display-table(data, broad, narrow, sized)).width, plot-width + size)
+  }
+}
+
 #context {
   let table = display-table(
     (trend: ((1, 2, 3), (3, 2, 1))),
