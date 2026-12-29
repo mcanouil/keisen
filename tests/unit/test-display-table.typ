@@ -26,8 +26,9 @@
 #assert.eq(infer-alignment(((mass: ""),), "mass"), start)
 #assert.eq(infer-alignment(((mass: float.nan),), "mass"), start)
 
-// Numeric strings are text: keisen does not guess at coercion.
-#assert.eq(infer-alignment(((mass: "1.5"),), "mass"), start)
+// A numeric string is a number, and one other string makes the column text.
+#assert.eq(infer-alignment(((mass: "1.5"),), "mass"), end)
+#assert.eq(infer-alignment(((mass: "1.5"), (mass: "n/a")), "mass"), start)
 
 // --- formatted slots to content ---
 

@@ -31,6 +31,9 @@ Both packages export `theme-minimal`, `format-number` and `format-percent`, and 
 ## Mental model
 
 - `data` is an array of dictionaries, one per row, or a dictionary of equal-length arrays, one per column.
+- `csv()` gives strings, and a string that holds a plain number, such as `"12.5"` or `"1e-05"`, reads as a number in alignment, formatters, summaries, `data-colour` and nanoplots.
+  `"1,234"`, `"12 345"`, `".5"` and `"n/a"` do not.
+  A column of numbers sits at the end edge, so write `columns-align(start, columns: "id")` for identifiers such as `"00123"`.
 - Directives are plain dictionaries, applied in the order written.
   For a cell and a property, the last matching directive wins, so "format the column, then override a few rows" reads the way it is written.
 - `display-table` takes data and directives through one sink.

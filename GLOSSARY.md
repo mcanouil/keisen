@@ -30,6 +30,8 @@ Doc-only: this file documents names already in the code, it does not change any.
 | location | a set of cell addresses | What `cells-*` expands to: `(part, row-id, column-id)`. |
 | slots | alignment dictionary | `(sign, prefix, integer, separator, fraction, exponent, suffix)` returned by built-in formatters. |
 | accounting form | negative number in parentheses | `negative: "parentheses"`: `(` fills the sign slot and `)` ends the suffix slot. |
+| numeric string | string that reads as a number | Digits, with an optional sign, fraction and exponent, such as `"-1.5e3"`; `plain-digits` holds the test. |
+| plain digits | numeric string with no exponent | What `plain-digits` returns: `"1e-05"` gives `"0.00001"`. |
 | compact number | number with a unit for its size | `compact: true`: `K`, `M`, `B` or `T` starts the suffix slot. |
 | fits | per-style slot widths | `(style, fraction, exponent)` for each text style in a numeric column; part of the metrics `styled-metrics` returns. |
 | value marker | stand-in for a combine source | Text holding the index between two U+F8FF characters; a combine pattern is called with one per source so its output can be split. |
@@ -38,7 +40,7 @@ Doc-only: this file documents names already in the code, it does not change any.
 | full row | combined row with every value | A row whose pieces are those of `base`; a row that lacks a value is not full, and its glue never widens the column. |
 | selector | column, row, or group filter | `auto`, a name, an array, or a one-argument predicate. |
 | renderer | nanoplot renderer | A dictionary `(kind: "nanoplot-renderer", draw, readings, axis)`; `nanoplot-line()` and its siblings build one. |
-| readings | numbers in a cell value | What a renderer's `readings` function returns; the column's shared domain spans them. |
+| readings | numbers in a cell value | What a renderer's `readings` function returns; the column's shared domain spans them. `reading-of` gives the number of one value, and alignment and `data-colour` read through it too. |
 | `_index` | reserved row key | Position in the input data, not the display position. |
 | `PARTS` | the addressable vocabulary | In `src/locations.typ`. Names a part for both the location DSL and the renderer, so a style can never be looked up for a part nothing can address. |
 

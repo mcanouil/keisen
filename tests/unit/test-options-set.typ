@@ -158,6 +158,7 @@
   source("test-nanoplot.typ"),
   source("test-nanoplot-width.typ"),
   source("test-nanoplot-axis.typ"),
+  source("test-numeric-strings.typ"),
   source("test-options.typ"),
   source("test-row-groups.typ"),
   source("test-row-plan.typ"),

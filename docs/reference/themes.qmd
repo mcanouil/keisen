@@ -204,6 +204,7 @@ Rule the table as a grid with `column-border` and `row-border`.
 ```
 
 Keisen gets the alignment of a column from its data, so a column of numbers sits at the end edge.
+A string that holds a number counts as a number: see [How Keisen infers an alignment](columns.qmd#inferred-alignment).
 Set `infer-alignment: false` to put every column at the start edge.
 
 ```{typst}

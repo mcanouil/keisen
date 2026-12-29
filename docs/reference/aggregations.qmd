@@ -147,7 +147,7 @@ The result stays in decimal arithmetic, so a total is exact.
 | `values` | | The values of one column in the rows that the summary covers. The summary row gives them to the function. |
 
 The numeric aggregations are `aggregate-sum`, `aggregate-min`, `aggregate-max`, `aggregate-mean`, `aggregate-median`, `aggregate-standard-deviation` and `aggregate-quantile`.
-They read integers, floats, decimals and strings that hold a plain number, such as `"12.5"`.
+They read integers, floats, decimals and strings that hold a plain number, such as `"12.5"` or `"1e-05"`.
 They skip other values, such as `none` or a word.
 If a column has no number, the cell is empty.
 

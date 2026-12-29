@@ -3,7 +3,7 @@
 // own on the right so it never overflows the cell.
 
 #import "../../lib.typ": nanoplot-value-bar
-#import "../../src/format/nanoplot.typ": reading-of
+#import "../../src/format/number.typ": reading-of
 #import "../../src/format/renderers.typ": (
   _value-bar-axis-labels, _value-bar-fraction, _value-bar-geometry, _value-bar-label, _value-bar-label-x,
   _value-bar-paint, _value-bar-room,
@@ -17,7 +17,8 @@
 #assert.eq((bar.readings)(decimal("4.5")), (4.5,))
 #assert.eq(reading-of(decimal("4.5")), 4.5)
 #assert.eq(reading-of(3), 3.0)
-#assert.eq(reading-of("3"), none)
+#assert.eq(reading-of("3"), 3.0)
+#assert.eq((bar.readings)("1e-05"), (1e-5,))
 #assert.eq(bar.axis, none)
 #assert.ne(nanoplot-value-bar(axis: true).axis, none)
 
@@ -57,6 +58,8 @@
   assert.eq((nanoplot-value-bar(axis: true).axis)(domain: none, width: 4em, side: "top"), none)
   // The draw reads the cell value as it is: a number is a bar, not a blank box.
   assert.ne((bar.draw)(50, domain: (0, 100), width: 4em), empty)
+  // A numeric string draws the bar of its number.
+  assert.ne((bar.draw)("50", domain: (0, 100), width: 4em), empty)
 
   // The bar end, the gap and the label fit in the cell at both ends of the domain.
   for domain in ((14, 81), (-40, 60), (-90, 10)) {

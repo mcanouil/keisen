@@ -542,6 +542,8 @@ With `target: "fill"` the text colour is chosen per cell from its background's r
 A translucent fill shows the page behind it.
 Keisen cannot read the page fill, so it assumes a white page when it chooses the text colour.
 A numeric string, such as a value from a CSV file, takes a place on the scale in the same way as a number.
+The string can have an exponent, such as `"1e-05"`.
+A string that is not a number, such as `"n/a"` or `"1,234"`, takes the `missing` colour.
 If you name a column that has values but no number, the table stops with an error, unless you give a `missing` colour.
 NaN is a gap, so it takes the `missing` colour.
 A palette stop or the `missing` colour can be a hex string, such as `"#cccccc"`.

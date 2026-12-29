@@ -629,7 +629,10 @@ With `compact: true`, the count must be 0 or more.
 ## Values that a number formatter accepts {#values-that-a-number-formatter-accepts}
 
 A number formatter takes an integer, a float, a `decimal`, or a string that holds a plain number, such as `"-12.5"`.
-A number with more than 28 digits is an error.
+The string can have an exponent: `"1e-05"` reads as the float `1e-05`.
+A string with spaces, a group separator, or no digit on one side of the point, such as `" 12 "`, `"1,234"`, `".5"` or `"5."`, is not a number.
+A string with an exponent that a float cannot hold, such as `"1e400"` or `"1e-400"`, is not a number.
+A number with more than 28 digits, such as `1e-40`, is an error, except in `format-scientific`.
 Any other value is an error, so use [`substitute-missing`](#substitute-missing) for a gap and [`format`](#format) for text.
 Substitutions run before formatting, so a gap never reaches a formatter that would refuse it.
 

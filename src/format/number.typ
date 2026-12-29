@@ -19,7 +19,31 @@
 // `_fits` closes the gap between the two by counting digits.
 #let _decimal-max = decimal("79228162514264337593543950335")
 
-#let _numeric = regex("^[+-]?\d+(\.\d+)?$")
+#let _NUMERIC = regex("^([+-]?)([0-9]+)(?:\.([0-9]+))?(?:[eE]([+-]?[0-9]+))?$")
+
+// A numeric string with its exponent written out as digits, so "1e-05" gives
+// "0.00001", or none for a string that is not a number. A string with no
+// exponent is returned as it is.
+//
+// The range of a float bounds the exponent. A value past it is refused, because
+// a float reads "1e400" as infinity and "1e-400" as zero.
+#let plain-digits(text) = {
+  let found = text.match(_NUMERIC)
+  if found == none { return none }
+  let (sign, integer, fraction, exponent) = found.captures
+  if exponent == none { return text }
+
+  let digits = integer + if fraction == none { "" } else { fraction }
+  if digits.trim("0") == "" { return sign + "0" }
+  let number = float(text)
+  if number == 0 or number.is-infinite() { return none }
+
+  let point = integer.len() + int(exponent)
+  let padded = "0" * calc.max(0, 1 - point) + digits + "0" * calc.max(0, point - digits.len())
+  let cut = calc.max(1, point)
+  let (whole, rest) = (padded.slice(0, cut), padded.slice(cut).trim("0", at: end))
+  sign + whole + if rest == "" { "" } else { "." + rest }
+}
 
 // Digits a decimal literal would need, counting the fractional ones that a
 // leading run of zeroes pushes beyond the scale.
@@ -46,11 +70,28 @@
     return decimal(text)
   }
   if kind == str {
-    if value.match(_numeric) == none { return none }
-    if not _fits(value) { return none }
-    return decimal(value)
+    let text = plain-digits(value)
+    if text == none or not _fits(text) { return none }
+    return decimal(text)
   }
   none
+}
+
+// A cell value as the float that alignment, colours and nanoplots read, or none
+// for a gap, NaN included, and for a value that is not a number.
+//
+// A magnitude past what a decimal holds, such as a p-value of 1e-40, reads here
+// although `to-decimal` refuses it. A string of more than 28 digits with no
+// exponent does not: it is an identifier.
+#let reading-of(value) = {
+  if type(value) in (int, float, decimal) {
+    let number = float(value)
+    return if number.is-nan() { none } else { number }
+  }
+  if type(value) != str { return none }
+  let text = plain-digits(value)
+  if text == none or (text == value and not _fits(text)) { return none }
+  float(text)
 }
 
 // Even without an int to divide: halving an even number lands on a whole one,
