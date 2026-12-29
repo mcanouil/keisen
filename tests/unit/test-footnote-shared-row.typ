@@ -17,8 +17,6 @@
 
 #let same(..arguments) = table-footnote([Same.], ..arguments)
 
-// --- a marked note takes in a copy that selects no cell ---
-
 #for empty in (nothing, absent, ()) {
   assert.eq(footer(same(locations: drawn), same(locations: empty)), (
     ("1", [Same.]),
@@ -35,13 +33,10 @@
   (([†], [Same.]),),
 )
 
-// --- copies that select no cell print once, unmarked ---
-
 #assert.eq(footer(same(locations: nothing), same(locations: absent)), (
   (none, [Same.]),
 ))
 
-// The shared row stands where the first copy was written.
 #assert.eq(
   footer(
     same(locations: nothing),
@@ -51,7 +46,6 @@
   ((none, [Same.]), (none, [Other.])),
 )
 
-// `mark: none` is a requested mark too.
 #assert.eq(
   footer(same(locations: drawn, mark: none), same(
     locations: nothing,
@@ -60,11 +54,7 @@
   ((none, [Same.]),),
 )
 
-// --- a lone note that selects no cell stays ---
-
 #assert.eq(footer(same(locations: nothing)), ((none, [Same.]),))
-
-// --- a copy with no locations keeps its own row ---
 
 #assert.eq(footer(same(locations: drawn), same()), (
   ("1", [Same.]),
@@ -78,8 +68,6 @@
   (none, [Same.]),
   (none, [Same.]),
 ))
-
-// --- different requested marks stay apart ---
 
 #assert.eq(
   footer(same(locations: drawn, mark: [†]), same(locations: nothing)),
@@ -97,8 +85,6 @@
   )),
   ((none, [Same.]), (none, [Same.])),
 )
-
-// --- a note position counts the footer rows as drawn ---
 
 // Three notes are written and two rows are printed, so `notes: 1` is the second
 // row on the page.
