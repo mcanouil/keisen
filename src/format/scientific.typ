@@ -14,7 +14,7 @@
 #let _LIMIT = 28
 
 // The magnitude as Typst writes it, with no sign and no exponent, or `none` for
-// anything that is not a finite number.
+// anything that is not a number a float holds.
 #let _digits(value) = {
   let kind = type(value)
   // `str(decimal)` writes U+2212 rather than a hyphen, so the sign is dropped by
