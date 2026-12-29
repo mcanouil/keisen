@@ -61,6 +61,30 @@
 )
 #let ALIGNMENT-KIND = (types: (alignment, auto), expected: "an alignment or auto")
 
+// Refuse a ratio and a relative length as an inset, on every side and entry. A
+// ratio inset can panic the Typst compiler where a height or a width is not
+// known yet (typst/typst#6863). Remove this check when Typst fixes that.
+//
+// It returns the inset, with a function wrapped so that what it returns is
+// checked when Typst calls it. Typst judges every other value.
+#let check-inset(scope, name, value) = {
+  if type(value) in (ratio, relative) {
+    fail-type(
+      scope,
+      name,
+      value,
+      "a length, since a ratio can crash the Typst compiler",
+      hint: "Write 0.5em or (x: 0.5em).",
+    )
+  }
+  if type(value) == function { return (..cell) => check-inset(scope, name, value(..cell)) }
+  if type(value) in (array, dictionary) {
+    let entries = if type(value) == array { value } else { value.values() }
+    for entry in entries { _ = check-inset(scope, name, entry) }
+  }
+  value
+}
+
 // Refuse an argument of the wrong type, in the function that the user calls.
 //
 // - `types` is one type or an array of types. `none` and `auto` stand for

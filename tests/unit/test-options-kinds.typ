@@ -30,7 +30,7 @@
   "table-font": (none, "Libertinus Serif", ("Libertinus Serif",), (name: "Libertinus Serif", covers: "latin-in-cjk")),
   "table-font-size": (none, 9pt),
   "table-width": (auto, 12cm, 50%, 50% + 1pt),
-  "cell-inset": (0.5em, 10%, 2% + 1pt, (x: 1pt), (1pt, 2pt), (x, y) => 1pt),
+  "cell-inset": (0.5em, (x: 1pt), (1pt, 2pt), (x, y) => 1pt),
   "stub-indent-step": (1em, 5%, 5% + 1pt, 1fr),
 ) {
   for value in values {

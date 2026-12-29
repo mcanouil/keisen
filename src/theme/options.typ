@@ -5,7 +5,7 @@
 ///! keys rather than one per conceivable property: an option nobody sets is a
 ///! maintenance cost with no reader.
 
-#import "../utils/errors.typ": ALIGNMENT-KIND, FILL-KIND, STROKE-KIND, check, check-type, fail-enum, fail-type
+#import "../utils/errors.typ": ALIGNMENT-KIND, FILL-KIND, STROKE-KIND, check, check-inset, check-type, fail-enum, fail-type
 #import "../format/number.typ": TEXT-TYPES
 
 #let DEFAULTS = (
@@ -186,7 +186,7 @@
   (
     names: ("cell-inset",),
     types: (length, ratio, relative, dictionary, array, function),
-    expected: "a length, a ratio, a dictionary, an array or a function",
+    expected: "a length, a dictionary, an array or a function",
     hint: "Write 0.5em or (x: 0.5em).",
   ),
   (
@@ -217,6 +217,8 @@
 // table-options() call: a typo in either is reported rather than ignored.
 // The caller holds `options` to a dictionary first, since the two paths differ
 // on what a reader wrote and so on what the hint should say.
+//
+// It returns the options, with the inset as `check-inset` leaves it.
 #let validate-options(options, scope) = {
   for (name, value) in options {
     check(
@@ -227,7 +229,9 @@
     )
     _check-value(name, value, scope)
   }
-  options
+  let out = options
+  if "cell-inset" in out { out.cell-inset = check-inset(scope, "cell-inset", out.cell-inset) }
+  out
 }
 
 #let table-options(..keys) = {
