@@ -15,8 +15,8 @@
 #import "../style.typ": build-index, merge-styles, style-for
 #import "../theme/options.typ": option
 #import "layout.typ": (
-  align-cell, column-alignments, column-cells, group-labels, label-alignment, metrics, slots-to-content,
-  stub-alignment, stub-body, stub-cells, stub-depths, summarised, summary-label-alignment,
+  align-cell, column-alignments, column-cells, group-labels, label-alignment, label-settings, metrics,
+  slots-to-content, stub-alignment, stub-body, stub-cells, stub-depths, summarised, summary-label-alignment,
 )
 #import "plan.typ": build-plan
 
@@ -149,15 +149,19 @@
   let summary-row(entry, part, row-key, side) = {
     let cells = ()
     let rule = if side == top { rules(bottom: top-border(part)) } else { rules(top: top-border(part)) }
-    let label = text(weight: setting("summary-weight"), [#entry.label])
+    let label(properties) = text(
+      ..label-settings(properties, weight: setting("summary-weight")),
+      [#entry.label],
+    )
     // A summary cell takes its marks like any other: the label cell through the
     // stub address, the rest by column.
     let marked(body, column) = _marked(body, marks-for(footnotes, part, row-key, column))
     let label-align = summary-label-alignment(alignments, has-leading-column, stub-align)
     if has-leading-column {
+      let properties = style-for(index, part, row-key, none)
       cells.push(_cell(
-        style-for(index, part, row-key, none),
-        marked(label, none),
+        properties,
+        marked(label(properties), none),
         align: label-align,
         fill: setting("summary-fill"),
         stroke: rule,
@@ -165,9 +169,10 @@
     }
     for (position, name) in names.enumerate() {
       if not has-leading-column and position == 0 {
+        let properties = style-for(index, part, row-key, name)
         cells.push(_cell(
-          style-for(index, part, row-key, name),
-          marked(label, name),
+          properties,
+          marked(label(properties), name),
           align: label-align,
           fill: setting("summary-fill"),
           stroke: rule,
@@ -187,30 +192,48 @@
     cells
   }
 
-  let titled(name, body, align: auto, stroke: (:)) = _cell(
-    style-for(index, PARTS.title, none, name),
-    _marked(body, marks-for(footnotes, PARTS.title, none, name)),
-    align: align,
-    colspan: width,
-    stroke: stroke,
-  )
+  let titled(name, body, settings, align: auto, stroke: (:)) = {
+    let properties = style-for(index, PARTS.title, none, name)
+    _cell(
+      properties,
+      _marked(
+        text(..label-settings(properties, ..settings), body),
+        marks-for(footnotes, PARTS.title, none, name),
+      ),
+      align: align,
+      colspan: width,
+      stroke: stroke,
+    )
+  }
 
   let head = ()
   if spec.header.title != none {
     head.push(titled(
       "title",
-      text(size: setting("header-title-size"), weight: setting("header-title-weight"), spec.header.title),
+      spec.header.title,
+      arguments(size: setting("header-title-size"), weight: setting("header-title-weight")),
       align: setting("header-align"),
     ))
   }
   if spec.header.subtitle != none {
     head.push(titled(
       "subtitle",
-      text(size: setting("header-subtitle-size"), spec.header.subtitle),
+      spec.header.subtitle,
+      arguments(size: setting("header-subtitle-size")),
       align: setting("header-align"),
       stroke: rules(bottom: setting("header-border-bottom")),
     ))
   }
+
+  // A column label, a spanner and the stubhead take the same options.
+  let column-label(properties, label) = text(
+    ..label-settings(
+      properties,
+      weight: setting("column-labels-weight"),
+      size: setting("column-labels-size"),
+    ),
+    label,
+  )
 
   // Spanner rows sit above the column labels inside the same repeating header,
   // highest level first, with an empty cell over the stub column. The plan says
@@ -222,14 +245,15 @@
       labels.push(_cell(style-for(index, PARTS.column-spanners, row.level, none), []))
     }
     for cell in row.cells {
+      let properties = style-for(index, PARTS.column-spanners, row.level, cell.label)
       let body = if cell.label == none { [] } else {
         _marked(
-          strong(cell.label),
+          column-label(properties, cell.label),
           marks-for(footnotes, PARTS.column-spanners, row.level, cell.label),
         )
       }
       labels.push(_cell(
-        style-for(index, PARTS.column-spanners, row.level, cell.label),
+        properties,
         body,
         align: center,
         colspan: cell.span,
@@ -255,9 +279,10 @@
     } else {
       spec.labels.at(spec.stub.rowname, default: none)
     }
-    let stubhead = if label == none { [] } else { strong(label) }
+    let properties = style-for(index, PARTS.stubhead, none, none)
+    let stubhead = if label == none { [] } else { column-label(properties, label) }
     labels.push(_cell(
-      style-for(index, PARTS.stubhead, none, none),
+      properties,
       _marked(stubhead, marks-for(footnotes, PARTS.stubhead, none, none)),
       align: label-alignment(setting("column-labels-align"), stub-align),
       stroke: label-rules,
@@ -266,10 +291,11 @@
     labels.push(_cell((:), [], stroke: label-rules))
   }
   for (position, name) in names.enumerate() {
+    let properties = style-for(index, PARTS.column-labels, none, name)
     labels.push(_cell(
-      style-for(index, PARTS.column-labels, none, name),
+      properties,
       _marked(
-        text(weight: setting("column-labels-weight"), size: setting("column-labels-size"), spec.labels.at(name, default: [#name])),
+        column-label(properties, spec.labels.at(name, default: [#name])),
         marks-for(footnotes, PARTS.column-labels, none, name),
       ),
       align: label-alignment(setting("column-labels-align"), alignments.at(position)),
@@ -298,13 +324,14 @@
   for entry in plan {
     if entry.part == "group" {
       let label = group-names.at(entry.source)
+      let properties = style-for(index, PARTS.row-groups, entry.source, none)
       rows.push(table.header(
         level: entry.level,
         repeat: setting("row-group-repeat"),
         _cell(
-          style-for(index, PARTS.row-groups, entry.source, none),
+          properties,
           _marked(
-            text(weight: setting("row-group-weight"), label),
+            text(..label-settings(properties, weight: setting("row-group-weight")), label),
             marks-for(footnotes, PARTS.row-groups, entry.source, none),
           ),
           align: start,
@@ -331,9 +358,10 @@
       rows += axis-cells("bottom")
     } else if entry.part == "body" {
       if has-stub {
-        let body = stub-body(spec, stub-content.at(entry.source), depths.at(entry.source))
+        let properties = style-for(index, PARTS.stub, entry.source, none)
+        let body = stub-body(spec, stub-content.at(entry.source), depths.at(entry.source), properties: properties)
         rows.push(_cell(
-          style-for(index, PARTS.stub, entry.source, none),
+          properties,
           _marked(body, marks-for(footnotes, PARTS.stub, entry.source, none)),
           align: stub-align,
           fill: stripe-fill(entry),
