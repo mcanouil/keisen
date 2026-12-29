@@ -241,8 +241,8 @@
   "nanoplot" in directive and matches-column(directive.columns, name)
 ))
 
-// The column width when no `columns-width` names it: the plot plus the inset on
-// both sides, so the cell is as wide as the plot asked for.
+// The least width of a column that no `columns-width` names: the plot plus the
+// inset on both sides.
 #let nanoplot-track(directive, inset) = {
   let (left, right) = _horizontal-inset(inset)
   directive.nanoplot.width + left + right

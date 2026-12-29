@@ -8,7 +8,8 @@
 
 #import "../format/align.typ": align-slots
 #import "../format/apply.typ": (
-  column-axes, holds-combined-plot, matches-column, nanoplot-directives, plot-gap, plot-rows,
+  column-axes, holds-combined-plot, matches-column, nanoplot-directives, nanoplot-track, plot-gap, plot-rows,
+  widest-nanoplot,
 )
 #import "../format/nanoplot.typ": in-table-text, table-text
 #import "../parts/colour.typ": colour-styles
@@ -408,6 +409,9 @@
   // Group labels are their own headers, so the body is assembled entry by entry
   // rather than as one block of rows.
   let rows = ()
+  // The stub and body cells of each plot column, which size its track.
+  let held = (:)
+  let plots(name) = nanoplot-directives(spec.formats, name)
   let group-names = group-labels(spec)
   for entry in plan {
     if entry.part == "group" {
@@ -448,12 +452,15 @@
       if has-stub {
         let properties = style-for(index, PARTS.stub, entry.source, none)
         let body = stub-body(spec, stub-content.at(entry.source), depths.at(entry.source), properties: properties)
-        rows.push(_cell(
+        let cell = _cell(
           properties,
           beside-plot(body, marks-for(footnotes, PARTS.stub, entry.source, none), spec.stub.rowname, entry.source),
           align: stub-align,
           fill: stripe-fill(entry),
-        ))
+        )
+        let name = spec.stub.rowname
+        if plots(name).len() > 0 { held.insert(name, held.at(name, default: ()) + (cell,)) }
+        rows.push(cell)
       } else if has-leading-column {
         rows.push(_cell((:), [], fill: stripe-fill(entry)))
       }
@@ -461,7 +468,7 @@
         let name = names.at(position)
         let properties = style-for(index, PARTS.body, entry.source, name)
         let metric = metrics.at(position)
-        rows.push(_cell(
+        let cell = _cell(
           properties,
           beside-plot(
             align-cell(cells.at(position).at(entry.source), metric, style: properties.at("text", default: none)),
@@ -471,7 +478,9 @@
           ),
           align: alignments.at(position),
           fill: stripe-fill(entry),
-        ))
+        )
+        if plots(name).len() > 0 { held.insert(name, held.at(name, default: ()) + (cell,)) }
+        rows.push(cell)
       }
     }
   }
@@ -508,8 +517,11 @@
   }
 
 
-  // A named width wins; everything else sizes itself, including the stub. A plot
-  // is a box of its own width, so its column is as wide as what the cells hold.
+  // A named width wins; everything else sizes itself, including the stub.
+  //
+  // Typst narrows an `auto` track below a box that cannot break, so a plot column
+  // gets a length: the width of its cells alone in a table, which sees their
+  // insets, styles, marks and text, and never less than the plot and its inset.
   //
   // Given a table width, the columns no columns-width names share what the named
   // ones leave: an `auto` track sizes to its content and would never fill the
@@ -519,8 +531,11 @@
     let given = spec.widths.at(name, default: auto)
     if given != auto {
       given
-    } else if nanoplot-directives(spec.formats, name).len() > 0 {
-      auto
+    } else if plots(name).len() > 0 {
+      let least = nanoplot-track(widest-nanoplot(plots(name)), setting("cell-inset")).to-absolute()
+      let cells = held.at(name, default: ())
+      let natural = measure(table(columns: 1, inset: setting("cell-inset"), stroke: none, ..cells)).width
+      calc.max(least, natural)
     } else if sized {
       1fr
     } else {

@@ -209,9 +209,10 @@ The two ends of an explicit domain are finite numbers.
 
 ## How a column is sized {#column-size}
 
-A nanoplot column sizes itself to what its cells hold, and a set `table-width` does not stretch it.
-With the plot alone, that is the plot's `width` plus the cell inset on both sides.
-A stub indent, the text of a combined column, a footnote mark or a column label wider than the plot makes the column wider, and every plot keeps its `width`.
+A nanoplot column sizes itself to the plot's `width` plus the cell inset on both sides, and a set `table-width` does not stretch it.
+A stub indent, the text of a combined column or a footnote mark beside a plot makes the column wider, and every plot keeps its `width`.
+A column label wider than that wraps.
+A combined plot column takes the full width of its text on one line; to make the text wrap, name the column in [`columns-width`](columns.qmd#columns-width).
 The plot's `width` is a length in `em` or `pt`, not a percentage.
 A plot is drawn in the text of the table, at the table font size, wherever it sits, the [stub](table-parts.qmd#table-stub) included.
 It keeps only the colour of a style, so a `size`, `weight` or `font` in [`table-style`](table-parts.qmd#table-style) does nothing to it, and the label of a bar in a bold row stays plain.

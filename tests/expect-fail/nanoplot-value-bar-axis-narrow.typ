@@ -6,6 +6,11 @@
 #import "../../lib.typ": *
 #set page(width: auto, height: auto, margin: 0.5cm)
 #display-table(
-  (product: ("Bolt", "Nut"), units: (-200, 810)),
-  format-nanoplot("units", plot: nanoplot-value-bar(label: value => [#value units], axis: true)),
+  (product: ("Bolt", "Nut"), units: (200, 810)),
+  // Only the axis writes the low of the domain, so no cell label fails first.
+  format-nanoplot(
+    "units",
+    plot: nanoplot-value-bar(label: value => if value < 0 [#value units in stock] else [#value], axis: true),
+    domain: (-200, 810),
+  ),
 )

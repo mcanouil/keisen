@@ -41,7 +41,7 @@
 }
 
 #[
-  #show table.cell.where(y: 1): set text(size: 20pt)
+  #show table.cell: set text(size: 20pt)
   #context {
     let noted(column) = measure(display-table(
       data,
@@ -55,3 +55,36 @@
     assert(taller < 5pt, message: "show rule: " + repr(taller))
   }
 ]
+
+// A plot wider than its share of the page keeps its column, and the text beside
+// it wraps.
+#let wide = (
+  kind: "nanoplot-renderer",
+  draw: (value, domain: none, width: none, height: none) => context [#metadata((
+      x: here().position().x,
+      width: width.to-absolute(),
+    ))<plot>],
+  readings: value => value,
+  axis: none,
+)
+
+#block(width: 10cm)[
+  #context [#metadata(here().position().x)<left>]
+  #display-table(
+    (text: ("A long description that has to wrap over several lines beside the plot", "Short"), trend: ((1, 2),) * 2),
+    format-nanoplot("trend", plot: wide, width: 15em),
+  )
+]
+
+#context {
+  let right = query(<left>).first().value + 10cm
+  for found in query(<plot>).map(entry => entry.value) {
+    assert(found.x + found.width < right, message: repr((found, right)))
+  }
+}
+
+// A column label wider than the plot wraps to it.
+#context {
+  let width(..more) = measure(display-table((trend: ((1, 2),)), plot("trend"), ..more)).width
+  assert.eq(width(columns-label(trend: [A label much wider than the plot])), width())
+}
