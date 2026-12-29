@@ -239,6 +239,7 @@
   source("../visual/dates-markup.typ"),
   source("../visual/decimal-styled.typ"),
   source("../visual/decimal-styled-units.typ"),
+  source("../visual/footnote-marks.typ"),
   source("../visual/formatters.typ"),
   source("../visual/gallery-assay-keisen.typ"),
   source("../visual/gallery-clinical-keisen.typ"),

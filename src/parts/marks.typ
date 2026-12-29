@@ -145,6 +145,9 @@
   ))
 }
 
+// Notes with the same key share one footer row.
+#let _row-key(footnote) = repr(footnote.note) + "|" + repr(footnote.mark)
+
 // The footer, in the order it prints: the marked notes behind their marks, then
 // the unmarked ones, which explain the table rather than a cell.
 //
@@ -173,7 +176,7 @@
     footnote.position
   )) {
     shared.insert(footnote.shared, true)
-    let key = repr(footnote.note) + "|" + repr(footnote.mark)
+    let key = _row-key(footnote)
     if key in seen { continue }
     seen.insert(key, true)
     marked.push(footnote)
@@ -190,12 +193,19 @@
   marked + unmarked
 }
 
-// Marks that belong on one cell, in the order they were numbered.
+// The marks of one cell: one for each of its footer rows, in footer order.
 #let marks-for(footnotes, part, row, column) = {
-  footnotes
+  let found = footnotes
     .filter(footnote => footnote.mark != none)
     .filter(footnote => footnote.addresses.any(address => (
       address.part == part and address.row == row and address.column == column
     )))
-    .map(footnote => footnote.mark)
+  if found.len() < 2 { return found.map(footnote => footnote.mark) }
+  let printed = footer-notes(footnotes)
+  let rows = printed.map(_row-key)
+  found
+    .map(footnote => rows.position(key => key == _row-key(footnote)))
+    .dedup()
+    .sorted()
+    .map(position => printed.at(position).mark)
 }

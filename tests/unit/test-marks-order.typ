@@ -135,3 +135,63 @@
   (:),
 )
 #assert.eq(footer-notes(assign-marks(spec)).map(entry => entry.note), ([label], [cell]))
+
+// --- the marks of one cell ascend ---
+
+// The note written first is numbered second, since the other one also marks a
+// column label.
+#let both = assign-marks(build-spec(
+  (x: (1, 2)),
+  (
+    table-footnote([Written first.], locations: cells-body(rows: 1)),
+    table-footnote([Numbered first.], locations: (cells-column-labels(), cells-body(rows: 1))),
+  ),
+  (:),
+))
+#assert.eq(marks-for(both, "body", 1, "x"), ("1", "2"))
+
+// A shared mark sorts where its one footer row is, not where its second note is.
+#let shared = assign-marks(build-spec(
+  (x: (1, 2)),
+  (
+    table-footnote([Shared.], locations: cells-body(rows: 0)),
+    table-footnote([Other.], locations: cells-body(rows: 1)),
+    table-footnote([Shared.], locations: cells-body(rows: 1)),
+  ),
+  (:),
+))
+#assert.eq(marks-for(shared, "body", 1, "x"), ("1", "2"))
+
+// Symbols follow the footer as numbers do.
+#let symbols = assign-marks(build-spec(
+  (x: (1, 2)),
+  (
+    table-footnote([Dagger.], mark: "†", locations: cells-body(rows: 1)),
+    table-footnote([Star.], mark: "*", locations: (cells-column-labels(), cells-body(rows: 1))),
+  ),
+  (:),
+))
+#assert.eq(marks-for(symbols, "body", 1, "x"), ("*", "†"))
+
+// --- one mark per footer row ---
+
+#let twice = assign-marks(build-spec(
+  (x: (1,)),
+  (
+    table-footnote([Same.], locations: cells-body()),
+    table-footnote([Same.], locations: cells-body()),
+  ),
+  (:),
+))
+#assert.eq(marks-for(twice, "body", 0, "x"), ("1",))
+
+// Two notes under one custom mark are two footer rows.
+#let alike = assign-marks(build-spec(
+  (x: (1,)),
+  (
+    table-footnote([One.], mark: "*", locations: cells-body()),
+    table-footnote([Two.], mark: "*", locations: cells-body()),
+  ),
+  (:),
+))
+#assert.eq(marks-for(alike, "body", 0, "x"), ("*", "*"))
