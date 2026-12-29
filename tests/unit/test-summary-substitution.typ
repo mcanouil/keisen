@@ -1,12 +1,15 @@
 // A substitution reaches a summary cell by the rule of a body cell: of two that
 // match, the last one wins. A cell in a column that its summary does not cover
-// has no value at all, so it stays blank and takes no substitution.
+// has no value at all, so it stays blank and takes no substitution. A value that
+// a substitution replaces is not shown, so it must not change the decimal metrics
+// of its column.
 
 #import "../../src/format/apply.typ": apply-formats
 #import "../../src/parts/stub.typ": table-stub
 #import "../../src/parts/substitutions.typ": substitute-missing, substitute-zero
 #import "../../src/parts/summaries.typ": aggregate-sum, grand-summary-rows, summary-rows, summary-values
-#import "../../src/render/layout.typ": summarised
+#import "../../src/render/layout.typ": column-cells, metrics, summarised
+#import "../../lib.typ": display-table, format-number
 #import "../../src/spec.typ": build-spec
 
 #let data = (product: ("Bolt", "Nut"), gap: (none, none), change: (0, 0))
@@ -78,3 +81,66 @@
 #let nothing = cells(grand-summary-rows(functions: (Total: values => none), columns: "units"))
 #assert.eq(nothing("units"), [--])
 #assert.eq(nothing("region"), [])
+
+// --- a hidden value adds nothing to the metrics ---
+
+#let figures = (group: ("A", "A"), name: ("a", "b"), x: (5, -5), y: (1.5, 2.5))
+
+#let build(..directives) = build-spec(
+  figures,
+  (table-stub(rowname: "name", group: "group"), format-number("x", decimals: 0)) + directives.pos(),
+  (:),
+)
+
+// The metrics of `x`, the first column of both tables below. Call in a context.
+#let metric-of(spec) = metrics(spec, column-cells(spec), summary-values(spec)).first()
+
+#let first-total(spec) = {
+  let values = summary-values(spec)
+  (values.groups.flatten() + values.grand).first()
+}
+
+// The total is zero and has more decimals than the body. The second total
+// returns NaN, which no formatter accepts.
+#let cases = (
+  (aggregate: aggregate-sum, substitute: substitute-zero("x", replacement: [none left])),
+  (aggregate: values => float.nan, substitute: substitute-missing("x", replacement: [none left])),
+)
+
+#context {
+  for (aggregate, substitute) in cases {
+    let plain = metric-of(build(substitute))
+    for (rows, side) in (
+      (grand-summary-rows, bottom),
+      (grand-summary-rows, top),
+      (summary-rows, bottom),
+      (summary-rows, top),
+    ) {
+      let spec = build(
+        rows(functions: (Total: aggregate), columns: "x", format: format-number(auto, decimals: 4), side: side),
+        substitute,
+      )
+      assert.eq(summarised(spec, first-total(spec), "x", none), [none left])
+      assert.eq(metric-of(spec), plain)
+    }
+  }
+}
+
+// A column that the summary does not cover has a blank cell, which adds nothing.
+#context {
+  let substitute = substitute-missing(auto)
+  let spec = build(
+    grand-summary-rows(functions: (Total: aggregate-sum), columns: "y", format: format-number(auto, decimals: 4)),
+    substitute,
+  )
+  assert.eq(summarised(spec, first-total(spec), "x", none), [])
+  assert.eq(metric-of(spec), metric-of(build(substitute)))
+}
+
+// The whole table compiles when a total is NaN and has a replacement.
+#display-table(
+  figures,
+  format-number("x", decimals: 0),
+  grand-summary-rows(functions: (Total: values => float.nan), columns: "x", format: format-number(auto, decimals: 4)),
+  substitute-missing("x"),
+)
