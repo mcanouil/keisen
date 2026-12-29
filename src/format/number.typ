@@ -441,8 +441,8 @@
   }
 }
 
-// For a formatter whose `..options` would forward a second column name, and
-// Typst would report it against a line of this package.
+// A formatter with `..options` would forward a second column name, and Typst
+// would report it against a line of this package.
 #let refuse-positional(scope, options, problem: "takes one column selector") = {
   if options.pos().len() > 0 {
     fail(
