@@ -125,6 +125,7 @@
   source("../expect-fail/nanoplot-cell-inset-array.typ"),
   source("../expect-fail/nanoplot-cell-inset-function.typ"),
   source("../expect-fail/options-positional.typ"),
+  source("../expect-fail/options-table-align.typ"),
   source("../expect-fail/options-unknown-option.typ"),
   source("../expect-fail/theme-not-a-dictionary.typ"),
   source("../expect-fail/theme-unknown-option.typ"),
@@ -148,6 +149,7 @@
   source("test-format-number-limits.typ"),
   source("test-group-label-numeric.typ"),
   source("test-group-labels.typ"),
+  source("test-header-footer-auto.typ"),
   source("test-label-alignment.typ"),
   source("test-label-weight.typ"),
   source("test-locations-footnotes.typ"),
@@ -207,12 +209,10 @@
 
 // The options no test gives a value, in the order they are declared.
 #let UNCOVERED = (
-  "table-align",
   "breakable",
   "header-title-size",
   "header-title-weight",
   "header-subtitle-size",
-  "header-align",
   "header-border-bottom",
   "column-labels-weight",
   "column-labels-size",
@@ -225,7 +225,6 @@
   "summary-fill",
   "summary-border-top",
   "grand-summary-border-top",
-  "footer-align",
   "footnote-marks",
   "footnote-size",
   "source-note-size",

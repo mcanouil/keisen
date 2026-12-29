@@ -11,7 +11,6 @@
   // Table
   "table-font": none,
   "table-font-size": none,
-  "table-align": start,
   // `auto` lets the table size itself to its content. Given a width, the columns
   // no columns-width names share whatever the named ones leave.
   "table-width": auto,

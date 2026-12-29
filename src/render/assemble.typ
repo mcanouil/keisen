@@ -462,7 +462,9 @@
   wrap(table(
     columns: tracks,
     inset: setting("cell-inset"),
-    align: setting("table-align"),
+    // A cell at `auto`, or with only a vertical part, takes this horizontal
+    // alignment. Without it, the alignment around the table reaches into it.
+    align: start,
     stroke: (x, y) => (
       top: if y == 0 {
         setting("table-border-top")

@@ -32,6 +32,7 @@
 - fix: `nanoplot-value-bar` and the readings of a nanoplot series now accept numeric strings, which used to leave a blank cell or a gap. (#177)
 - fix: When two substitutions match a summary cell, the last one now wins, as it does in a body cell. (#178)
 - fix: `substitute-missing` no longer writes its replacement in a summary row under the columns that the summary doesn't cover, so those cells stay blank. (#178)
+- fix: The `table-align` option is removed, because it had no visible effect, and setting it is now an error. To place a table, use `align(center, display-table(..))`. (#179)
 - docs: The README example defines its data and passes `columns:` to `cells-column-labels`, so it compiles as written. (#150)
 - docs: Each function now has a section in the reference, with its signature and rendered examples. (#167, #168, #169, #170)
 
