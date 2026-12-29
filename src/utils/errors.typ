@@ -8,17 +8,19 @@
 ///! Typst has no `try`, so callers pre-check anything fallible and call these
 ///! helpers on the failing branch rather than attempting and recovering.
 
+// The default of `value`. A function equals only itself, so no value that a
+// caller reports, `auto` and `none` included, reads as absent.
+#let _no-value() = none
+
 // Build a message without raising it, which is what makes the grammar testable.
-// Absence of a value is `auto`, not `none`: `none` is itself a value worth
-// reporting, and an empty cell is exactly the case that needs naming.
-#let message(scope, problem, value: auto, hint: none) = {
+#let message(scope, problem, value: _no-value, hint: none) = {
   let text = scope + ": " + problem
-  if value != auto { text = text + "; got " + repr(value) }
+  if value != _no-value { text = text + "; got " + repr(value) }
   if hint != none { text = text + ". " + hint }
   text
 }
 
-#let fail(scope, problem, value: auto, hint: none) = {
+#let fail(scope, problem, value: _no-value, hint: none) = {
   panic(message(scope, problem, value: value, hint: hint))
 }
 
@@ -39,7 +41,7 @@
   )
 }
 
-#let check(condition, scope, problem, value: auto, hint: none) = {
+#let check(condition, scope, problem, value: _no-value, hint: none) = {
   if not condition { fail(scope, problem, value: value, hint: hint) }
 }
 

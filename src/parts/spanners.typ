@@ -33,12 +33,10 @@
   // names. Every later reader takes an array.
   spec.spanners = spec.spanners.map(spanner => {
     let columns = spanner.columns
-    let problem = "columns must be a name or an array of names"
     check(
       type(columns) == str or (type(columns) == array and columns.all(name => type(name) == str)),
       "table-spanner",
-      // `check` reads an auto value as no value, so the problem says it.
-      problem + if columns == auto { "; got auto" },
+      "columns must be a name or an array of names",
       value: columns,
       hint: "Write \"price\" or (\"units\", \"price\").",
     )

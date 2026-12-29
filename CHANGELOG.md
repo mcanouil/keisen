@@ -40,6 +40,8 @@
 - fix: `display-table(spec:)` now reads alignment options written as names, such as `"header-align": "end"`, and reports a name it does not know. Before, they failed with a Typst type error. (#181)
 - fix: `table-options`, a theme and a serialised spec now report a wrong value for an option that Keisen reads, such as `footnote-marks: "roman"`. Before, it printed numbers or failed with a Typst error. (#181)
 - fix: A footnote that selects no cell no longer prints a second time beside a footnote with the same note and `mark`. (#182)
+- fix: A `scale` that is not a number a decimal holds, or that takes a value past that range, is now a Keisen error that names the formatter. An error for a value of `auto` now ends with `got auto`.
+- fix: `format-integer` and `columns-label` now refuse a positional argument, such as a second column name or a dictionary of labels. Before, they ignored it.
 - docs: The README example defines its data and passes `columns:` to `cells-column-labels`, so it compiles as written. (#150)
 - docs: Each function now has a section in the reference, with its signature and rendered examples. (#167, #168, #169, #170)
 

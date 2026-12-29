@@ -3,7 +3,7 @@
 
 #import "../../src/data.typ": normalise
 #import "../../src/format/apply.typ": apply-formats
-#import "../../src/format/number.typ": format-number, group-digits, round-decimal, to-decimal
+#import "../../src/format/number.typ": format-number, format-value, group-digits, round-decimal, to-decimal
 
 // The largest decimal, written here rather than imported: the module holds the
 // same constant, and a test that read it would agree with the module about a
@@ -207,3 +207,24 @@
 // answer is caught as well. The separator is the theme default, a thin space.
 #assert.eq(formatted("half-even").integer, "12" + sym.space.thin + "345")
 #assert.eq(formatted("half-even").fraction, "0" * 28)
+
+#let scaled = (
+  decimals: 0,
+  significant: none,
+  grouping: none,
+  group-separator: "",
+  decimal-separator: ".",
+  sign: false,
+  rounding: "half-up",
+  negative-zero: false,
+  negative: "minus",
+)
+
+// --- a product inside the range of a decimal is formatted ---
+
+#assert.eq(
+  format-value(decimal("39614081257132168796771975167"), (..scaled, scale: 2)).integer,
+  "79228162514264337593543950334",
+)
+#assert.eq(format-value(2, (..scaled, scale: "100")).integer, "200")
+#assert.eq(format-value(largest, (..scaled, scale: decimal("-1"))).sign, "\u{2212}")

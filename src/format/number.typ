@@ -235,6 +235,23 @@
   _places-for-significant(round-decimal(number, places, mode), count)
 }
 
+// The number times `scale`. A decimal raises rather than saturating, so the
+// product is measured before it is taken. The comparison is strict because the
+// quotient can round up, as half of the largest decimal does.
+#let _scaled(number, value, options) = {
+  if options.scale == 1 { return number }
+  let factor = to-decimal(options.scale)
+  let magnitude = calc.abs(factor)
+  check(
+    magnitude <= decimal(1) or calc.abs(number) < _decimal-max / magnitude,
+    options.at("scope", default: "format-number"),
+    "value times scale " + repr(options.scale) + " is larger than a decimal holds",
+    value: value,
+    hint: "Use a smaller scale, or format() for this value.",
+  )
+  number * factor
+}
+
 // An infinity written as whatever the caller said to write, or `none` when they
 // said nothing. Alignment sees opaque content: an infinity has no digits to pad
 // a column against.
@@ -262,7 +279,7 @@
     )
   }
 
-  if options.scale != 1 { number = number * decimal(str(options.scale)) }
+  number = _scaled(number, value, options)
 
   // A count inside its own range still resolves to a place outside one: ten
   // digits of 1e-20 are 29 places, and a decimal holds 28.
@@ -358,7 +375,7 @@
   let number = to-decimal(value)
   if number == none { return format-value(value, options) }
   // `scale` applies once, before the unit is chosen.
-  if options.scale != 1 { number = number * decimal(str(options.scale)) }
+  number = _scaled(number, value, options)
 
   let render(index, scaled) = {
     let changes = (scale: 1, suffix: _COMPACT-UNITS.at(index) + options.suffix)
@@ -538,6 +555,9 @@
   scope: "format-number",
 ) = {
   let places = _exclusive(scope, decimals, significant)
+  if to-decimal(scale) == none {
+    fail-type(scope, "scale", scale, "a number within the range of a decimal", hint: "Write a number such as scale: 100.")
+  }
   if type(compact) != bool {
     fail-type(scope, "compact", compact, "a boolean")
   }
@@ -599,6 +619,14 @@
 // rest of the family says "no opinion", so a wrapper forwarding a fixed set of
 // keys works here as it does everywhere else.
 #let format-integer(columns, rows: auto, ..options) = {
+  if options.pos().len() > 0 {
+    fail(
+      "format-integer",
+      "takes one column selector",
+      value: options.pos().first(),
+      hint: "Name several columns as an array, such as (\"units\", \"stock\").",
+    )
+  }
   let named = options.named()
   check(
     named.at("decimals", default: auto) == auto and named.at("significant", default: none) == none,

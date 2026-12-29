@@ -254,14 +254,11 @@
 // plot.
 #let _WIDTH-HINT = "Give it in em or pt, wider than twice the cell inset."
 
-// `auto` is how the grammar says "no value", so an entry of `auto` cannot be
-// handed over as the value to report; it is written into the problem clause
-// instead, which reads the same.
 #let _check-fixed-width(given) = {
   if type(given) == length { return }
   fail(
     "columns-width",
-    "a nanoplot column needs a fixed width" + if given == auto { "; got auto" } else { "" },
+    "a nanoplot column needs a fixed width",
     value: given,
     hint: _WIDTH-HINT,
   )

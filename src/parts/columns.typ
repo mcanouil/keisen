@@ -1,10 +1,19 @@
 ///! Column labels, order, and visibility.
 
+#import "../utils/errors.typ": fail
+
 // Named arguments read as the columns they label: columns-label(mass: [Mass]).
-#let columns-label(..pairs) = (
-  kind: "labels",
-  labels: pairs.named(),
-)
+#let columns-label(..pairs) = {
+  if pairs.pos().len() > 0 {
+    fail(
+      "columns-label",
+      "labels are named arguments",
+      value: pairs.pos().first(),
+      hint: "Write columns-label(mass: [Mass]).",
+    )
+  }
+  (kind: "labels", labels: pairs.named())
+}
 
 // Names are written one per argument, and an array contributes the names it
 // holds, so `columns-hide(("units", "price"))` says what `columns-hide("units",

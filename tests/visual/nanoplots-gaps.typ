@@ -15,7 +15,7 @@
     points: series,
     bars: series,
   ),
-  columns-label((series: "Series", line: "Line", points: "Points", bars: "Bars")),
+  columns-label(series: "Series", line: "Line", points: "Points", bars: "Bars"),
   format-nanoplot("line", plot: nanoplot-line()),
   format-nanoplot("points", plot: nanoplot-points()),
   format-nanoplot("bars", plot: nanoplot-bar()),
