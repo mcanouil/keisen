@@ -449,14 +449,19 @@
     let units = LENGTH-UNITS + if ratio { ("%": 1%) }
     check-inset("display-table", name, _length(value, "display-table", what, units: units, allow-auto: allow-auto))
   }
+  // An array gives one inset per column. JSON has no form for it, so a string or
+  // a number in one is refused, and an array of Typst lengths passes.
   if type(value) == array {
-    fail-type(
-      "display-table",
-      name,
-      value,
-      "a length or a dictionary of sides",
-      hint: "Write \"4pt\" or (x: \"4pt\"), in braces in JSON.",
-    )
+    let entries = value.map(entry => if type(entry) == dictionary { entry.values() } else { entry }).flatten()
+    if entries.any(entry => type(entry) in (str, int, float)) {
+      fail-type(
+        "display-table",
+        name,
+        value,
+        "a length or a dictionary of sides",
+        hint: "Write \"4pt\" or (x: \"4pt\"), in braces in JSON.",
+      )
+    }
   }
   if type(value) != dictionary { return side(value, allow-auto: allow-auto) }
   _keys(value, INSET-SIDES, "display-table", subject: name)

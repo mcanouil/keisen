@@ -83,6 +83,10 @@
   assert.eq(read(name, value), value, message: name)
 }
 
+// So does one inset per column, which only a specification written in Typst can
+// hold.
+#assert.eq(read("cell-inset", (4pt, (x: 2pt))), (4pt, (x: 2pt)))
+
 // The options reach the table.
 #let theme-of(options) = keisen._resolve-serialised(
   (kind: "display-table", data: (a: (1,)), options: options),

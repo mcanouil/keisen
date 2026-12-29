@@ -154,7 +154,7 @@ The `pattern` of `format-date` is a Typst pattern string, or `"auto"`.
 A colour is a hex string, wherever one is wanted: a palette stop, a fill, a text fill, or the colour a missing value takes.
 In a palette of two colours, both stops can also be pairs of a colour and a percentage, which must be 0% and 100%: `[["#ffffff", "0%"], ["#08519c", "100%"]]`.
 The `dash` of a stroke or a border is a name such as `"dashed"`, or an array of lengths and `"dot"`, such as `["4pt", "2pt"]`.
-An inset is never an array: write one length, or a dictionary of sides.
+JSON has no form for an array of insets: write one length, or a dictionary of sides.
 
 The names of the options are those of `table-options`, and JSON writes their values in these forms.
 A length is a string with a number and one of `pt`, `mm`, `cm`, `in` or `em`, such as `"9pt"`.
