@@ -6,6 +6,7 @@
 #import "../locations.typ": PARTS, expand
 #import "../render/plan.typ": build-plan
 #import "../theme/options.typ": option
+#import "../utils/errors.typ": NUMBER-TYPES
 #import "notes.typ": MARK-ORDER, numbering-of
 
 // Where each body, stub, group, and note row actually appears, so "reading
@@ -100,6 +101,11 @@
     )
   })
 
+  // A note that is none draws no row, so it marks no cell and takes no number.
+  // It is dropped here and not in the fold, so that its locations are still read
+  // and a misspelled one is reported.
+  let resolved = resolved.filter(entry => entry.note != none)
+
   let order = resolved.enumerate().sorted(key: ((index, entry)) => (entry.rank, index))
 
   let marks = (:)
@@ -113,7 +119,15 @@
       continue
     }
     if entry.shared not in marks {
-      marks.insert(entry.shared, if entry.mark == auto { style(next) } else { entry.mark })
+      marks.insert(entry.shared, if entry.mark == auto {
+        style(next)
+      } else if type(entry.mark) in NUMBER-TYPES {
+        // A string, as an automatic mark is, so the footer reads 1 and "1" as
+        // the one mark that they print.
+        str(entry.mark)
+      } else {
+        entry.mark
+      })
       if entry.mark == auto { next += 1 }
     }
     numbered.push((index: index, position: position, mark: marks.at(entry.shared), entry: entry))

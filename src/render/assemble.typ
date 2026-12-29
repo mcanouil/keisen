@@ -14,6 +14,7 @@
 #import "../locations.typ": PARTS
 #import "../style.typ": build-index, merge-styles, style-for
 #import "../theme/options.typ": option
+#import "../utils/errors.typ": NUMBER-TYPES
 #import "layout.typ": (
   align-cell, column-alignments, column-cells, group-labels, label-alignment, label-settings, metrics,
   slots-to-content, stub-alignment, stub-body, stub-cells, stub-depths, summarised, summary-label-alignment,
@@ -44,6 +45,11 @@
     if "text" in properties { text(..properties.text, body) } else { body },
   )
 }
+
+// A title, a label or a note is stored as written, and Typst takes no number as
+// content. Only a number is converted: `[#value]` would print any other type as
+// code.
+#let _text-of(value) = if type(value) in NUMBER-TYPES { [#value] } else { value }
 
 // A mark rides above the value, after any substitution, so it survives whatever
 // the cell turned out to be.
@@ -198,7 +204,7 @@
     _cell(
       properties,
       _marked(
-        text(..label-settings(properties, ..settings), body),
+        text(..label-settings(properties, ..settings), _text-of(body)),
         marks-for(footnotes, PARTS.title, none, name),
       ),
       align: align,
@@ -233,7 +239,7 @@
       weight: setting("column-labels-weight"),
       size: setting("column-labels-size"),
     ),
-    label,
+    _text-of(label),
   )
 
   // Spanner rows sit above the column labels inside the same repeating header,
@@ -392,7 +398,10 @@
   for (position, note) in spec.source-notes.enumerate() {
     notes.push(_cell(
       style-for(index, PARTS.source-notes, position, none),
-      text(size: setting("source-note-size"), _marked(note, marks-for(footnotes, PARTS.source-notes, position, none))),
+      text(size: setting("source-note-size"), _marked(
+        _text-of(note),
+        marks-for(footnotes, PARTS.source-notes, position, none),
+      )),
       align: setting("footer-align"),
       colspan: width,
       stroke: rules(top: if position == 0 { setting("footer-border-top") } else { none }),
@@ -404,9 +413,8 @@
   // so the order is decided in one place and counted through once.
   let footnote-row = 0
   for footnote in footer-notes(footnotes) {
-    let body = if footnote.mark == none { footnote.note } else {
-      super(footnote.mark) + footnote.note
-    }
+    let note = _text-of(footnote.note)
+    let body = if footnote.mark == none { note } else { super(footnote.mark) + note }
     notes.push(_cell(
       style-for(index, PARTS.footnotes, footnote-row, none),
       text(size: setting("footnote-size"), body),

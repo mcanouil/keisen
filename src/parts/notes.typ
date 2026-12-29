@@ -1,21 +1,29 @@
 ///! Footnotes with marks, and source notes.
 
 #import "../locations.typ": PARTS
+#import "../utils/errors.typ": check-content
 
 // A source note carries no mark; it explains the table as a whole.
-#let table-source-note(note) = (
-  kind: "source-note",
-  note: note,
-)
+#let table-source-note(note) = {
+  check-content("table-source-note", "note", note)
+  (
+    kind: "source-note",
+    note: note,
+  )
+}
 
 // A footnote carries a mark unless it has no location, in which case it is an
 // unmarked note in the footer, like a source note with its own styling.
-#let table-footnote(note, locations: none, mark: auto) = (
-  kind: "footnote",
-  note: note,
-  locations: locations,
-  mark: mark,
-)
+#let table-footnote(note, locations: none, mark: auto) = {
+  check-content("table-footnote", "note", note)
+  check-content("table-footnote", "mark", mark, allow-auto: true)
+  (
+    kind: "footnote",
+    note: note,
+    locations: locations,
+    mark: mark,
+  )
+}
 
 // Marks in reading order. Each entry is one rank, and its parts are numbered
 // together: title, column spanners, column labels, stubhead, the rows as

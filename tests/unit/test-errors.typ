@@ -23,3 +23,20 @@
   message("format-number", "scale must be a number", value: auto),
   "format-number: scale must be a number; got auto",
 )
+
+// A value of a listed type passes, and so do `none` and `auto` where they are
+// listed. A type is not a value of itself.
+#import "../../src/utils/errors.typ": check-content, check-type
+
+#for (value, types) in (
+  (1, int),
+  (1, (int, float)),
+  (none, (int, none)),
+  (auto, (int, auto)),
+  (int, type),
+) { assert.eq(check-type("scope", "name", value, types, "a value"), none) }
+
+#for value in ([a], "a", sym.dagger, 1, 1.5, decimal("1.5"), none) {
+  assert.eq(check-content("scope", "name", value), none)
+}
+#assert.eq(check-content("scope", "name", auto, allow-auto: true), none)

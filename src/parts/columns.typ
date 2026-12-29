@@ -1,6 +1,6 @@
 ///! Column labels, order, and visibility.
 
-#import "../utils/errors.typ": fail
+#import "../utils/errors.typ": check-content, fail
 
 // Named arguments read as the columns they label: columns-label(mass: [Mass]).
 #let columns-label(..pairs) = {
@@ -12,6 +12,7 @@
       hint: "Write columns-label(mass: [Mass]).",
     )
   }
+  for (name, label) in pairs.named() { check-content("columns-label", "the label of " + name, label) }
   (kind: "labels", labels: pairs.named())
 }
 
@@ -63,15 +64,18 @@
 // The result takes the place of the first of its sources, so it sits where the
 // reader was already looking, and the sources are hidden rather than dropped:
 // they stay readable by predicates and formatters.
-#let columns-combine(into, from, pattern, label: auto, hide-sources: true, align: true) = (
-  kind: "combine",
-  into: into,
-  from: from,
-  pattern: pattern,
-  label: label,
-  hide-sources: hide-sources,
-  align: align,
-)
+#let columns-combine(into, from, pattern, label: auto, hide-sources: true, align: true) = {
+  check-content("columns-combine", "label", label, allow-auto: true)
+  (
+    kind: "combine",
+    into: into,
+    from: from,
+    pattern: pattern,
+    label: label,
+    hide-sources: hide-sources,
+    align: align,
+  )
+}
 
 // Alignment may be direction-relative (start, end) or absolute; the default is
 // inferred per column from the data.

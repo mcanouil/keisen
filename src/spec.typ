@@ -531,7 +531,8 @@
         spec.grand-summaries.push(directive)
       }
     } else if directive.kind == "source-note" {
-      spec.source-notes.push(directive.note)
+      // A note that is none draws no row, so cells-source-notes does not count it.
+      if directive.note != none { spec.source-notes.push(directive.note) }
     } else {
       fail(
         "display-table",
