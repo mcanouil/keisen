@@ -55,7 +55,7 @@
 )
 #import "../style.typ": INSET-SIDES, STYLE-PROPERTIES
 #import "../utils/colour.typ": is-hex-colour, resolve-colour
-#import "../utils/errors.typ": check, fail, fail-enum, fail-type
+#import "../utils/errors.typ": check, check-inset, fail, fail-enum, fail-type
 
 // Every formatter that takes no closure. `format`, `format-cell` and
 // `format-nanoplot` are absent by nature rather than by omission: each is given
@@ -382,13 +382,15 @@
 
 // An inset is one length, or one per side, and each side is a length. A side the
 // caller invented is reported against the ones that exist rather than handed to
-// Typst, which reads a key it does not know as no inset at all.
+// Typst, which reads a key it does not know as no inset at all. A percentage
+// reads as a ratio, which `check-inset` refuses.
 #let _inset(value) = {
-  if type(value) != dictionary { return _length(value, "display-table", what: "an inset") }
+  let side(value) = check-inset("display-table", "inset", _length(value, "display-table", what: "an inset"))
+  if type(value) != dictionary { return side(value) }
   _keys(value, INSET-SIDES, "display-table", subject: "inset")
   let out = (:)
-  for (side, length) in value {
-    out.insert(side, _length(length, "display-table", what: "an inset"))
+  for (name, length) in value {
+    out.insert(name, side(length))
   }
   out
 }

@@ -212,9 +212,8 @@
   ))
 }
 
-// A cell inset side, held to a plain length: a ratio or a relative length has
-// nothing to be a share of here, and an array or a function is not an inset a
-// width can be taken from.
+// A cell inset side, held to a plain length: an array or a function is not an
+// inset a width can be taken from.
 #let _inset-length(inset, value) = {
   check(
     type(value) == length,

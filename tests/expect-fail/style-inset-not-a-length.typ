@@ -1,5 +1,5 @@
 // An inset with no unit.
-// expect: style: inset must be a length, a ratio, a dictionary of sides or auto
+// expect: style: inset must be a length, a dictionary of sides or auto
 // expect: got 4.
 // expect: Write inset: 4pt or inset: (x: 4pt).
 #import "../../lib.typ": *

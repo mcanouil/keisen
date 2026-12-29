@@ -196,12 +196,15 @@ Keisen checks the type of the value of each option.
 | `table-font` | A font name, an array, a dictionary or `none`. |
 | `table-font-size` | A length or `none`. |
 | `table-width` | A length, a ratio or `auto`. |
-| `cell-inset` | A length, a ratio, a dictionary, an array or a function. |
+| `cell-inset` | A length, a dictionary, an array or a function. |
 | `stub-indent-step` | A length, a ratio or a fraction. |
 
 : Checked option values {.striped .hover tbl-colwidths="[60,40]"}
 
-Keisen does not check what is inside a value, such as the keys of a stroke dictionary or the name of a weight.
+An inset is a length on every side and in every entry, so `cell-inset` does not accept a ratio such as `50%`.
+A ratio can crash the Typst compiler.
+
+Keisen does not check what is inside any other value, such as the keys of a stroke dictionary or the name of a weight.
 Typst reports a value of that kind that it cannot use.
 
 ## Examples of options

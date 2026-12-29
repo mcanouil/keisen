@@ -12,7 +12,7 @@
 #let accepted = (
   fill: (red, fade, paint, none, auto),
   stroke: (1pt, red, fade, paint, 1pt + red, (top: red), (paint: red), none),
-  inset: (4pt, 10%, 10% + 1pt, (x: 4pt), auto),
+  inset: (4pt, 1em, (x: 4pt), auto),
   align: (left, horizon, center + horizon, auto),
   text: ((:), (size: 8pt)),
 )
