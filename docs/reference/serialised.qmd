@@ -37,7 +37,7 @@ The same check applies to a footnote's `locations`, to the properties inside `st
 A descriptor is one entry of the specification, written as keys with values.
 A value of a different type, such as `"body"` for a location, is an error.
 A key that holds a list takes an array, also for one entry.
-The `hidden` key and the `columns` of a move also take one column name.
+The `hidden` key and the `columns` of a move and of a spanner also take one column name.
 That is the whole subset: no arithmetic, no function calls, no set tests.
 Anything more expressive belongs in a Typst specification, which keeps the schema from drifting into an expression language.
 

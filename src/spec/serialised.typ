@@ -843,7 +843,7 @@
     directives.push((
       kind: "spanner",
       label: _content(spanner.label),
-      columns: _list(spanner.columns, "table-spanner", "columns"),
+      columns: spanner.columns,
       level: spanner.at("level", default: 1),
     ))
   }
