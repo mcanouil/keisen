@@ -169,7 +169,7 @@ To put them side by side, use [`columns-move`](columns.qmd#columns-move).
 | Argument | Default | Meaning |
 | --- | --- | --- |
 | `label` | | The content of the spanner. |
-| `columns` | | An array of the names of the columns that the spanner covers. For one column, write `("price",)`. |
+| `columns` | | The columns that the spanner covers: a name, or an array of names. `auto` and a predicate are not accepted. |
 | `level` | `1` | A whole number. Level 1 is directly above the column labels, and a higher level is above a lower one. |
 
 Give the label, and then the names of the columns.

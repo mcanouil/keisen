@@ -360,3 +360,15 @@
   build-spec,
 )
 #assert.eq(slots-to-content(column-cells(dated).first().first()), [#"2026-08-14"])
+
+// A serialised spanner may name its one column as a string, which JSON writes
+// with no array round it.
+#let single-spanner = resolve-serialised(
+  (
+    kind: "display-table",
+    data: (city: ("Lyon",), price: (3,)),
+    spanners: ((label: "Cost", columns: "price"),),
+  ),
+  build-spec,
+)
+#assert.eq(single-spanner.spanners.first().columns, ("price",))
