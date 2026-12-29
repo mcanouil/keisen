@@ -3,21 +3,29 @@
 ///! A gap is not a number, so it never reaches format-number: the substitution
 ///! runs first and replaces the cell outright.
 
-#let substitute-missing(columns, rows: auto, replacement: [--]) = (
-  kind: "substitute",
-  test: "missing",
-  columns: columns,
-  rows: rows,
-  replacement: replacement,
-)
+#import "../utils/errors.typ": check-content
 
-#let substitute-zero(columns, rows: auto, replacement: [--]) = (
-  kind: "substitute",
-  test: "zero",
-  columns: columns,
-  rows: rows,
-  replacement: replacement,
-)
+#let substitute-missing(columns, rows: auto, replacement: [--]) = {
+  check-content("substitute-missing", "replacement", replacement)
+  (
+    kind: "substitute",
+    test: "missing",
+    columns: columns,
+    rows: rows,
+    replacement: replacement,
+  )
+}
+
+#let substitute-zero(columns, rows: auto, replacement: [--]) = {
+  check-content("substitute-zero", "replacement", replacement)
+  (
+    kind: "substitute",
+    test: "zero",
+    columns: columns,
+    rows: rows,
+    replacement: replacement,
+  )
+}
 
 // A missing value is `none`, an empty string, or the one float that differs
 // from itself.

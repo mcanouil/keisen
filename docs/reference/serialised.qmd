@@ -38,6 +38,10 @@ A descriptor is one entry of the specification, written as keys with values.
 A value of a different type, such as `"body"` for a location, is an error.
 A key that holds a list takes an array, also for one entry.
 The `hidden` key and the `columns` of a move and of a spanner also take one column name.
+An optional key with the value `null` means that no value is given, and the key takes its default.
+In a style, a `null` fill means no fill and a `null` stroke means no rule.
+In `labels`, a `null` leaves the label of the column blank.
+A formatter receives the `null` of its own options, and it refuses a `null` that the option does not take.
 That is the whole subset: no arithmetic, no function calls, no set tests.
 Anything more expressive belongs in a Typst specification, which keeps the schema from drifting into an expression language.
 
@@ -122,8 +126,8 @@ A location is written with `part`, `columns`, `rows`, `groups`, `spanners`, `not
 Each part takes only the arguments of its `cells-*` function.
 For example, a `column-labels` location takes `columns`, because `cells-column-labels` takes `columns`.
 A key that belongs to a different part is an error.
-A key with the value `null` means that no value is given.
-The key then takes its default, and a key of a different part is not an error.
+If a key of a different part is `null`, it is not an error.
+A location key with the value `null` takes its default, which selects everything.
 As a result, a serialised location cannot select only the label cell of a summary row, which a Typst specification does with `columns: none`.
 
 The nameable formatters are `format-number`, `format-integer`, `format-percent`, `format-currency`, `format-scientific`, `format-bytes`, `format-date` and `format-markup`.
@@ -155,7 +159,7 @@ A `style` carries the same five properties `style()` takes, each written as JSON
 
 | Property | Written as |
 | --- | --- |
-| `fill` | A colour. |
+| `fill` | A colour, or `null` for no fill. |
 | `text` | A dictionary Typst reads, with `fill` as a colour and `size` as a length. |
 | `align` | A horizontal name, a vertical name of `top`, `horizon` or `bottom`, or the two added: `"center + horizon"`. |
 | `inset` | A length, or a dictionary of `left`, `right`, `top`, `bottom`, `x`, `y` or `rest`, each a length. |

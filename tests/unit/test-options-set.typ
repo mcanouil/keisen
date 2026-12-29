@@ -192,6 +192,7 @@
   source("test-row-groups.typ"),
   source("test-row-plan.typ"),
   source("test-selector-names.typ"),
+  source("test-serialised-constructors.typ"),
   source("test-serialised-options.typ"),
   source("test-serialised-surface.typ"),
   source("test-serialised.typ"),

@@ -28,6 +28,10 @@
 ///! `substitute-missing` and `substitute-zero`: one key, two directives, and no
 ///! single name to take.
 ///!
+///! Every directive is built by its public constructor, which checks its own
+///! arguments. This module checks only what fails before a constructor runs: the
+///! keys, the names that JSON writes for Typst values, and the shape it reads.
+///!
 ///! No key reports under a name of its own invention. A scope here is a public
 ///! directive, or it is `display-table` with the key said in the problem.
 ///!
@@ -48,14 +52,20 @@
   PARTS, TITLE-PARTS, cells-body, cells-column-labels, cells-column-spanners, cells-footnotes, cells-grand-summary,
   cells-row-groups, cells-source-notes, cells-stub, cells-stubhead, cells-summary, cells-title,
 )
-#import "../parts/substitutions.typ": is-missing
+#import "../parts/colour.typ": data-colour
+#import "../parts/columns.typ": columns-align, columns-combine, columns-hide, columns-label, columns-move, columns-width
+#import "../parts/header.typ": table-header
+#import "../parts/notes.typ": table-footnote, table-source-note
+#import "../parts/spanners.typ": table-spanner
+#import "../parts/stub.typ": table-row-group, table-stub
+#import "../parts/substitutions.typ": is-missing, substitute-missing, substitute-zero
 #import "../parts/summaries.typ": (
   aggregate-count, aggregate-max, aggregate-mean, aggregate-median, aggregate-min,
-  aggregate-standard-deviation, aggregate-sum,
+  aggregate-standard-deviation, aggregate-sum, grand-summary-rows, summary-rows,
 )
-#import "../style.typ": INSET-SIDES, STYLE-PROPERTIES
+#import "../style.typ": INSET-SIDES, STYLE-PROPERTIES, table-style
 #import "../utils/colour.typ": is-hex-colour, resolve-colour
-#import "../utils/errors.typ": check, check-inset, fail, fail-enum, fail-type
+#import "../utils/errors.typ": check, check-inset, check-type, fail, fail-enum, fail-type
 
 // Every formatter that takes no closure. `format`, `format-cell` and
 // `format-nanoplot` are absent by nature rather than by omission: each is given
@@ -80,6 +90,8 @@
   "aggregate-count": aggregate-count,
   "aggregate-standard-deviation": aggregate-standard-deviation,
 )
+
+#let SUBSTITUTIONS = ("missing": substitute-missing, "zero": substitute-zero)
 
 // `op` is one of OPERATORS, held to it by resolve-predicate before the closure
 // that calls this is built. A caller that skips that check reads none rather
@@ -110,10 +122,37 @@
   value
 }
 
+// `null` means "not given", so the key takes its default.
+#let _given(descriptor, key, default) = {
+  let value = descriptor.at(key, default: none)
+  if value == none { default } else { value }
+}
+
+// The named arguments of a constructor: each key that the descriptor gives, read
+// by its reader. A key that is not given is left out, so the default stays with
+// the constructor.
+#let _arguments(descriptor, readers) = {
+  let out = (:)
+  for (key, read) in readers {
+    let value = descriptor.at(key, default: none)
+    if value != none { out.insert(key, read(value)) }
+  }
+  out
+}
+
+// The reader of a value that JSON writes as Typst does.
+#let _written(value) = value
+
+// The same dictionary without its `null` values. A key in `keep` has a meaning
+// for `null` and stays.
+#let _present(dictionary, keep: ()) = {
+  dictionary.pairs().filter(((key, value)) => value != none or key in keep).to-dict()
+}
+
 // The entries of a list key of the specification. An empty dictionary carries
 // nothing, and it is what some generators write for no entries.
 #let _entries(serialised, key, scope) = {
-  let value = serialised.at(key, default: ())
+  let value = _given(serialised, key, ())
   if value == (:) { () } else { _list(value, scope, key) }
 }
 
@@ -246,6 +285,14 @@
     )
   }
   let name = descriptor.name
+  check-type(
+    scope,
+    if subject == none { "name" } else { subject + " name" },
+    name,
+    str,
+    "a string",
+    hint: "Name the built-in: (name: \"" + table.keys().first() + "\", ..).",
+  )
   if name not in table {
     fail(
       scope,
@@ -263,8 +310,6 @@
 // JSON has no `rgb()`, so a colour arrives as a string. The string must start
 // with a hash, and a string that is not a colour stops with an error here.
 #let _colour = resolve-colour.with(require-hash: true)
-
-#let _selector(value) = if value == none { auto } else { value }
 
 // Alignments are Typst values, so a serialised one arrives as the name it is
 // written under. Only the horizontal set: a column has no vertical alignment of
@@ -389,7 +434,7 @@
   if type(value) != dictionary { return side(value) }
   _keys(value, INSET-SIDES, "display-table", subject: "inset")
   let out = (:)
-  for (name, length) in value {
+  for (name, length) in _present(value) {
     out.insert(name, side(length))
   }
   out
@@ -412,7 +457,7 @@
   // guessed at, exactly as a bare width is.
   if type(value) in (int, float) { return _length(value, "display-table", what: "a thickness") }
   if type(value) != dictionary { return value }
-  let out = value
+  let out = _present(value)
   if "paint" in out { out.insert("paint", _colour(out.paint, "display-table", "stroke paint")) }
   if "thickness" in out {
     out.insert("thickness", _length(out.thickness, "display-table", what: "a thickness"))
@@ -461,16 +506,15 @@
 }
 
 // The style properties a cell understands, resolved out of what JSON can write.
-// Colours were resolved and everything else was passed through as written, so
-// `align`, `inset` and `stroke` had no spelling that worked: the string reached
-// the renderer and failed there, as a Typst type error pointing into this
-// package rather than as a message naming the key the caller wrote.
+// `table-style` checks the type of what comes out.
+//
+// `null` means "not given", as everywhere else, except for a fill and a stroke,
+// where it says no fill and no rule.
 #let _properties(given) = {
   _keys(given, STYLE-PROPERTIES, "display-table", subject: "the style dictionary", name: "style")
   let out = (:)
-  for (key, value) in given {
-    // `null` sets no text property, so it stays.
-    if key == "text" and value != none { _dictionary(value, "display-table", "text") }
+  for (key, value) in _present(given, keep: ("fill", "stroke")) {
+    if key == "text" { _dictionary(value, "display-table", "text") }
     out.insert(
       key,
       if key == "fill" {
@@ -481,16 +525,16 @@
         _inset(value)
       } else if key == "stroke" {
         _strokes(value)
-      } else if key == "text" and type(value) == dictionary {
+      } else {
         // The two properties inside `text` that JSON cannot spell: a colour and
         // a length. Everything else Typst reads as written.
-        let inner = value
+        let inner = _present(value, keep: ("stroke",))
         if "fill" in inner { inner.insert("fill", _colour(inner.fill, "display-table", "text fill")) }
         if "size" in inner {
           inner.insert("size", _length(inner.size, "display-table", what: "a text size"))
         }
         inner
-      } else { value },
+      },
     )
   }
   out
@@ -572,8 +616,8 @@
     )
   }
   builder(
-    _selector(descriptor.at("columns", default: auto)),
-    rows: resolve-predicate(_selector(descriptor.at("rows", default: auto))),
+    _given(descriptor, "columns", auto),
+    rows: resolve-predicate(_given(descriptor, "rows", auto)),
     ..options,
   )
 }
@@ -606,12 +650,6 @@
     .to-dict()
 )
 
-// `null` means "not given", so the key takes its default.
-#let _given(descriptor, key, default) = {
-  let value = descriptor.at(key, default: none)
-  if value == none { default } else { value }
-}
-
 // A key of another part selects nothing, so it is refused, unless it is `null`,
 // which is how the serialised form says "not given". An unknown part
 // passes through, and `expand` reports it.
@@ -634,18 +672,18 @@
 #let _location(descriptor) = (
   kind: "location",
   part: _given(descriptor, "part", PARTS.body),
-  columns: _selector(descriptor.at("columns", default: auto)),
-  rows: resolve-predicate(_selector(descriptor.at("rows", default: auto))),
-  groups: _selector(descriptor.at("groups", default: auto)),
+  columns: _given(descriptor, "columns", auto),
+  rows: resolve-predicate(_given(descriptor, "rows", auto)),
+  groups: _given(descriptor, "groups", auto),
   // Spanner labels are content once resolved, so a selector written as a
   // string would never match the label it plainly names.
   spanners: {
-    let given = _selector(descriptor.at("spanners", default: auto))
+    let given = _given(descriptor, "spanners", auto)
     if given == auto { auto } else if type(given) == array {
       given.map(_content)
     } else { _content(given) }
   },
-  notes: _selector(descriptor.at("notes", default: auto)),
+  notes: _given(descriptor, "notes", auto),
   parts: {
     let given = _given(descriptor, "parts", TITLE-PARTS)
     if type(given) == array { given } else { (given,) }
@@ -661,28 +699,24 @@
 #let _style(descriptor) = {
   _keys(descriptor, ("style",) + LOCATION-KEYS, "display-table", subject: "style", name: "a styles entry")
   _part-keys(descriptor, "display-table", "style")
-  (
-  kind: "style",
-  style: _properties(descriptor.at("style", default: (:))),
-  locations: _location(descriptor),
-  )
+  table-style(_properties(_given(descriptor, "style", (:))), locations: _location(descriptor))
 }
 
-// `directive` is the public name the key resolves into, which the two summary
-// keys do not share: `summaries` gives `summary-rows` and `grand-summaries`
-// gives `grand-summary-rows`. It is passed rather than derived from `scope`, so
-// the caller that knows which key it is reading is the one that says so.
-#let _summary(descriptor, scope, directive) = {
-  let key = if scope == "group" { "summaries" } else { "grand-summaries" }
+// `key` is the key the caller wrote and `directive` the public name it resolves
+// into, which is the scope of every error here.
+//
+// `groups` has no effect in a grand summary, so it is not read there.
+#let _summary(descriptor, key, directive, constructor) = {
   _keys(descriptor, ("name", "label", "columns", "groups", "side"), directive, name: "a " + key + " entry")
-  (
-  kind: "summary",
-  scope: scope,
-  functions: ((descriptor.at("label", default: "Total")): _named(AGGREGATIONS, descriptor, directive)),
-  columns: _selector(descriptor.at("columns", default: auto)),
-  groups: _selector(descriptor.at("groups", default: auto)),
-  format: none,
-  side: _alignment(descriptor.at("side", default: bottom), directive, "side", names: SIDES),
+  let label = _given(descriptor, "label", "Total")
+  check-type(directive, "label", label, str, "a string", hint: "Write \"Total\".")
+  constructor(
+    functions: ((label): _named(AGGREGATIONS, descriptor, directive)),
+    .._arguments(descriptor, (
+      columns: _written,
+      ..if key == "summaries" { (groups: _written) },
+      side: value => _alignment(value, directive, "side", names: SIDES),
+    )),
   )
 }
 
@@ -746,27 +780,15 @@
 
   let directives = ()
 
-  let header = serialised.at("header", default: (:))
+  let header = _given(serialised, "header", (:))
   _keys(header, ("title", "subtitle"), "table-header", name: "header")
-  if header.at("title", default: none) != none or header.at("subtitle", default: none) != none {
-    directives.push((
-      kind: "header",
-      title: _content(header.at("title", default: none)),
-      subtitle: _content(header.at("subtitle", default: none)),
-    ))
-  }
+  let given = _arguments(header, (title: _content, subtitle: _content))
+  if given.len() > 0 { directives.push(table-header(..given)) }
 
-  let stub = serialised.at("stub", default: (:))
+  let stub = _given(serialised, "stub", (:))
   _keys(stub, ("rowname", "group", "label", "indent"), "table-stub", name: "stub")
-  if stub.len() > 0 and stub.values().any(value => value != none) {
-    directives.push((
-      kind: "stub",
-      rowname: stub.at("rowname", default: none),
-      group: stub.at("group", default: none),
-      label: _content(stub.at("label", default: none)),
-      indent: stub.at("indent", default: none),
-    ))
-  }
+  let given = _arguments(stub, (rowname: _written, group: _written, label: _content, indent: _written))
+  if given.len() > 0 { directives.push(table-stub(..given)) }
 
   for descriptor in _entries(serialised, "row-groups", "table-row-group") {
     _keys(descriptor, ("label", "rows"), "table-row-group", name: "a row-groups entry")
@@ -776,26 +798,22 @@
       "table-row-group",
       "A declared group needs a label and the rows it claims.",
     )
-    directives.push((
-      kind: "row-group",
-      label: _content(descriptor.label),
-      rows: resolve-predicate(descriptor.rows),
-    ))
+    directives.push(table-row-group(_content(descriptor.label), resolve-predicate(descriptor.rows)))
   }
 
-  let labels = serialised.at("labels", default: (:))
+  let labels = _given(serialised, "labels", (:))
   if labels != () { _dictionary(labels, "columns-label", "labels") }
   if labels.len() > 0 {
     let mapped = (:)
     for (name, label) in labels { mapped.insert(name, _content(label)) }
-    directives.push((kind: "labels", labels: mapped))
+    directives.push(columns-label(..mapped))
   }
 
-  let hidden = serialised.at("hidden", default: ())
+  let hidden = _given(serialised, "hidden", ())
   let hidden = if type(hidden) == str { (hidden,) } else if hidden == (:) { () } else {
     _list(hidden, "columns-hide", "hidden", expected: "a column name or an array")
   }
-  if hidden.len() > 0 { directives.push((kind: "hide", columns: hidden)) }
+  if hidden.len() > 0 { directives.push(columns-hide(hidden)) }
 
   for descriptor in _entries(serialised, "combines", "columns-combine") {
     _keys(descriptor, ("into", "from", "pattern", "label", "hide-sources"), "columns-combine", name: "a combines entry")
@@ -805,29 +823,30 @@
       "columns-combine",
       "A combine needs the column it builds, the columns it reads, and the pattern joining them.",
     )
-    directives.push((
-      kind: "combine",
-      into: descriptor.into,
-      from: descriptor.from,
-      pattern: _template(descriptor.pattern),
-      label: _content(descriptor.at("label", default: auto)),
-      hide-sources: descriptor.at("hide-sources", default: true),
-      // A template pattern always takes a marker, so it never needs the split
-      // turned off, and `align` has no serialised form.
-      align: true,
+    check-type(
+      "columns-combine",
+      "pattern",
+      descriptor.pattern,
+      str,
+      "a string",
+      hint: "Write \"{1} ({2})\", numbering the sources from one.",
+    )
+    directives.push(columns-combine(
+      descriptor.into,
+      descriptor.from,
+      _template(descriptor.pattern),
+      .._arguments(descriptor, (label: _content, hide-sources: _written)),
     ))
   }
 
   for descriptor in _entries(serialised, "moves", "columns-move") {
     _keys(descriptor, ("columns", "before", "after"), "columns-move", name: "a moves entry")
     let columns = descriptor.at("columns", default: ())
-    directives.push((
-      kind: "move",
-      columns: if type(columns) == str { (columns,) } else {
+    directives.push(columns-move(
+      if type(columns) == str { columns } else {
         _list(columns, "columns-move", "columns", expected: "a column name or an array")
       },
-      before: descriptor.at("before", default: none),
-      after: descriptor.at("after", default: none),
+      .._arguments(descriptor, (before: _written, after: _written)),
     ))
   }
 
@@ -839,20 +858,15 @@
       "table-spanner",
       "A spanner needs a label and the columns it covers.",
     )
-    directives.push((
-      kind: "spanner",
-      label: _content(spanner.label),
-      columns: spanner.columns,
-      level: spanner.at("level", default: 1),
-    ))
+    directives.push(table-spanner(_content(spanner.label), spanner.columns, .._arguments(spanner, (level: _written))))
   }
 
-  let widths = serialised.at("widths", default: (:))
+  let widths = _given(serialised, "widths", (:))
   if widths != () { _dictionary(widths, "columns-width", "widths") }
   if widths.len() > 0 {
     let mapped = (:)
     for (name, given) in widths { mapped.insert(name, _length(given, "columns-width")) }
-    directives.push((kind: "width", widths: mapped))
+    directives.push(columns-width(mapped))
   }
 
   for descriptor in _entries(serialised, "alignments", "columns-align") {
@@ -865,10 +879,9 @@
         hint: "Name one of " + ALIGNMENTS.keys().join(", ") + ".",
       )
     }
-    directives.push((
-      kind: "align",
-      alignment: _alignment(descriptor.alignment, "columns-align", "alignment"),
-      columns: _selector(descriptor.at("columns", default: auto)),
+    directives.push(columns-align(
+      _alignment(descriptor.alignment, "columns-align", "alignment"),
+      .._arguments(descriptor, (columns: _written)),
     ))
   }
 
@@ -886,16 +899,13 @@
       subject: "substitutions",
       name: "a substitutions entry",
     )
-    let test = descriptor.at("test", default: "missing")
-    if test not in ("missing", "zero") {
-      fail-enum("display-table", "substitutions test", test, ("missing", "zero"))
+    let test = _given(descriptor, "test", "missing")
+    if test not in SUBSTITUTIONS.keys() {
+      fail-enum("display-table", "substitutions test", test, SUBSTITUTIONS.keys())
     }
-    directives.push((
-      kind: "substitute",
-      test: test,
-      columns: _selector(descriptor.at("columns", default: auto)),
-      rows: resolve-predicate(_selector(descriptor.at("rows", default: auto))),
-      replacement: _content(descriptor.at("replacement", default: [--])),
+    directives.push((SUBSTITUTIONS.at(test))(
+      _given(descriptor, "columns", auto),
+      .._arguments(descriptor, (rows: resolve-predicate, replacement: _content)),
     ))
   }
 
@@ -914,33 +924,27 @@
         hint: "Give one hex string, or an array of them for a gradient.",
       )
     }
-    // A hex string is the one spelling JSON has for a colour, and `data-colour`
-    // hands it to `rgb` as written, so a string that is not one is read here.
-    // Left to the renderer it would be reported in Typst's words.
-    directives.push((
-      kind: "colour",
-      palette: {
-        let given = descriptor.palette
-        let stops = if type(given) == array { given } else { (given,) }
-        stops.map(stop => _colour(stop, "data-colour", "palette"))
-      },
-      columns: _selector(descriptor.at("columns", default: auto)),
-      rows: resolve-predicate(_selector(descriptor.at("rows", default: auto))),
-      domain: _selector(descriptor.at("domain", default: auto)),
-      target: descriptor.at("target", default: "fill"),
-      missing: {
-        let given = descriptor.at("missing", default: none)
-        if given == none { none } else { _colour(given, "data-colour", "missing") }
-      },
-      reverse: descriptor.at("reverse", default: false),
+    // `data-colour` also takes a string with no hash, so each string is read here.
+    let stop(value) = _colour(value, "data-colour", "palette")
+    let palette = descriptor.palette
+    directives.push(data-colour(
+      if type(palette) == array { palette.map(stop) } else { stop(palette) },
+      .._arguments(descriptor, (
+        columns: _written,
+        rows: resolve-predicate,
+        domain: _written,
+        target: _written,
+        missing: value => _colour(value, "data-colour", "missing"),
+        reverse: _written,
+      )),
     ))
   }
 
   for descriptor in _entries(serialised, "summaries", "summary-rows") {
-    directives.push(_summary(descriptor, "group", "summary-rows"))
+    directives.push(_summary(descriptor, "summaries", "summary-rows", summary-rows))
   }
   for descriptor in _entries(serialised, "grand-summaries", "grand-summary-rows") {
-    directives.push(_summary(descriptor, "grand", "grand-summary-rows"))
+    directives.push(_summary(descriptor, "grand-summaries", "grand-summary-rows", grand-summary-rows))
   }
 
   for descriptor in _entries(serialised, "styles", "display-table") { directives.push(_style(descriptor)) }
@@ -955,22 +959,15 @@
         hint: "A footnote needs the text it prints.",
       )
     }
-    let given = descriptor.at("locations", default: none)
-    directives.push((
-      kind: "footnote",
-      note: _content(descriptor.note),
-      locations: if given == none { none } else if type(given) == array {
-        given.map(_footnote-location)
-      } else { _footnote-location(given) },
-      mark: {
-        let mark = descriptor.at("mark", default: none)
-        if mark == none { auto } else { _content(mark) }
-      },
+    let locations(given) = if type(given) == array { given.map(_footnote-location) } else { _footnote-location(given) }
+    directives.push(table-footnote(
+      _content(descriptor.note),
+      .._arguments(descriptor, (locations: locations, mark: _content)),
     ))
   }
 
   for note in _entries(serialised, "source-notes", "table-source-note") {
-    directives.push((kind: "source-note", note: _content(note)))
+    directives.push(table-source-note(_content(note)))
   }
 
   let options = _given(serialised, "options", (:))

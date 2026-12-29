@@ -71,6 +71,10 @@
 - fix: A wrong type in a nanoplot argument that nothing draws with, such as `height: "x"` on a column with no reading, is now an error. Before, the table compiled and ignored it. (#197)
 - fix: `stroke: none` on `nanoplot-line` or `nanoplot-points` is now an error. Before, it compiled only for a column with no two adjacent readings, and drew nothing. (#197)
 - fix: `height: auto` with a line, points or bar nanoplot is now a Keisen error, not a Typst one. `nanoplot-value-bar` still accepts it. (#197)
+- fix: `display-table(spec:)` now checks a value as the matching function does, so a wrong type, such as a `title` of `true` or a combine `pattern` of `5`, gives a Keisen error that names the argument. Before, most of these failed with a Typst error.
+- fix: `display-table(spec:)` now refuses a row group `label` that is a boolean or an array, a spanner `level` of 0 or less, and a substitution `replacement` that is a boolean, an array or a date. These used to compile.
+- fix: `substitute-missing` and `substitute-zero` now refuse a `replacement` that a cell can't show as text, such as `true` or a `datetime`, even where no cell uses it. Before, `true` was printed and a date was shown.
+- fix: In `display-table(spec:)`, an optional key set to `null` now takes its default everywhere, except for the `fill` and `stroke` of a style, where it means none. A `null` substitution `replacement` now shows the default dash, a `null` combine `label` shows the column name, and a `null` style `inset` no longer resets an earlier one.
 - docs: The README example defines its data and passes `columns:` to `cells-column-labels`, so it compiles as written. (#150)
 - docs: Each function now has a section in the reference, with its signature and rendered examples. (#167, #168, #169, #170)
 
