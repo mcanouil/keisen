@@ -55,9 +55,17 @@
 #assert.eq(read(format-currency("amount", currency: "JPY", compact: true), 12), ("12", none, none))
 #assert.eq(read(format-currency("amount", currency: "JPY", compact: true, decimals: 0), 1500000), ("2", [M], none))
 
-// The unit comes before the suffix, and before the closing parenthesis.
+// The unit comes before the suffix.
 #assert.eq(read(format-number("amount", compact: true, suffix: [~kg]), 2500), ("2.5", [K], [~kg]))
-#assert.eq(read(format-number("amount", compact: true, negative: "parentheses"), -2500), ("(2.5", [K], [)]))
+
+// A closing parenthesis follows the number, or the symbol after it.
+#let accounting = format-number("amount", compact: true, negative: "parentheses")
+#assert.eq(read(accounting, -2500), ("(2.5", [K] + [)], none))
+#assert.eq(read(accounting, -12), ("(12", [)], none))
+#assert.eq(
+  read(format-currency("amount", compact: true, position: end, negative: "parentheses"), -2500),
+  ("(2.50", [K], sym.space.nobreak + [€] + [)]),
+)
 
 // Without `compact`, nothing changes.
 #assert.eq(read(format-number("amount"), 1234), ("1" + sym.space.thin + "234.00", none, none))

@@ -413,7 +413,13 @@
     // A whole value below a thousand has nothing after the point to show.
     if index == 0 and own-places and calc.round(scaled) == scaled { changes.decimals = 0 }
     if unit-place and index > 0 and options.decimals == 0 { changes.decimals = 1 }
-    format-value(scaled, options + changes)
+    let slots = format-value(scaled, options + changes)
+    // With no suffix, a closing parenthesis sits right after the number.
+    if options.suffix == none and slots.suffix != none {
+      slots.exponent += slots.suffix
+      slots.suffix = none
+    }
+    slots
   }
 
   in-units(number, decimal(1000), _COMPACT-UNITS.len(), options, render)

@@ -29,7 +29,7 @@ Doc-only: this file documents names already in the code, it does not change any.
 | `axis-bottom` | row plan part | The axis row right after the last body row, ahead of any summaries that follow it; present only when a renderer draws one. Not addressable by a location. |
 | location | a set of cell addresses | What `cells-*` expands to: `(part, row-id, column-id)`. |
 | slots | alignment dictionary | `(sign, prefix, integer, separator, fraction, exponent, suffix)` returned by built-in formatters. |
-| accounting form | negative number in parentheses | `negative: "parentheses"`: `(` fills the sign slot and `)` ends the suffix slot. |
+| accounting form | negative number in parentheses | `negative: "parentheses"`: `(` fills the sign slot and `)` ends the suffix slot, or the exponent slot of a compact number with no suffix. |
 | numeric string | string that reads as a number | Digits, with an optional sign, fraction and exponent, such as `"-1.5e3"`; `plain-digits` holds the test. |
 | plain digits | numeric string with no exponent | What `plain-digits` returns: `"1e-05"` gives `"0.00001"`. |
 | compact number | number with a unit for its size | `compact: true`: `K`, `M`, `B` or `T` fills the exponent slot. |
