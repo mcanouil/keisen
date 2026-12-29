@@ -49,6 +49,18 @@
 // argument, so it is not one of them.
 #let NUMBER-TYPES = (int, float, decimal)
 
+// What Typst takes for a paint, a line and an alignment, with the words that say
+// so. A style property and a table option take the same.
+#let FILL-KIND = (
+  types: (color, gradient, tiling, none, auto),
+  expected: "a colour, a gradient, a tiling, none or auto",
+)
+#let STROKE-KIND = (
+  types: (stroke, length, color, gradient, tiling, dictionary, none),
+  expected: "a stroke, a length, a colour, a gradient, a tiling, a dictionary or none",
+)
+#let ALIGNMENT-KIND = (types: (alignment, auto), expected: "an alignment or auto")
+
 // Refuse an argument of the wrong type, in the function that the user calls.
 //
 // - `types` is one type or an array of types. `none` and `auto` stand for

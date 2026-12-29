@@ -5,7 +5,81 @@
 ///! directives times cells on a table where both grow.
 
 #import "locations.typ": expand
-#import "utils/errors.typ": fail, fail-type
+#import "utils/errors.typ": ALIGNMENT-KIND, FILL-KIND, STROKE-KIND, check, check-type, fail, fail-enum, fail-type
+
+// The types that a cell takes for each property, in words, and how to write one.
+// It stands outside `style`, whose parameters shadow the type `stroke`.
+// `text` is spread into a call of `text`, so arguments and an array pass too.
+// `_text-settings` turns both into a dictionary.
+#let _property-types = (
+  text: (
+    types: (dictionary, arguments, array, none),
+    expected: "a dictionary of text settings",
+    hint: "Write text: (weight: \"bold\").",
+  ),
+  fill: (
+    ..FILL-KIND,
+    hint: "Write fill: aqua or fill: rgb(\"#08519c\").",
+  ),
+  stroke: (
+    ..STROKE-KIND,
+    hint: "Write stroke: 1pt + black.",
+  ),
+  align: (
+    ..ALIGNMENT-KIND,
+    hint: "Write align: center + horizon.",
+  ),
+  inset: (
+    types: (length, ratio, relative, dictionary, auto),
+    expected: "a length, a ratio, a dictionary of sides or auto",
+    hint: "Write inset: 4pt or inset: (x: 4pt).",
+  ),
+)
+
+#let STYLE-PROPERTIES = _property-types.keys()
+
+// Beside its body, `text` takes one paint and one size by position. This names
+// them, so that every later reader of `text` sees a dictionary.
+#let _text-settings(scope, value) = {
+  if type(value) == dictionary { return value }
+  let (settings, positional) = if type(value) == arguments {
+    (value.named(), value.pos())
+  } else {
+    ((:), value)
+  }
+  for item in positional {
+    let name = if type(item) == length { "size" } else if type(item) in (color, gradient, tiling) { "fill" }
+    check(
+      name != none and name not in settings,
+      scope,
+      "text takes a paint and a size by position, once each",
+      value: value,
+      hint: "Name the setting, such as text: (font: \"Libertinus Serif\").",
+    )
+    settings.insert(name, item)
+  }
+  settings
+}
+
+// Check the type of each property, and return the properties with `text` as a
+// dictionary, or without it when it is `none`. Typst judges the keys of a
+// `text`, `stroke` or `inset` dictionary.
+#let _checked(scope, properties) = {
+  for (name, (types, expected, hint)) in _property-types {
+    if name in properties {
+      check-type(scope, name, properties.at(name), types, expected, hint: hint)
+    }
+  }
+  let out = properties
+  if "text" in out {
+    if out.text == none {
+      _ = out.remove("text")
+    } else {
+      out.text = _text-settings(scope, out.text)
+    }
+  }
+  out
+}
 
 // Only the properties that are set appear, so a merge of a later style over an
 // earlier one keeps the other properties.
@@ -16,10 +90,8 @@
   if stroke != none { out.insert("stroke", stroke) }
   if align != none { out.insert("align", align) }
   if inset != none { out.insert("inset", inset) }
-  out
+  _checked("style", out)
 }
-
-#let STYLE-PROPERTIES = ("text", "fill", "stroke", "align", "inset")
 
 #let table-style(properties, locations: none) = {
   if type(properties) != dictionary {
@@ -31,9 +103,12 @@
       hint: "Write table-style(style(fill: aqua)).",
     )
   }
+  for key in properties.keys() {
+    if key not in STYLE-PROPERTIES { fail-enum("table-style", "style property", key, STYLE-PROPERTIES) }
+  }
   (
     kind: "style",
-    style: properties,
+    style: _checked("table-style", properties),
     locations: locations,
   )
 }
