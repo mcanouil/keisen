@@ -1,6 +1,6 @@
 ///! Column labels, order, and visibility.
 
-#import "../utils/errors.typ": check-content, check-type, column-name, fail
+#import "../utils/errors.typ": ALIGNMENT-KIND, check-content, check-type, column-name, fail
 
 // Named arguments read as the columns they label: columns-label(mass: [Mass]).
 #let columns-label(..pairs) = {
@@ -96,13 +96,12 @@
 // Alignment may be direction-relative (start, end) or absolute; the default is
 // inferred per column from the data.
 #let columns-align(alignment, columns: auto) = {
-  // The parameter hides the type of the same name, hence `std`.
   check-type(
     "columns-align",
     "alignment",
     alignment,
-    (std.alignment, auto),
-    "an alignment or auto",
+    ALIGNMENT-KIND.types,
+    ALIGNMENT-KIND.expected,
     hint: "Write left, center or right.",
   )
   (
