@@ -7,7 +7,9 @@
 ///! alignment, and strokes are decided.
 
 #import "../format/align.typ": align-slots
-#import "../format/apply.typ": column-axes, matches-column, nanoplot-directives, nanoplot-track, widest-nanoplot
+#import "../format/apply.typ": (
+  column-axes, matches-column, nanoplot-directives, nanoplot-track, plot-rows, widest-nanoplot,
+)
 #import "../format/nanoplot.typ": in-table-text, table-text
 #import "../parts/colour.typ": colour-styles
 #import "../parts/marks.typ": assign-marks, footer-notes, marks-for
@@ -54,9 +56,32 @@
 
 // A mark rides above the value, after any substitution, so it survives whatever
 // the cell turned out to be.
+#let _mark(marks) = super(marks.join([,]))
+
 #let _marked(body, marks) = {
   if marks.len() == 0 { return body }
-  body + super(marks.join([,]))
+  body + _mark(marks)
+}
+
+// A mark on a plot sits beside it, so its column keeps room for the widest one,
+// measured in the text of its cell. `pads` is what each plot row of such a column
+// adds after its own mark, so that every plot keeps the same place in the column.
+#let _mark-room(spec, footnotes, index, part, name) = {
+  let column = if part == PARTS.body { name }
+  let addressed = footnotes.any(footnote => footnote.addresses.any(address => (
+    address.part == part and address.column == column
+  )))
+  // A combined cell holds more than its plot, so it has no plot to sit beside.
+  if not addressed or spec.combines.any(directive => directive.into == name) { return none }
+  let widths = plot-rows(spec, name).map(row => {
+    let marks = marks-for(footnotes, part, row, column)
+    if marks.len() == 0 { return (row, 0pt) }
+    let styled = (:) + style-for(index, part, row, column).at("text", default: none)
+    (row, measure(text(..styled, _mark(marks))).width)
+  })
+  let room = calc.max(0pt, ..widths.map(((row, width)) => width))
+  if room == 0pt { return none }
+  (room: room, pads: widths.map(((row, width)) => (str(row), room - width)).to-dict())
 }
 
 #let _assembled(spec) = context {
@@ -71,22 +96,7 @@
   // style on the body does not reach it, as it does not reach a stub.
   let has-leading-column = has-leading-column(spec)
   let width = calc.max(names.len() + int(has-leading-column), 1)
-  let axes = column-axes(spec)
-  // The plan carries the spanner rows it counted, so the header the renderer
-  // emits and the header the plan described cannot come from different calls.
-  let (rows: plan, spanners: levels) = build-plan(spec, axes: axes)
-  let indices = range(names.len())
-  let plot-text = table-text()
-  let cells = column-cells(spec, plot-text: plot-text)
   let footnotes = assign-marks(spec)
-  let summaries = summary-values(spec)
-
-  // The stub goes through the same formatting pipeline as every other column,
-  // so a format directive naming the row-name column takes effect there too.
-  let stub-content = stub-cells(spec, plot-text: plot-text)
-  let depths = stub-depths(spec)
-
-  let full(body) = table.cell(colspan: width, body)
 
   // Data-driven colour resolves per column and merges under explicit styling,
   // so table-style always wins over a gradient.
@@ -117,6 +127,33 @@
     styles.insert(key, merge-styles(properties, styles.at(key, default: (:))))
     styles
   })
+
+  let plot-columns = names.map(name => (name, PARTS.body))
+  if has-stub { plot-columns.push((spec.stub.rowname, PARTS.stub)) }
+  let marked-plots = plot-columns
+    .map(((name, part)) => (name, _mark-room(spec, footnotes, index, part, name)))
+    .filter(((name, found)) => found != none)
+    .to-dict()
+  let mark-rooms = marked-plots.pairs().map(((name, found)) => (name, found.room)).to-dict()
+  let padded(body, name, row) = {
+    let pad = marked-plots.at(name, default: (pads: (:))).pads.at(str(row), default: 0pt)
+    if pad == 0pt { body } else { body + h(pad) }
+  }
+
+  let axes = column-axes(spec, mark-rooms: mark-rooms)
+  // The plan carries the spanner rows it counted, so the header the renderer
+  // emits and the header the plan described cannot come from different calls.
+  let (rows: plan, spanners: levels) = build-plan(spec, axes: axes)
+  let indices = range(names.len())
+  let plot-text = table-text()
+  let cells = column-cells(spec, plot-text: plot-text, mark-rooms: mark-rooms)
+  let summaries = summary-values(spec)
+
+  // The stub goes through the same formatting pipeline as every other column,
+  // so a format directive naming the row-name column takes effect there too.
+  let stub-content = stub-cells(spec, plot-text: plot-text, mark-rooms: mark-rooms)
+  let depths = stub-depths(spec)
+
   let alignments = column-alignments(spec, cells: cells)
   let stub-align = stub-alignment(spec)
   let metrics = metrics(
@@ -319,6 +356,8 @@
     for (position, pair) in axes.enumerate() {
       let drawn = pair.at(side)
       let body = if drawn == none [] else { in-table-text(plot-text, drawn) }
+      let room = mark-rooms.at(names.at(position), default: 0pt)
+      if drawn != none and room != 0pt { body += h(room) }
       out.push(table.cell(align: alignments.at(position), body))
     }
     out
@@ -371,7 +410,11 @@
         let body = stub-body(spec, stub-content.at(entry.source), depths.at(entry.source), properties: properties)
         rows.push(_cell(
           properties,
-          _marked(body, marks-for(footnotes, PARTS.stub, entry.source, none)),
+          padded(
+            _marked(body, marks-for(footnotes, PARTS.stub, entry.source, none)),
+            spec.stub.rowname,
+            entry.source,
+          ),
           align: stub-align,
           fill: stripe-fill(entry),
         ))
@@ -384,9 +427,13 @@
         let metric = metrics.at(position)
         rows.push(_cell(
           properties,
-          _marked(
-            align-cell(cells.at(position).at(entry.source), metric, style: properties.at("text", default: none)),
-            marks-for(footnotes, PARTS.body, entry.source, name),
+          padded(
+            _marked(
+              align-cell(cells.at(position).at(entry.source), metric, style: properties.at("text", default: none)),
+              marks-for(footnotes, PARTS.body, entry.source, name),
+            ),
+            name,
+            entry.source,
           ),
           align: alignments.at(position),
           fill: stripe-fill(entry),
@@ -439,7 +486,7 @@
     if given != auto {
       given
     } else if plot != none {
-      nanoplot-track(plot, setting("cell-inset"))
+      nanoplot-track(plot, setting("cell-inset")) + mark-rooms.at(name, default: 0pt)
     } else if sized {
       1fr
     } else {

@@ -9,7 +9,7 @@
 #import "../parts/substitutions.typ": substitution-for
 #import "../theme/options.typ": option
 #import "../utils/errors.typ": check, fail, fail-type
-#import "nanoplot.typ": nanoplot-cell, shared-domain
+#import "nanoplot.typ": draws-plot, nanoplot-cell, shared-domain
 
 // One entry per field a selector addresses, so a directive is answered in the
 // words of the field the caller wrote. A note is matched through `matches-row`
@@ -172,6 +172,15 @@
   value,
 )
 
+// The position of the directive that formats a row, or none.
+#let _chosen(applicable, row) = {
+  let chosen = none
+  for (position, directive) in applicable.enumerate() {
+    if matches-row(directive.rows, row) { chosen = position }
+  }
+  chosen
+}
+
 // Which columns hold nanoplots, so the parts that aggregate can leave them out:
 // a series of readings has no total, no mean, and no minimum.
 #let nanoplot-columns(formats, columns) = {
@@ -252,6 +261,21 @@
   if directive.nanoplot.width.to-absolute() >= widest.nanoplot.width.to-absolute() { directive } else { widest }
 })
 
+// The rows of a column whose cell draws a plot, as against text, a substitution
+// or nothing.
+#let plot-rows(spec, name) = {
+  let applicable = spec.formats.filter(directive => matches-column(directive.columns, name))
+  range(spec.data.len()).filter(position => {
+    let row = spec.data.at(position)
+    let value = row.at(name, default: none)
+    if _substitution(spec.substitutions, name, row, value) != none { return false }
+    let chosen = _chosen(applicable, row)
+    if chosen == none { return false }
+    let directive = applicable.at(chosen)
+    "nanoplot" in directive and draws-plot(directive.nanoplot, value)
+  })
+}
+
 // What the plot may draw in, given the column's `columns-width` entry, or
 // `auto` when it has none. A column width includes the inset, so a width that is
 // not a fixed length, or that leaves nothing inside the inset, cannot hold a
@@ -268,7 +292,7 @@
   )
 }
 
-#let content-width(directive, given, inset) = {
+#let content-width(directive, given, inset, mark-room: 0pt) = {
   let (left, right) = _horizontal-inset(inset)
   if given == auto { return directive.nanoplot.width }
   _check-fixed-width(given)
@@ -282,15 +306,24 @@
     value: given,
     hint: _WIDTH-HINT,
   )
-  content
+  if mark-room == 0pt { return content }
+  // A mark is measured, so there is a context to resolve the em in.
+  check(
+    content.to-absolute() > mark-room,
+    "columns-width",
+    "a nanoplot column has no room for its plot beside the footnote mark",
+    value: given,
+    hint: "Widen the column, or put the footnote on the column label.",
+  )
+  content - mark-room
 }
 
 // The content width of a column, from its `columns-width` entry. An entry of
 // `auto` names the column and gives it no width, which is not the same as
 // naming nothing.
-#let _column-content-width(directive, widths, name, inset) = {
+#let _column-content-width(directive, widths, name, inset, mark-room) = {
   if name in widths { _check-fixed-width(widths.at(name)) }
-  content-width(directive, widths.at(name, default: auto), inset)
+  content-width(directive, widths.at(name, default: auto), inset, mark-room: mark-room)
 }
 
 #let _formatter(directive, values, options, width, plot-text) = {
@@ -300,7 +333,16 @@
   nanoplot-cell(nanoplot, domain, width, plot-text: plot-text)
 }
 
-#let apply-formats(rows, formats, name, substitutions: (), options: (:), widths: (:), plot-text: (:)) = {
+#let apply-formats(
+  rows,
+  formats,
+  name,
+  substitutions: (),
+  options: (:),
+  widths: (:),
+  plot-text: (:),
+  mark-room: 0pt,
+) = {
   let values = column(rows, name)
   // Which directives name this column does not vary by row, and a nanoplot's
   // domain does not vary by cell, so both are settled once for the column.
@@ -310,7 +352,7 @@
     directive,
     values,
     options,
-    if "nanoplot" in directive { _column-content-width(directive, widths, name, inset) },
+    if "nanoplot" in directive { _column-content-width(directive, widths, name, inset, mark-room) },
     plot-text,
   ))
 
@@ -320,10 +362,7 @@
     let substitution = _substitution(substitutions, name, row, value)
     if substitution != none { return substitution.replacement }
 
-    let chosen = none
-    for (position, directive) in applicable.enumerate() {
-      if matches-row(directive.rows, row) { chosen = position }
-    }
+    let chosen = _chosen(applicable, row)
     // A cell formatter is handed the row it sits in; every other formatter sees
     // the value alone, because that is what people write.
     if chosen == none {
@@ -340,7 +379,7 @@
 // is the one the column's track is sized from, and the domain and the content
 // width are the ones `apply-formats` hands the cells, so an axis lines up with
 // the plots under it. A column with no readings has no domain, hence no axis.
-#let column-axes(spec) = {
+#let column-axes(spec, mark-rooms: (:)) = {
   let inset = option(spec.options, "cell-inset")
   spec.columns.map(name => {
     let none-drawn = (top: none, bottom: none)
@@ -350,7 +389,7 @@
     if nanoplot.plot.axis == none { return none-drawn }
     let domain = shared-domain(column(spec.data, name), nanoplot.plot.readings, given: nanoplot.domain)
     if domain == none { return none-drawn }
-    let width = _column-content-width(directive, spec.widths, name, inset)
+    let width = _column-content-width(directive, spec.widths, name, inset, mark-rooms.at(name, default: 0pt))
     let draw(side) = {
       let drawn = (nanoplot.plot.axis)(domain: domain, width: width, side: side)
       check(

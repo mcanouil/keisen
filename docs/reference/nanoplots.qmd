@@ -217,6 +217,7 @@ In a [combined column](columns.qmd#columns-combine), the text beside a plot keep
 To change the text of every plot, set `table-font` or `table-font-size` in [`table-options`](table-parts.qmd#table-options), or use `set text` before the table: a `show table.cell` rule does not reach a plot.
 A table with a nanoplot column needs `cell-inset` as a length or a dictionary of lengths, because the column width is computed from it.
 Where [`columns-width`](columns.qmd#columns-width) names the column, it must be a fixed length in `em` or `pt`, wider than the left and right cell insets together: the plot gets what the inset leaves.
+A [footnote](table-parts.qmd#table-footnote) mark on a plot sits beside it: the column grows by the width of the widest mark, or, where `columns-width` names the column, each plot gets that much less.
 
 ## Colour and zero {#colour-and-zero}
 

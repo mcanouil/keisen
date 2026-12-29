@@ -64,6 +64,7 @@
 - fix: A wrong type in these arguments is now refused even where nothing uses it, such as `(Note: none)` with `columns: ()`. (#193)
 - fix: `format`, `format-cell` and `format-date` now name a wrong `function` or `pattern`, and `format`, `format-number`, `format-percent` and `format-currency` name an extra positional argument. Before, they failed with a Typst error. (#194)
 - fix: A wrong `function` or `pattern` is now refused even where no cell uses it, such as with `rows: ()`. Before, the table compiled. (#194)
+- fix: A footnote mark on a nanoplot cell now sits beside the plot, not under it. An automatic column grows by the width of the mark, and a column with `columns-width` draws a narrower plot.
 - docs: The README example defines its data and passes `columns:` to `cells-column-labels`, so it compiles as written. (#150)
 - docs: Each function now has a section in the reference, with its signature and rendered examples. (#167, #168, #169, #170)
 

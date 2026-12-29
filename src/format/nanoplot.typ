@@ -132,10 +132,13 @@
   }
 }
 
+// Whether the cell of this value draws a plot rather than staying empty.
+#let draws-plot(options, value) = _readings-of(options.plot.readings, value).len() > 0
+
 // The cell formatter, built once the column's domain is known. `apply-formats`
 // is what knows it, since it is what holds the column.
 #let nanoplot-cell(options, domain, width, plot-text: (:)) = value => {
-  if _readings-of(options.plot.readings, value).len() == 0 { return [] }
+  if not draws-plot(options, value) { return [] }
   in-table-text(plot-text, box(
     width: width,
     height: options.height,
