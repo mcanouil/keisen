@@ -98,11 +98,8 @@
 
 // What the parameters of `text` give a feature that `features` does not name.
 #let _feature-value(tag, table) = {
-  let set-number = tag in ("ss01", "ss02", "ss03", "ss04", "ss05", "ss06", "ss07", "ss08", "ss09", "ss10",
-    "ss11", "ss12", "ss13", "ss14", "ss15", "ss16", "ss17", "ss18", "ss19", "ss20")
-  if set-number {
-    let sets = if type(table.stylistic-set) == array { table.stylistic-set } else { (table.stylistic-set,) }
-    return int(int(tag.slice(2)) in sets)
+  if tag.match(regex("^ss\d\d$")) != none {
+    return int(int(tag.slice(2)) in (table.stylistic-set,).flatten())
   }
   if tag == "salt" { return int(table.alternates) }
   let on = (
