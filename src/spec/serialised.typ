@@ -472,6 +472,26 @@
   out
 }
 
+// `data-colour` also takes a string with no hash, so a colour of a palette is read
+// here.
+#let _palette-colour(value) = _colour(value, "data-colour", "palette")
+
+// One item of a palette: a colour, or a pair of a colour and its place between 0%
+// and 100%.
+#let _stop(value) = {
+  if type(value) != array { return _palette-colour(value) }
+  let (paint, offset) = if value.len() == 2 { value } else { (none, none) }
+  check(
+    type(paint) in (str, color)
+      and (type(offset) == ratio or (type(offset) == str and offset.match(regex("^[0-9]*\\.?[0-9]+%$")) != none)),
+    "data-colour",
+    "a palette stop must be a colour, or a colour and a percentage",
+    value: value,
+    hint: "Write \"#08519c\" or (\"#08519c\", \"100%\"), in square brackets in JSON.",
+  )
+  (_palette-colour(paint), _length(offset, "data-colour", "an offset", units: UNITS))
+}
+
 // The keys Typst reads in one stroke written as a dictionary.
 #let STROKE-KEYS = ("paint", "thickness", "cap", "join", "dash", "miter-limit")
 
@@ -1005,24 +1025,9 @@
         hint: "Give one hex string, or an array of them for a gradient.",
       )
     }
-    // `data-colour` also takes a string with no hash, so each string is read here.
-    let colour(value) = _colour(value, "data-colour", "palette")
-    let stop(value) = {
-      if type(value) != array { return colour(value) }
-      let (paint, offset) = if value.len() == 2 { value } else { (none, none) }
-      check(
-        type(paint) in (str, color)
-          and (type(offset) == ratio or (type(offset) == str and offset.match(regex("^[0-9]*\\.?[0-9]+%$")) != none)),
-        "data-colour",
-        "a palette stop must be a colour, or a colour and a percentage",
-        value: value,
-        hint: "Write \"#08519c\" or (\"#08519c\", \"100%\"), in square brackets in JSON.",
-      )
-      (colour(paint), _length(offset, "data-colour", "an offset", units: UNITS))
-    }
     let palette = descriptor.palette
     directives.push(data-colour(
-      if type(palette) == array { palette.map(stop) } else { colour(palette) },
+      if type(palette) == array { palette.map(_stop) } else { _palette-colour(palette) },
       .._arguments(descriptor, (
         columns: _written,
         rows: resolve-predicate,
