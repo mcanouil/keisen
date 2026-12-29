@@ -12,7 +12,7 @@
 ///! as an argument, so a directive cannot be handed one column's readings and
 ///! aimed at another.
 
-#import "../utils/errors.typ": check, check-domain, fail, fail-type
+#import "../utils/errors.typ": check, check-domain, check-type, fail, fail-type
 #import "number.typ": reading-of
 
 // One entry for each element, so that a reading keeps its position, and none
@@ -206,6 +206,22 @@
   if type(width) != length {
     fail-type("format-nanoplot", "width", width, "a length", hint: "Give it in em or pt.")
   }
+  check-type(
+    "format-nanoplot",
+    "height",
+    height,
+    (length, ratio, relative, auto),
+    "a length or a ratio",
+    hint: "Give it in em or pt.",
+  )
+  check-type(
+    "format-nanoplot",
+    "baseline",
+    baseline,
+    (length, ratio, relative, alignment, dictionary, auto),
+    "a length, a ratio, an alignment, a dictionary or auto",
+    hint: "Give a length or a ratio, such as 15%.",
+  )
 
   (
     kind: "format",

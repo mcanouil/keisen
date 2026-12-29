@@ -15,7 +15,7 @@
 ///! axis)`. `format-nanoplot` accepts any dictionary of this shape, so a
 ///! renderer written in a document works exactly as well as these four.
 
-#import "../utils/errors.typ": check, fail-type
+#import "../utils/errors.typ": FILL-KIND, check, check-type, fail-type
 #import "nanoplot.typ": series-of, values-of
 #import "number.typ": reading-of
 
@@ -256,13 +256,33 @@
   axis: none,
 )
 
-#let nanoplot-line(stroke: auto, thickness: 0.6pt) = _renderer(_line.with(stroke: stroke, thickness: thickness))
+#let _check-length(scope, name, value) = check-type(scope, name, value, length, "a length", hint: "Give it in em or pt.")
 
-#let nanoplot-points(stroke: auto, thickness: 0.6pt, radius: 1pt) = _renderer(
-  _points.with(stroke: stroke, thickness: thickness, radius: radius),
-)
+#let _check-line(scope, stroke, thickness) = {
+  check-type(
+    scope,
+    "stroke",
+    stroke,
+    FILL-KIND.types,
+    "a colour, a gradient, a tiling or auto",
+    hint: "Give a colour such as rgb(\"#c33\"), and set the width of the line with thickness.",
+  )
+  _check-length(scope, "thickness", thickness)
+}
+
+#let nanoplot-line(stroke: auto, thickness: 0.6pt) = {
+  _check-line("nanoplot-line", stroke, thickness)
+  _renderer(_line.with(stroke: stroke, thickness: thickness))
+}
+
+#let nanoplot-points(stroke: auto, thickness: 0.6pt, radius: 1pt) = {
+  _check-line("nanoplot-points", stroke, thickness)
+  _check-length("nanoplot-points", "radius", radius)
+  _renderer(_points.with(stroke: stroke, thickness: thickness, radius: radius))
+}
 
 #let nanoplot-bar(fill: auto, gap: 30%) = {
+  check-type("nanoplot-bar", "fill", fill, FILL-KIND.types, FILL-KIND.expected, hint: "Give a colour such as rgb(\"#c33\").")
   _check-gap(gap)
   _renderer(_bar.with(fill: fill, gap: gap))
 }

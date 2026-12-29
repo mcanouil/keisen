@@ -65,6 +65,8 @@
 - fix: `format`, `format-cell` and `format-date` now name a wrong `function` or `pattern`, and `format`, `format-number`, `format-percent` and `format-currency` name an extra positional argument. Before, they failed with a Typst error. (#194)
 - fix: A wrong `function` or `pattern` is now refused even where no cell uses it, such as with `rows: ()`. Before, the table compiled. (#194)
 - fix: A ratio or relative inset, such as `cell-inset: 50%` or `inset: (y: 10%)`, is now an error. Before, it either compiled or crashed the Typst compiler. (#195)
+- fix: A wrong type in an argument of `format-nanoplot`, `nanoplot-line`, `nanoplot-points` or `nanoplot-bar`, such as `thickness: "x"`, is now a Keisen error that names the argument.
+- fix: A wrong type in a nanoplot argument that nothing draws with, such as `height: "x"` on a column with no reading, is now an error. Before, the table compiled and ignored it.
 - docs: The README example defines its data and passes `columns:` to `cells-column-labels`, so it compiles as written. (#150)
 - docs: Each function now has a section in the reference, with its signature and rendered examples. (#167, #168, #169, #170)
 
