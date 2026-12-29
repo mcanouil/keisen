@@ -441,6 +441,19 @@
   }
 }
 
+// A formatter with `..options` would forward a second column name, and Typst
+// would report it against a line of this package.
+#let refuse-positional(scope, options, problem: "takes one column selector") = {
+  if options.pos().len() > 0 {
+    fail(
+      scope,
+      problem,
+      value: options.pos().first(),
+      hint: "Name several columns as an array, such as (\"units\", \"stock\").",
+    )
+  }
+}
+
 // The directive behind `format` and the formatters built on it.
 #let format-directive(columns, function, rows: auto, scope: "format") = (
   kind: "format",
@@ -457,6 +470,10 @@
 // Typst positional parameters cannot carry defaults, so "every column" is
 // written explicitly as `auto`.
 #let format(columns, function, rows: auto, ..options) = {
+  refuse-positional("format", options, problem: "takes one column selector and one function")
+  // A type, such as `str`, is called like a function, and so is a symbol such as
+  // `sym.hat`.
+  check-type("format", "function", function, (std.function, type, symbol), "a function", hint: "Write value => [#value].")
   refuse-private("format", options)
   format-directive(columns, function, rows: rows, ..options)
 }
@@ -500,14 +517,17 @@
 //
 // A summary row is an aggregate of a column and has no row behind it, so a cell
 // formatter covers no column: see `covering` in src/render/layout.typ.
-#let format-cell(columns, function, rows: auto) = (
-  kind: "format",
-  columns: columns,
-  rows: rows,
-  function: function,
-  cell: true,
-  scope: "format-cell",
-)
+#let format-cell(columns, function, rows: auto) = {
+  check-type("format-cell", "function", function, (std.function, type), "a function", hint: "Write row => [#row.units].")
+  (
+    kind: "format",
+    columns: columns,
+    rows: rows,
+    function: function,
+    cell: true,
+    scope: "format-cell",
+  )
+}
 
 // A decimal count reaches arithmetic that pads or rounds whatever it is given,
 // so it is held to being a count before it gets there. Every formatter in the
@@ -721,6 +741,7 @@
   infinity: none,
   ..options
 ) = {
+  refuse-positional("format-number", options)
   refuse-private("format-number", options)
   number-directive(
     columns,
@@ -751,14 +772,7 @@
 // rest of the family says "no opinion", so a wrapper forwarding a fixed set of
 // keys works here as it does everywhere else.
 #let format-integer(columns, rows: auto, ..options) = {
-  if options.pos().len() > 0 {
-    fail(
-      "format-integer",
-      "takes one column selector",
-      value: options.pos().first(),
-      hint: "Name several columns as an array, such as (\"units\", \"stock\").",
-    )
-  }
+  refuse-positional("format-integer", options)
   refuse-private("format-integer", options)
   let named = options.named()
   check(
