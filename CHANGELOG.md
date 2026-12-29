@@ -38,6 +38,7 @@
 - fix: A serialised style now accepts a `stroke` for each side, such as `(bottom: "1pt")`. Before, it failed with a Typst type error.
 - fix: When a value in `display-table(spec:)` has the wrong shape, such as `locations: "body"`, `styles: 1` or a stroke side `botom`, the error now names it. Before, most of these failed with a Typst error.
 - fix: `display-table(spec:)` now reads alignment options written as names, such as `"header-align": "end"`, and reports a name it does not know. Before, they failed with a Typst type error.
+- fix: `table-options`, a theme and a serialised spec now report a wrong value for an option that Keisen reads, such as `footnote-marks: "roman"`. Before, it printed numbers or failed with a Typst error.
 - docs: The README example defines its data and passes `columns:` to `cells-column-labels`, so it compiles as written. (#150)
 - docs: Each function now has a section in the reference, with its signature and rendered examples. (#167, #168, #169, #170)
 

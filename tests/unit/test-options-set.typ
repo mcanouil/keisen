@@ -124,8 +124,11 @@
   source("../expect-fail/move-unknown-column.typ"),
   source("../expect-fail/nanoplot-cell-inset-array.typ"),
   source("../expect-fail/nanoplot-cell-inset-function.typ"),
+  source("../expect-fail/options-boolean-value.typ"),
+  source("../expect-fail/options-enum-value.typ"),
   source("../expect-fail/options-positional.typ"),
   source("../expect-fail/options-table-align.typ"),
+  source("../expect-fail/options-separator-value.typ"),
   source("../expect-fail/options-unknown-option.typ"),
   source("../expect-fail/serialised-option-alignment.typ"),
   source("../expect-fail/serialised-option-vertical-alignment.typ"),
@@ -163,6 +166,7 @@
   source("test-nanoplot-width.typ"),
   source("test-nanoplot-axis.typ"),
   source("test-numeric-strings.typ"),
+  source("test-options-values.typ"),
   source("test-options.typ"),
   source("test-row-groups.typ"),
   source("test-row-plan.typ"),
@@ -212,7 +216,6 @@
 
 // The options no test gives a value, in the order they are declared.
 #let UNCOVERED = (
-  "breakable",
   "header-title-size",
   "header-title-weight",
   "header-subtitle-size",
@@ -223,7 +226,6 @@
   "row-group-weight",
   "row-group-fill",
   "row-group-border-top",
-  "row-group-repeat",
   "summary-weight",
   "summary-fill",
   "summary-border-top",
