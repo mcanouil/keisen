@@ -645,7 +645,7 @@ Substitutions run before formatting, so a gap never reaches a formatter that wou
 
 Only finite numbers are formatted, and an infinite value is an error unless `infinity:` says what to write for one.
 What it writes is opaque content, so it takes no part in the decimal alignment of the column around it.
-A column holding an infinity cannot be summarised either: aggregations work in `decimal`, which has no infinity, so a total would silently be the total of the other rows.
+A column holding an infinity cannot be summarised either: aggregations skip an infinite value, so a total would silently be the total of the other rows.
 A summary with `columns: auto` leaves such a column out, as it does a nanoplot column, and naming it in `summary-rows` is an error.
 
 ## Decimal places and significant digits {#decimal-places-and-significant-digits}

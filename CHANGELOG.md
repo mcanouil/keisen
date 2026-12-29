@@ -51,6 +51,7 @@
 - fix: The number formatters now name an option with a wrong value, such as `grouping: "x"` or `sign: "+"`. Before, most of these failed with a Typst error, and some, such as `decimal-separator: none`, changed the number with no message. (#186)
 - fix: `format-bytes` and compact numbers now accept content, such as `[,]`, or `none` as the `group-separator`. Before, they failed with a Typst error. (#186)
 - fix: The undocumented `scope` and `exponent` parameters of `format-number`, and the `scope` of `format`, are gone, and setting one is now an error. `format-scientific` keeps its own `exponent`. (#186)
+- fix: A summary no longer leaves out a finite number that does not fit a decimal, such as `1e30`, `1e-40` or an unrounded p-value close to zero. A column that holds one is summarised in floats, and a total past the decimal range is a float, not a Typst error. (#187)
 - docs: The README example defines its data and passes `columns:` to `cells-column-labels`, so it compiles as written. (#150)
 - docs: Each function now has a section in the reference, with its signature and rendered examples. (#167, #168, #169, #170)
 
