@@ -251,10 +251,21 @@
   h(option(spec.options, "stub-indent-step") * depth) + named
 }
 
-// A summary cell formats through the same path as the body cells above it,
-// either by its own format or by whichever directive covers the column.
+// What a summary cell shows: `none` for a blank cell, the replacement of a
+// substitution, or the value formatted through the same path as the body cells
+// above it, either by its own format or by whichever directive covers the
+// column.
 #let summary-slots(spec, entry, name) = {
-  let value = entry.values.at(name, default: none)
+  // A column that the summary does not cover has no key. Its cell is blank and
+  // takes no substitution, because nothing is missing there.
+  if name not in entry.values { return none }
+  let value = entry.values.at(name)
+
+  // A covered column takes the substitutions that cover the whole column, also
+  // when its aggregate returns `none`.
+  let substitution = substitution-for(covering(spec.substitutions, name), value)
+  if substitution != none { return substitution.replacement }
+
   if value == none { return none }
   if entry.format != none { return (formatter-for(entry.format, spec.options))(value) }
   let directives = covering(spec.formats, name)
@@ -268,16 +279,6 @@
 // The content of one summary cell, padded to its column's metrics. `style` is
 // the cell's `text` style, as `metrics` read it.
 #let summarised(spec, entry, name, metric, style: none) = {
-  // A column that the summary does not cover has no key. Its cell is blank and
-  // takes no substitution, because nothing is missing there.
-  if name not in entry.values { return [] }
-  let value = entry.values.at(name)
-
-  // A covered column takes the substitutions that cover the whole column, also
-  // when its aggregate returns `none`.
-  let substitution = substitution-for(covering(spec.substitutions, name), value)
-  if substitution != none { return substitution.replacement }
-
   let slots = summary-slots(spec, entry, name)
   if slots == none { return [] }
   slots-to-content(align-slots(slots, fitted(metric, style)))
