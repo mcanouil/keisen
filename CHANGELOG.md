@@ -54,8 +54,8 @@
 - fix: A summary no longer leaves out a finite number that does not fit a decimal, such as `1e30`, `1e-40` or an unrounded p-value close to zero. A column that holds one is summarised in floats, and a total past the decimal range is a float, not a Typst error. (#187)
 - fix: `table-options` and themes now check the type of each value, and report a wrong one with a Keisen error that names the option. (#188)
 - fix: A wrong type in an option that the table does not use, such as `stub-indent-step: "x"` with no indented row, is now an error. Before, the table compiled and ignored it. (#188)
-- fix: A `style` property of the wrong type, such as `fill: "red"` or `align: "left"`, is now reported by `style` or `table-style` in a Keisen error that shows what to write.
-- fix: `table-style` now refuses an unknown property, such as `fil`, which it ignored before. A `text` of `none`, or a paint and size given by position, no longer fails on a label or when two styles meet.
+- fix: A `style` property of the wrong type, such as `fill: "red"` or `align: "left"`, is now reported by `style` or `table-style` in a Keisen error that shows what to write. (#189)
+- fix: `table-style` now refuses an unknown property, such as `fil`, which it ignored before. A `text` of `none`, or a paint and size given by position, no longer fails on a label or when two styles meet. (#189)
 - docs: The README example defines its data and passes `columns:` to `cells-column-labels`, so it compiles as written. (#150)
 - docs: Each function now has a section in the reference, with its signature and rendered examples. (#167, #168, #169, #170)
 
