@@ -60,8 +60,8 @@
 - fix: When two `format-nanoplot` calls give one column widths in `em` and `pt`, the column now fits the wider plot in either order. Before, the wider plot could overprint the next column. (#191)
 - fix: `columns-width`, `columns-align`, `columns-combine` and `data-colour` now name themselves and the argument when a width, `alignment`, `hide-sources`, `palette`, `missing` or `reverse` has the wrong type. Before, most of these failed with a Typst error. (#192)
 - fix: `table-spanner` now refuses a `level` of 0 or less, which used to compile. (#192)
-- fix: A wrong type in `functions` of `summary-rows` or `grand-summary-rows`, or in the probability of `aggregate-quantile`, now gives a Keisen error that names the argument. A `decimal` probability now works where it needs interpolation, and NaN gives the range error.
-- fix: A wrong type in these arguments is now refused even where nothing uses it, such as `(Note: none)` with `columns: ()`.
+- fix: A wrong type in `functions` of `summary-rows` or `grand-summary-rows`, or in the probability of `aggregate-quantile`, now gives a Keisen error that names the argument. A `decimal` probability now works where it needs interpolation, and NaN gives the range error. (#193)
+- fix: A wrong type in these arguments is now refused even where nothing uses it, such as `(Note: none)` with `columns: ()`. (#193)
 - docs: The README example defines its data and passes `columns:` to `cells-column-labels`, so it compiles as written. (#150)
 - docs: Each function now has a section in the reference, with its signature and rendered examples. (#167, #168, #169, #170)
 
