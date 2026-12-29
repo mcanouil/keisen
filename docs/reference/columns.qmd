@@ -127,7 +127,7 @@ Give `start` to keep it at the start edge.
 
 Use this function to fix the width of a column.
 In a table with no set width, a column that you do not name takes the width of its content.
-A nanoplot column that you do not name takes the width of its plot, also in a table with a set width.
+A nanoplot column that you do not name takes the width of what its cells hold, also in a table with a set width.
 
 | Argument | Default | Meaning |
 | --- | --- | --- |

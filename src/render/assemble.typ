@@ -7,9 +7,7 @@
 ///! alignment, and strokes are decided.
 
 #import "../format/align.typ": align-slots
-#import "../format/apply.typ": (
-  column-axes, matches-column, nanoplot-directives, nanoplot-track, plot-rows, widest-nanoplot,
-)
+#import "../format/apply.typ": column-axes, holds-combined-plot, matches-column, nanoplot-directives, plot-rows
 #import "../format/nanoplot.typ": in-table-text, table-text
 #import "../parts/colour.typ": colour-styles
 #import "../parts/marks.typ": assign-marks, footer-notes, marks-for
@@ -17,7 +15,7 @@
 #import "../locations.typ": PARTS
 #import "../style.typ": build-index, merge-styles, style-for
 #import "../theme/options.typ": option
-#import "../utils/errors.typ": NUMBER-TYPES
+#import "../utils/errors.typ": NUMBER-TYPES, check
 #import "layout.typ": (
   align-cell, column-alignments, column-cells, group-labels, label-alignment, label-settings, metrics,
   slots-to-content, stub-alignment, stub-body, stub-cells, stub-depths, summarised, summary-label-alignment,
@@ -84,6 +82,27 @@
   (room: room, pads: widths.map(((row, width)) => (str(row), room - width)).to-dict())
 }
 
+// The largest indent of a plot in the stub, which a fixed width takes from the
+// plots. An automatic column grows by itself.
+#let _indent-room(spec, index, depths) = {
+  let name = spec.stub.rowname
+  if spec.stub.indent == none or spec.widths.at(name, default: auto) == auto { return 0pt }
+  if nanoplot-directives(spec.formats, name).len() == 0 { return 0pt }
+  let step = option(spec.options, "stub-indent-step")
+  check(
+    type(step) == length,
+    "stub-indent-step",
+    "a nanoplot stub with a fixed width needs an indent given as a length",
+    value: step,
+    hint: "Give a length, such as 1em.",
+  )
+  let indents = plot-rows(spec, name).map(row => {
+    let styled = (:) + style-for(index, PARTS.stub, row, none).at("text", default: none)
+    measure(text(..styled, box(h(step * depths.at(row))))).width
+  })
+  calc.max(0pt, ..indents)
+}
+
 #let _assembled(spec) = context {
   let setting(name) = option(spec.options, name)
   // Every cell takes the theme's vertical placement, so the option is read in
@@ -135,24 +154,34 @@
     .filter(((name, found)) => found != none)
     .to-dict()
   let mark-rooms = marked-plots.pairs().map(((name, found)) => (name, found.room)).to-dict()
+  let depths = stub-depths(spec)
+  let rooms = plot-columns
+    .map(((name, part)) => (
+      name,
+      (
+        mark: mark-rooms.at(name, default: 0pt),
+        indent: if part == PARTS.stub { _indent-room(spec, index, depths) } else { 0pt },
+        combined: holds-combined-plot(spec.combines, name),
+      ),
+    ))
+    .to-dict()
   let padded(body, name, row) = {
     let pad = marked-plots.at(name, default: (pads: (:))).pads.at(str(row), default: 0pt)
     if pad == 0pt { body } else { body + h(pad) }
   }
 
-  let axes = column-axes(spec, mark-rooms: mark-rooms)
+  let axes = column-axes(spec, rooms: rooms)
   // The plan carries the spanner rows it counted, so the header the renderer
   // emits and the header the plan described cannot come from different calls.
   let (rows: plan, spanners: levels) = build-plan(spec, axes: axes)
   let indices = range(names.len())
   let plot-text = table-text()
-  let cells = column-cells(spec, plot-text: plot-text, mark-rooms: mark-rooms)
+  let cells = column-cells(spec, plot-text: plot-text, rooms: rooms)
   let summaries = summary-values(spec)
 
   // The stub goes through the same formatting pipeline as every other column,
   // so a format directive naming the row-name column takes effect there too.
-  let stub-content = stub-cells(spec, plot-text: plot-text, mark-rooms: mark-rooms)
-  let depths = stub-depths(spec)
+  let stub-content = stub-cells(spec, plot-text: plot-text, rooms: rooms)
 
   let alignments = column-alignments(spec, cells: cells)
   let stub-align = stub-alignment(spec)
@@ -474,7 +503,8 @@
   }
 
 
-  // A named width wins; everything else sizes itself, including the stub.
+  // A named width wins; everything else sizes itself, including the stub. A plot
+  // is a box of its own width, so its column is as wide as what the cells hold.
   //
   // Given a table width, the columns no columns-width names share what the named
   // ones leave: an `auto` track sizes to its content and would never fill the
@@ -482,11 +512,10 @@
   let sized = setting("table-width") != auto
   let track(name) = {
     let given = spec.widths.at(name, default: auto)
-    let plot = widest-nanoplot(nanoplot-directives(spec.formats, name))
     if given != auto {
       given
-    } else if plot != none {
-      nanoplot-track(plot, setting("cell-inset")) + mark-rooms.at(name, default: 0pt)
+    } else if nanoplot-directives(spec.formats, name).len() > 0 {
+      auto
     } else if sized {
       1fr
     } else {

@@ -124,6 +124,7 @@
   source("../expect-fail/move-unknown-column.typ"),
   source("../expect-fail/nanoplot-cell-inset-array.typ"),
   source("../expect-fail/nanoplot-cell-inset-function.typ"),
+  source("../expect-fail/nanoplot-indent-ratio.typ"),
   source("../expect-fail/options-alignment-value.typ"),
   source("../expect-fail/options-boolean-value.typ"),
   source("../expect-fail/options-border-value.typ"),

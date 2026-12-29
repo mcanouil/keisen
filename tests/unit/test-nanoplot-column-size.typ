@@ -1,0 +1,57 @@
+// A plot cell can hold more than its plot: a stub indent, the text of a combined
+// column, or a mark that a show rule enlarges. None of them moves the plot to a
+// line of its own.
+
+#import "/lib.typ": *
+
+#let data = (
+  trend: ((1, 3, 2), (2, 1, 3)),
+  name: ("a", "b"),
+  level: (0, 2),
+  other: ("x", "y"),
+)
+#let plot(column) = format-nanoplot(column, plot: nanoplot-line(), width: 4em)
+
+#let stubbed(indent, ..more) = measure(display-table(
+  data,
+  table-stub(rowname: "trend", indent: indent),
+  plot("trend"),
+  ..if indent == none { (columns-hide("level"),) },
+  ..more,
+))
+
+#let combined(..more) = measure(display-table(
+  data,
+  columns-hide(("level", "other")),
+  plot("trend"),
+  columns-combine("trend", ("trend", "name"), (trend, name) => [#trend #name]),
+  ..more,
+))
+
+#let separate(..more) = measure(display-table(data, columns-hide(("level", "other")), plot("trend"), ..more))
+
+#context {
+  for (case, width) in (automatic: (), fixed: (columns-width((trend: 9em)),)) {
+    assert.eq(stubbed("level", ..width).height, stubbed(none, ..width).height, message: "indent, " + case)
+    assert.eq(combined(..width).height, separate(..width).height, message: "combine, " + case)
+  }
+  let fixed = columns-width((trend: 9em))
+  assert.eq(stubbed("level", fixed).width, stubbed(none, fixed).width)
+  assert.eq(combined(fixed).width, 9em.to-absolute())
+}
+
+#[
+  #show table.cell.where(y: 1): set text(size: 20pt)
+  #context {
+    let noted(column) = measure(display-table(
+      data,
+      columns-hide(("level", "name")),
+      plot("trend"),
+      table-footnote([A note.], locations: cells-body(columns: column, rows: 0)),
+    ))
+    // A wrapped mark adds a line of 20pt; a mark beside the plot adds only the
+    // difference between the two line heights.
+    let taller = noted("trend").height - noted("other").height
+    assert(taller < 5pt, message: "show rule: " + repr(taller))
+  }
+]

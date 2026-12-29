@@ -58,7 +58,8 @@
   }
 }
 
-// A combined cell holds text beside its plot, so its column keeps its width.
+// A combined cell holds text beside its plot, so its column grows by the mark
+// as any automatic column does.
 #context {
   let combined(..more) = measure(display-table(
     (share: (80, 40), name: ("a", "b")),
@@ -70,10 +71,7 @@
     ) => [#name #share]),
     ..more,
   ))
-  assert.eq(
-    combined(note(cells-body(columns: "share", rows: 0))).width,
-    combined().width,
-  )
+  assert(combined(note(cells-body(columns: "share", rows: 0))).width > combined().width)
 }
 
 // Every plot of a column stays in one line, whatever its alignment and whichever

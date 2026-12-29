@@ -292,7 +292,7 @@
   )
 }
 
-#let content-width(directive, given, inset, mark-room: 0pt) = {
+#let content-width(directive, given, inset, mark-room: 0pt, indent-room: 0pt) = {
   let (left, right) = _horizontal-inset(inset)
   if given == auto { return directive.nanoplot.width }
   _check-fixed-width(given)
@@ -306,24 +306,60 @@
     value: given,
     hint: _WIDTH-HINT,
   )
-  if mark-room == 0pt { return content }
-  // A mark is measured, so there is a context to resolve the em in.
-  check(
-    content.to-absolute() > mark-room,
-    "columns-width",
-    "a nanoplot column has no room for its plot beside the footnote mark",
-    value: given,
-    hint: "Widen the column, or put the footnote on the column label.",
-  )
-  content - mark-room
+  // An indent and a mark are measured, so there is a context to resolve the em in.
+  if indent-room != 0pt {
+    check(
+      content.to-absolute() > indent-room,
+      "columns-width",
+      "a nanoplot column has no room for its plot beside the stub indent",
+      value: given,
+      hint: "Widen the column, or lower stub-indent-step.",
+    )
+  }
+  if mark-room != 0pt {
+    check(
+      content.to-absolute() - indent-room > mark-room,
+      "columns-width",
+      "a nanoplot column has no room for its plot beside the footnote mark",
+      value: given,
+      hint: "Widen the column, or put the footnote on the column label.",
+    )
+  }
+  content - indent-room - mark-room
 }
 
 // The content width of a column, from its `columns-width` entry. An entry of
 // `auto` names the column and gives it no width, which is not the same as
 // naming nothing.
-#let _column-content-width(directive, widths, name, inset, mark-room) = {
+//
+// A combined cell holds text beside its plot, so the plot keeps its own width
+// and the text takes the rest of the column.
+#let _column-content-width(directive, widths, name, inset, room) = {
   if name in widths { _check-fixed-width(widths.at(name)) }
-  content-width(directive, widths.at(name, default: auto), inset, mark-room: mark-room)
+  let given = widths.at(name, default: auto)
+  let content = content-width(
+    directive,
+    given,
+    inset,
+    mark-room: room.at("mark", default: 0pt),
+    indent-room: room.at("indent", default: 0pt),
+  )
+  if given == auto or not room.at("combined", default: false) { return content }
+  let width = directive.nanoplot.width
+  check(
+    (content - width).to-absolute() > -0.01pt,
+    "columns-width",
+    "a combined column is narrower than its nanoplot",
+    value: given,
+    hint: "Widen the column, or give format-nanoplot a smaller width.",
+  )
+  width
+}
+
+// Whether a column is combined with its own plot, as against being a plot alone.
+#let holds-combined-plot(combines, name) = {
+  let own = combines.filter(directive => directive.into == name)
+  own.len() > 0 and name in own.last().from
 }
 
 #let _formatter(directive, values, options, width, plot-text) = {
@@ -341,7 +377,7 @@
   options: (:),
   widths: (:),
   plot-text: (:),
-  mark-room: 0pt,
+  room: (:),
 ) = {
   let values = column(rows, name)
   // Which directives name this column does not vary by row, and a nanoplot's
@@ -352,7 +388,7 @@
     directive,
     values,
     options,
-    if "nanoplot" in directive { _column-content-width(directive, widths, name, inset, mark-room) },
+    if "nanoplot" in directive { _column-content-width(directive, widths, name, inset, room) },
     plot-text,
   ))
 
@@ -379,7 +415,7 @@
 // is the one the column's track is sized from, and the domain and the content
 // width are the ones `apply-formats` hands the cells, so an axis lines up with
 // the plots under it. A column with no readings has no domain, hence no axis.
-#let column-axes(spec, mark-rooms: (:)) = {
+#let column-axes(spec, rooms: (:)) = {
   let inset = option(spec.options, "cell-inset")
   spec.columns.map(name => {
     let none-drawn = (top: none, bottom: none)
@@ -389,7 +425,7 @@
     if nanoplot.plot.axis == none { return none-drawn }
     let domain = shared-domain(column(spec.data, name), nanoplot.plot.readings, given: nanoplot.domain)
     if domain == none { return none-drawn }
-    let width = _column-content-width(directive, spec.widths, name, inset, mark-rooms.at(name, default: 0pt))
+    let width = _column-content-width(directive, spec.widths, name, inset, rooms.at(name, default: (:)))
     let draw(side) = {
       let drawn = (nanoplot.plot.axis)(domain: domain, width: width, side: side)
       check(
