@@ -489,6 +489,7 @@ With `target: "text"`, the palette colours the figures and not the cells.
 ## How footnotes are numbered
 
 A footnote row is numbered by where it lands among the footnotes, so `notes: 0` is the first footnote printed.
+[Footnotes that share a row](table-parts.qmd#table-footnote) count as one.
 Source notes come before footnotes in the footer and have positions of their own.
 The footer prints the marked notes first, in the reading order of the cells that they mark, then the unmarked ones in the order they were written.
 Marks are numbered in reading order rather than in the order the `table-footnote` calls appear, so a note written first but marking a later row takes the second mark and prints second.
