@@ -89,6 +89,9 @@
 // those that Typst takes where the option is used. Only the type is read: Typst
 // judges the rest, such as the keys of a stroke dictionary or the name of a
 // weight.
+//
+// `kind` names the kind of an option whose value JSON cannot write, for the
+// serialised form, which decodes it. The other options are written alike.
 #let _KINDS = (
   // `none` turns the group separator off. A number with no decimal mark reads
   // as a different number, so the decimal separator does not take it.
@@ -110,7 +113,8 @@
       "footnote-size",
       "source-note-size",
     ),
-    types: length,
+    kind: "size",
+    types: (length,),
     expected: "a length",
     hint: "Write 9pt or 0.9em.",
   ),
@@ -128,6 +132,7 @@
   ),
   (
     names: ("row-group-fill", "row-striping-fill", "summary-fill"),
+    kind: "fill",
     ..FILL-KIND,
     hint: "Write red, luma(245) or none.",
   ),
@@ -148,6 +153,7 @@
       "grand-summary-border-top",
       "footer-border-top",
     ),
+    kind: "border",
     ..STROKE-KIND,
     hint: "Write 0.5pt + black or none.",
   ),
@@ -173,29 +179,36 @@
   ),
   (
     names: ("table-font-size",),
+    kind: "size",
     types: (length, none),
     expected: "a length or none",
     hint: "Write 9pt or 0.9em.",
   ),
   (
     names: ("table-width",),
+    kind: "width",
     types: (length, ratio, relative, auto),
     expected: "a length, a ratio or auto",
     hint: "Write 12cm or 100%.",
   ),
   (
     names: ("cell-inset",),
+    kind: "inset",
     types: (length, ratio, relative, dictionary, array, function),
     expected: "a length, a dictionary, an array or a function",
     hint: "Write 0.5em or (x: 0.5em).",
   ),
   (
     names: ("stub-indent-step",),
+    kind: "indent",
     types: (length, ratio, relative, fraction),
     expected: "a length, a ratio or a fraction",
     hint: "Write 1em.",
   ),
 )
+
+// The row of `_KINDS` that holds an option, or none for a switch and a choice.
+#let option-kind(name) = _KINDS.find(kind => name in kind.names)
 
 #let _check-value(name, value, scope) = {
   if name in _SWITCHES and type(value) != bool {
@@ -204,7 +217,7 @@
   if name in _CHOICES and value not in _CHOICES.at(name) {
     fail-enum(scope, name, value, _CHOICES.at(name))
   }
-  let kind = _KINDS.find(kind => name in kind.names)
+  let kind = option-kind(name)
   if kind != none {
     check-type(scope, name, value, kind.types, kind.expected, hint: kind.at("hint", default: none))
   }

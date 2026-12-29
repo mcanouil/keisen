@@ -75,6 +75,9 @@
 - fix: `display-table(spec:)` now refuses a row group `label` that is a boolean or an array, a spanner `level` of 0 or less, and a substitution `replacement` that is a boolean, an array or a date. These used to compile.
 - fix: `substitute-missing` and `substitute-zero` now refuse a `replacement` that a cell can't show as text, such as `true` or a `datetime`, even where no cell uses it. Before, `true` was printed and a date was shown.
 - fix: In `display-table(spec:)`, an optional key set to `null` now takes its default everywhere, except for the `fill` and `stroke` of a style, where it means none. A `null` substitution `replacement` now shows the default dash, a `null` combine `label` shows the column name, and a `null` style `inset` no longer resets an earlier one.
+- fix: The `options` of `display-table(spec:)` now accept sizes, widths, insets, fills and borders written as strings, such as `"cell-inset": "4pt"` or `"row-border": {"paint": "#08519c", "thickness": "1pt"}`. Before, a spec had no way to set them.
+- fix: In the `options` of `display-table(spec:)`, `null` now keeps the theme's value for an option that has no use for it, such as `cell-inset`. For a border, a fill, the group separator, `table-font` and `table-font-size`, it still means none.
+- fix: `display-table(spec:)` now refuses a text size, an inset or a stroke thickness in a unit that it can't have, such as `"50%"` or `"1fr"`, with a Keisen error that lists the units. Before, most of these failed with a Typst error.
 - docs: The README example defines its data and passes `columns:` to `cells-column-labels`, so it compiles as written. (#150)
 - docs: Each function now has a section in the reference, with its signature and rendered examples. (#167, #168, #169, #170)
 

@@ -64,6 +64,7 @@
   aggregate-standard-deviation, aggregate-sum, grand-summary-rows, summary-rows,
 )
 #import "../style.typ": INSET-SIDES, STYLE-PROPERTIES, table-style
+#import "../theme/options.typ": DEFAULTS, option-kind
 #import "../utils/colour.typ": is-hex-colour, resolve-colour
 #import "../utils/errors.typ": check, check-inset, check-type, fail, fail-enum, fail-type
 
@@ -399,74 +400,87 @@
   "%": 1%,
 )
 
+// The units of a length that takes no share of anything else.
+#let LENGTH-UNITS = UNITS.pairs().filter(((unit, _)) => unit not in ("fr", "%")).to-dict()
+
 // `what` names the thing being measured, since the same reading serves a column
 // width, a cell inset and the thickness of a rule, and a message about a width
-// sends the reader to the wrong key.
-#let _length(value, scope, what: "a width") = {
-  if value == none or value == "auto" { return auto }
+// sends the reader to the wrong key. `units` are the ones that Typst takes
+// there. `alternative` is what else the caller reads in the same place.
+#let _length(value, scope, what, units: LENGTH-UNITS, allow-auto: false, alternative: none) = {
+  if allow-auto and value == "auto" { return auto }
   if type(value) in (int, float) {
+    let example = if "fr" in units { "1fr" } else if "%" in units { "100%" } else { "0.5em" }
     fail(
       scope,
       what + " needs a unit",
       value: value,
-      hint: "Write it as a string, for example \"2cm\" or \"1fr\".",
+      hint: "Write it as a string, for example \"2cm\" or \"" + example + "\".",
     )
   }
   if type(value) != str { return value }
   let found = value.trim().match(regex("^(-?[0-9]*\\.?[0-9]+)(pt|mm|cm|in|em|fr|%)$"))
-  if found == none {
+  if found == none or found.captures.last() not in units {
+    let alternative = if allow-auto { "\"auto\"" } else { alternative }
     fail(
       scope,
       "not " + what,
       value: value,
-      hint: "Write a number and one of " + UNITS.keys().join(", ") + ", or \"auto\".",
+      hint: "Write a number and one of "
+        + units.keys().join(", ")
+        + if alternative != none { ", or " + alternative }
+        + ".",
     )
   }
-  float(found.captures.first()) * UNITS.at(found.captures.last())
+  float(found.captures.first()) * units.at(found.captures.last())
 }
 
 // An inset is one length, or one per side, and each side is a length. A side the
 // caller invented is reported against the ones that exist rather than handed to
-// Typst, which reads a key it does not know as no inset at all. A percentage
-// reads as a ratio, which `check-inset` refuses.
-#let _inset(value) = {
-  let side(value) = check-inset("display-table", "inset", _length(value, "display-table", what: "an inset"))
-  if type(value) != dictionary { return side(value) }
-  _keys(value, INSET-SIDES, "display-table", subject: "inset")
+// Typst, which reads a key it does not know as no inset at all.
+//
+// `name` is the key that the caller wrote. Only the inset of a style takes
+// `auto`, and only in its single form.
+#let _inset(value, name: "inset", what: "an inset", allow-auto: false) = {
+  let side(value, allow-auto: false) = {
+    // A percentage is read as a ratio, so that `check-inset` says why it is
+    // refused.
+    let ratio = type(value) == str and value.trim().ends-with("%")
+    let units = LENGTH-UNITS + if ratio { ("%": 1%) }
+    check-inset("display-table", name, _length(value, "display-table", what, units: units, allow-auto: allow-auto))
+  }
+  if type(value) != dictionary { return side(value, allow-auto: allow-auto) }
+  _keys(value, INSET-SIDES, "display-table", subject: name)
   let out = (:)
-  for (name, length) in _present(value) {
-    out.insert(name, side(length))
-  }
-  out
-}
-
-// A stroke is a colour, a thickness, or a dictionary carrying both and whatever
-// else Typst reads: `dash`, `cap`, `join`, `miter-limit`. Written as one string
-// it is a colour when it is spelled as one and a thickness otherwise, which are
-// the two things a single value can mean.
-#let _stroke(value) = {
-  if value == none { return none }
-  if type(value) == str {
-    // `rgb` rather than `_colour`: the string was just read as a colour, so the
-    // check `_colour` would run again cannot fail.
-    return if is-hex-colour(value) { rgb(value) } else {
-      _length(value, "display-table", what: "a thickness")
-    }
-  }
-  // A bare number is a thickness with no unit, which is refused rather than
-  // guessed at, exactly as a bare width is.
-  if type(value) in (int, float) { return _length(value, "display-table", what: "a thickness") }
-  if type(value) != dictionary { return value }
-  let out = _present(value)
-  if "paint" in out { out.insert("paint", _colour(out.paint, "display-table", "stroke paint")) }
-  if "thickness" in out {
-    out.insert("thickness", _length(out.thickness, "display-table", what: "a thickness"))
+  for (key, length) in _present(value) {
+    out.insert(key, side(length))
   }
   out
 }
 
 // The keys Typst reads in one stroke written as a dictionary.
 #let STROKE-KEYS = ("paint", "thickness", "cap", "join", "dash", "miter-limit")
+
+// A stroke is a colour, a thickness, or a dictionary carrying both and whatever
+// else Typst reads: `dash`, `cap`, `join`, `miter-limit`. Written as one string
+// it is a colour when it is spelled as one and a thickness otherwise, which are
+// the two things a single value can mean. `name` is the key that the caller
+// wrote.
+#let _stroke(value, name: "stroke", what: "a thickness") = {
+  // `rgb` rather than `_colour`: the string was just read as a colour, so the
+  // check `_colour` would run again cannot fail.
+  if is-hex-colour(value) { return rgb(value) }
+  if type(value) != dictionary {
+    return _length(value, "display-table", what, alternative: "a colour such as \"#08519c\"")
+  }
+  _keys(value, STROKE-KEYS, "display-table", subject: name)
+  let out = _present(value)
+  if "paint" in out { out.insert("paint", _colour(out.paint, "display-table", name + " paint")) }
+  if "thickness" in out {
+    out.insert("thickness", _length(out.thickness, "display-table", what, allow-auto: true))
+  }
+  out
+}
 
 // A stroke is one value, or one per side. Typst takes the same sides for a
 // stroke as for an inset, and each side is read as the single form is.
@@ -497,10 +511,7 @@
   )
   let out = (:)
   for (side, stroke) in value {
-    if type(stroke) == dictionary {
-      _keys(stroke, STROKE-KEYS, "display-table", subject: "stroke " + side)
-    }
-    out.insert(side, _stroke(stroke))
+    out.insert(side, _stroke(stroke, name: "stroke " + side))
   }
   out
 }
@@ -522,7 +533,7 @@
       } else if key == "align" {
         _cell-alignment(value)
       } else if key == "inset" {
-        _inset(value)
+        _inset(value, allow-auto: true)
       } else if key == "stroke" {
         _strokes(value)
       } else {
@@ -531,7 +542,7 @@
         let inner = _present(value, keep: ("stroke",))
         if "fill" in inner { inner.insert("fill", _colour(inner.fill, "display-table", "text fill")) }
         if "size" in inner {
-          inner.insert("size", _length(inner.size, "display-table", what: "a text size"))
+          inner.insert("size", _length(inner.size, "display-table", "a text size"))
         }
         inner
       },
@@ -748,6 +759,44 @@
   out + [#text.slice(at)]
 }
 
+// The readers of the option kinds that JSON cannot write, by the name that the
+// kind has in the theme.
+#let OPTION-READERS = (
+  "size": (name, value) => _length(value, "display-table", "a length for " + name),
+  "fill": (name, value) => _colour(value, "display-table", name),
+  "border": (name, value) => _stroke(value, name: name, what: "a thickness for " + name),
+  "width": (name, value) => _length(
+    value,
+    "display-table",
+    "a width for " + name,
+    units: LENGTH-UNITS + ("%": 1%),
+    allow-auto: true,
+  ),
+  "inset": (name, value) => _inset(value, name: name, what: "a length for " + name),
+  "indent": (name, value) => _length(value, "display-table", "a length for " + name, units: UNITS),
+)
+
+// The options as `table-options` takes them. The fold checks them as it checks a
+// theme, an unknown name included.
+//
+// `null` stays for an option that takes `none`, where it turns a border or a
+// fill off. For any other option it means "not given".
+#let _options(given) = {
+  let out = (:)
+  for (name, value) in given {
+    let kind = option-kind(name)
+    if value == none and name in DEFAULTS and (kind == none or none not in kind.types) { continue }
+    let reader = if kind != none and "kind" in kind { OPTION-READERS.at(kind.kind) }
+    out.insert(
+      name,
+      if name in OPTION-ALIGNMENTS {
+        _alignment(value, "table-options", name, names: OPTION-ALIGNMENTS.at(name))
+      } else if reader != none { reader(name, value) } else { value },
+    )
+  }
+  out
+}
+
 #let SERIALISED-KEYS = (
   "kind",
   "data",
@@ -865,7 +914,10 @@
   if widths != () { _dictionary(widths, "columns-width", "widths") }
   if widths.len() > 0 {
     let mapped = (:)
-    for (name, given) in widths { mapped.insert(name, _length(given, "columns-width")) }
+    for (name, given) in widths {
+      let width = if given == none { auto } else { given }
+      mapped.insert(name, _length(width, "columns-width", "a width", units: UNITS, allow-auto: true))
+    }
     directives.push(columns-width(mapped))
   }
 
@@ -972,9 +1024,6 @@
 
   let options = _given(serialised, "options", (:))
   _dictionary(options, "table-options", "options")
-  for (name, names) in OPTION-ALIGNMENTS {
-    if name in options { options.insert(name, _alignment(options.at(name), "table-options", name, names: names)) }
-  }
 
   // The third argument is the theme, not the option set: passing options there
   // silently replaced the theme, so a serialised table drew none of its rules.
@@ -982,6 +1031,6 @@
   build(
     serialised.at("data", default: ()),
     directives,
-    theme + options,
+    theme + _options(options),
   )
 }
