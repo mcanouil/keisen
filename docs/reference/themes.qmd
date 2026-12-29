@@ -178,7 +178,7 @@ Give it `horizon` to centre every cell against the tallest one beside it, which 
 
 `number-rounding` answers a `format-number(rounding: auto)`, as `number-group-separator` and `number-decimal-separator` answer the separators, so a document sets its rounding once rather than on every directive.
 
-Keisen checks the value of each option that it reads itself.
+Keisen checks the type of the value of each option.
 
 | Option | Value |
 | --- | --- |
@@ -187,10 +187,22 @@ Keisen checks the value of each option that it reads itself.
 | `number-rounding` | `"half-up"` or `"half-even"`. |
 | `number-group-separator` | A string, a symbol, content, or `none` for no separator. |
 | `number-decimal-separator` | A string, a symbol or content. |
+| `header-title-size`, `header-subtitle-size`, `column-labels-size`, `footnote-size`, `source-note-size` | A length. |
+| `header-title-weight`, `column-labels-weight`, `stub-weight`, `row-group-weight`, `summary-weight` | A string or an integer. |
+| `row-group-fill`, `row-striping-fill`, `summary-fill` | A colour, a gradient, a tiling, `none` or `auto`. |
+| The keys that end in `-border`, `-border-top` or `-border-bottom` | A stroke, a length, a colour, a gradient, a tiling, a dictionary or `none`. |
+| `header-align`, `column-labels-align`, `footer-align` | An alignment or `auto`. |
+| `cell-vertical-align` | `top`, `horizon`, `bottom` or `auto`. |
+| `table-font` | A font name, an array, a dictionary or `none`. |
+| `table-font-size` | A length or `none`. |
+| `table-width` | A length, a ratio or `auto`. |
+| `cell-inset` | A length, a ratio, a dictionary, an array or a function. |
+| `stub-indent-step` | A length, a ratio or a fraction. |
 
 : Checked option values {.striped .hover tbl-colwidths="[60,40]"}
 
-The other options go to Typst as you write them, and Typst reports a value that it cannot use.
+Keisen does not check what is inside a value, such as the keys of a stroke dictionary or the name of a weight.
+Typst reports a value of that kind that it cannot use.
 
 ## Examples of options
 
