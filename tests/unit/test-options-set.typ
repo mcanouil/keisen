@@ -125,6 +125,7 @@
   source("../expect-fail/nanoplot-cell-inset-array.typ"),
   source("../expect-fail/nanoplot-cell-inset-function.typ"),
   source("../expect-fail/options-boolean-value.typ"),
+  source("../expect-fail/options-decimal-separator-none.typ"),
   source("../expect-fail/options-enum-value.typ"),
   source("../expect-fail/options-positional.typ"),
   source("../expect-fail/options-table-align.typ"),

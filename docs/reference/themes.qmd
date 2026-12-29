@@ -185,7 +185,8 @@ Keisen checks the value of each option that it reads itself.
 | `breakable`, `infer-alignment`, `decimal-align`, `row-striping`, `row-group-repeat` | `true` or `false`. |
 | `footnote-marks` | `"numbers"`, `"letters"` or `"symbols"`. |
 | `number-rounding` | `"half-up"` or `"half-even"`. |
-| `number-group-separator`, `number-decimal-separator` | A string, a symbol or content. |
+| `number-group-separator` | A string, a symbol, content, or `none` for no separator. |
+| `number-decimal-separator` | A string, a symbol or content. |
 
 : Checked option values {.striped .hover tbl-colwidths="[60,40]"}
 

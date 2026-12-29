@@ -92,8 +92,14 @@
   if name in _CHOICES and value not in _CHOICES.at(name) {
     fail-enum(scope, name, value, _CHOICES.at(name))
   }
-  if name in _SEPARATORS and type(value) not in (str, symbol, content) {
-    fail-type(scope, name, value, "a string, a symbol or content")
+  // `none` turns the group separator off. A number with no decimal mark reads
+  // as a different number, so the decimal separator does not take it.
+  let off = name == "number-group-separator" and value == none
+  if name in _SEPARATORS and not off and type(value) not in (str, symbol, content) {
+    let expected = if name == "number-group-separator" { "a string, a symbol, content or none" } else {
+      "a string, a symbol or content"
+    }
+    fail-type(scope, name, value, expected)
   }
 }
 

@@ -24,3 +24,9 @@
   ).options
   assert.eq(options.values(), (switch,) * 5)
 }
+
+// `none` turns the group separator off, and a document can rely on that. It is
+// refused for the decimal mark, which a number cannot do without.
+#assert.eq(table-options(number-group-separator: none).options.number-group-separator, none)
+#import "../../lib.typ": display-table, format-number
+#display-table((units: (1234567.5,)), format-number("units"), table-options(number-group-separator: none))
