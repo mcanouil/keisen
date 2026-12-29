@@ -487,7 +487,7 @@ See [Nanoplots](nanoplots.qmd) for the renderers and for how the scale works.
 | `rows` | `auto` | The rows to format, as for [`format`](#format). |
 | `plot` | `none` | A renderer, such as `nanoplot-line()`. You must give it. |
 | `width` | `4em` | The width of the plot, a length in `em` or `pt`. |
-| `height` | `0.8em` | The height of the plot, a length. It cannot be a fraction. |
+| `height` | `0.8em` | The height of the plot, a length or a ratio. It cannot be a fraction. |
 | `baseline` | `15%` | The baseline of the box that holds the plot, as in the `box` function of Typst. |
 | `domain` | `auto` | The two ends of the scale, as `(low, high)`. With `auto`, the scale covers all the values of the column. |
 

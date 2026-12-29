@@ -44,7 +44,7 @@ The line is scaled to [the domain of the column](#shared-scale), and [a gap](#ga
 | Argument | Default | Meaning |
 | --- | --- | --- |
 | `stroke` | `auto` | The colour of the line. With `auto`, the [colour of the text](#colour-and-zero) around the plot. |
-| `thickness` | `0.6pt` | The thickness of the line. A reading with no reading beside it shows as a dot with this radius. |
+| `thickness` | `0.6pt` | The thickness of the line, a length. A reading with no reading beside it shows as a dot with this radius. |
 
 With the defaults, the line has the colour of the text.
 All the rows share one scale, so the line for Hull stays almost flat.
@@ -85,8 +85,8 @@ A reading with no reading beside it shows as its mark only.
 | Argument | Default | Meaning |
 | --- | --- | --- |
 | `stroke` | `auto` | The colour of the line and of the marks. With `auto`, the [colour of the text](#colour-and-zero) around the plot. |
-| `thickness` | `0.6pt` | The thickness of the line. |
-| `radius` | `1pt` | The radius of each mark. |
+| `thickness` | `0.6pt` | The thickness of the line, a length. |
+| `radius` | `1pt` | The radius of each mark, a length. |
 
 Each of the six readings of a shop has a mark.
 The plot keeps a margin of one `radius` inside each edge, so each mark shows whole.

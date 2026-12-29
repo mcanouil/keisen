@@ -218,6 +218,22 @@
   if type(width) != length {
     fail-type("format-nanoplot", "width", width, "a length", hint: "Give it in em or pt.")
   }
+  check-type(
+    "format-nanoplot",
+    "height",
+    height,
+    (length, ratio, relative, auto),
+    "a length or a ratio",
+    hint: "Give it in em or pt.",
+  )
+  check-type(
+    "format-nanoplot",
+    "baseline",
+    baseline,
+    (length, ratio, relative, alignment, dictionary, auto),
+    "a length, a ratio, an alignment, a dictionary or auto",
+    hint: "Give a length or a ratio, such as 15%.",
+  )
 
   (
     kind: "format",
