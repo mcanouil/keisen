@@ -429,7 +429,7 @@ expect_fail() {
     # the hint rather than the message that printed it, and a fixture went on
     # passing with the hint deleted from the panic.
     local message
-    message="$(sed -n 's/^error: panicked with: //p' <<<"${output}" | head -1)"
+    message="$(sed -n 's/^error: panicked with: //p' <<<"${output}" | sed -n '1p')"
     if [[ -z "${message}" ]]; then
       documents_failed=$((documents_failed + 1))
       printf '  FAIL  expect-fail  %s  did not fail through the error grammar\n' "${f}"

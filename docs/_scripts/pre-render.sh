@@ -77,7 +77,7 @@ PROJECT_NAME="${EXTENSION_NAME:-$(basename "${ROOT_DIR}")}"
 # it publishes as, and a checkout with no remote still renders.
 REPO_SLUG="$(sed -n \
 	's|^[[:space:]]*repo-url:[[:space:]]*https://github.com/\([^[:space:]]*\)|\1|p' \
-	"${DOCS_DIR}/_quarto.yml" | head -n 1)"
+	"${DOCS_DIR}/_quarto.yml" | sed -n '1p')"
 REPO_SLUG="${REPO_SLUG%/}"
 if [[ -z "${REPO_SLUG}" ]]; then
 	# `|| true` covers the whole pipeline: `git remote get-url` exits 2 when there
@@ -95,7 +95,7 @@ if [[ -n "${EXTENSION_NAME}" ]]; then
 	MANIFEST="${ROOT_DIR}/_extensions/${EXTENSION_NAME}/_extension.yml"
 	VERSION="$(sed -n \
 		's/^version:[[:space:]]*["'\'']\{0,1\}\([^"'\''[:space:]]*\).*/\1/p' \
-		"${MANIFEST}" | head -n 1)"
+		"${MANIFEST}" | sed -n '1p')"
 	if [[ -z "${VERSION}" ]]; then
 		printf '[pre-render] No version in %s\n' "${MANIFEST}" >&2
 		exit 1
