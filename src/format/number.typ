@@ -17,7 +17,7 @@
 // The exact largest decimal, which the rounding below measures its shift
 // against. `_limit` above is a conservative float bound that sits under it, and
 // `_fits` closes the gap between the two by counting digits.
-#let _decimal-max = decimal("79228162514264337593543950335")
+#let decimal-max = decimal("79228162514264337593543950335")
 
 #let _NUMERIC = regex("^([+-]?)([0-9]+)(?:\.([0-9]+))?(?:[eE]([+-]?[0-9]+))?$")
 
@@ -151,7 +151,7 @@
   // `rounded` is the answer in units of the scale, so the answer itself is that
   // many times the scale and holds exactly while the count does.
   let _check-holds(rounded) = check(
-    calc.abs(rounded) <= _decimal-max / scale,
+    calc.abs(rounded) <= decimal-max / scale,
     "format-number",
     // The count is written without its sign: str() spells a negative number
     // with a minus sign a reader cannot type, and a negative count is what
@@ -174,7 +174,7 @@
   // fact. The room falls as the place rises, and a value with none left has no
   // fractional digit at that place to sit a tie on, so plain rounding is exact
   // for it.
-  if digits > 0 and calc.abs(value) > _decimal-max / scale {
+  if digits > 0 and calc.abs(value) > decimal-max / scale {
     return calc.round(value, digits: digits)
   }
 
@@ -243,7 +243,7 @@
   let factor = to-decimal(options.scale)
   let magnitude = calc.abs(factor)
   check(
-    magnitude <= decimal(1) or calc.abs(number) < _decimal-max / magnitude,
+    magnitude <= decimal(1) or calc.abs(number) < decimal-max / magnitude,
     options.at("scope", default: "format-number"),
     "value times scale " + repr(options.scale) + " is larger than a decimal holds",
     value: value,

@@ -142,6 +142,8 @@ A column of text has no smallest or largest number, so its cells are empty.
 This aggregation adds the numbers of a column.
 The result stays in decimal arithmetic, so a total is exact.
 If a number of the column does not fit a decimal, such as `1e30` or `1e-40`, the numeric aggregations of that column use floats, which are not exact.
+A total that does not fit a decimal is also a float.
+A result past the float range is infinite, and a formatter prints it through its `infinity:` option or refuses it without one.
 
 | Argument | Default | Meaning |
 | --- | --- | --- |
@@ -181,6 +183,7 @@ Here the second directive gives its rows a format of their own, and the reading 
 
 This aggregation returns the smallest number of a column.
 The result stays in decimal arithmetic, so it is exact.
+If a number of the column does not fit a decimal, the result is a float.
 See the [example of the aggregations](#aggregate-sum).
 
 ## `aggregate-max` {#aggregate-max}
@@ -189,6 +192,7 @@ See the [example of the aggregations](#aggregate-sum).
 
 This aggregation returns the largest number of a column.
 The result stays in decimal arithmetic, so it is exact.
+If a number of the column does not fit a decimal, the result is a float.
 See the [example of the aggregations](#aggregate-sum).
 
 ## `aggregate-mean` {#aggregate-mean}

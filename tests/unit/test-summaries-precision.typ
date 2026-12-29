@@ -47,6 +47,19 @@
 #assert.eq(aggregate-sum((1, "2.5") + skipped), decimal("3.5"))
 #assert.eq(aggregate-max(skipped), none)
 
+#let big = decimal("70000000000000000000000000000")
+#let largest = decimal("79228162514264337593543950335")
+
+#assert.eq(type(aggregate-sum((big, big))), float)
+#assert.eq(aggregate-sum((big, big)), float(big) + float(big))
+#assert.eq(aggregate-sum((-big, -big)), -float(big) - float(big))
+#assert.eq(type(aggregate-sum((big, big, -big))), float)
+#assert.eq(aggregate-sum((big, big, -big)), float(big) + float(big) - float(big))
+#assert.eq(type(aggregate-sum((big, -big, big))), decimal)
+#assert.eq(aggregate-sum((big, -big, big)), big)
+#assert.eq(type(aggregate-sum((largest, 1))), float)
+#assert.eq(aggregate-sum((0, largest)), largest)
+
 // --- count counts values, of whatever type ---
 
 #assert.eq(aggregate-count(("Bolt", "Nut")), 2)

@@ -7,7 +7,7 @@
 
 #import "../data.typ": column
 #import "../format/apply.typ": matches-column, matches-label, names-column, nanoplot-columns
-#import "../format/number.typ": reading-of, to-decimal
+#import "../format/number.typ": decimal-max, reading-of, to-decimal
 #import "../utils/errors.typ": check
 #import "substitutions.typ": is-missing
 
@@ -26,10 +26,25 @@
 // Division and roots have no decimal form, so these convert to floats.
 #let _floats(values) = _numbers(values).map(float)
 
+// Typst stops on a decimal total past the decimal range. A total can also leave
+// the range and come back, so each step is checked.
+#let _total(numbers) = {
+  if type(numbers.first()) == float { return numbers.sum() }
+  let zero = decimal("0")
+  let one = decimal("1")
+  let total = zero
+  for number in numbers {
+    let grows = total != zero and (total > zero) == (number > zero)
+    if grows and calc.abs(total) > decimal-max - calc.abs(number) - one { return numbers.map(float).sum() }
+    total += number
+  }
+  total
+}
+
 #let aggregate-sum(values) = {
   let numbers = _numbers(values)
   if numbers.len() == 0 { return none }
-  numbers.sum()
+  _total(numbers)
 }
 
 // Every value that is present, of whatever type: a column of names has a count.
@@ -135,6 +150,7 @@
 // Columns holding a value no aggregation can carry, with the first row that
 // does. `_numbers` drops an infinite reading, so the total printed under it
 // would be the total of the other rows, claiming to be the total of the column.
+// A result that overflows from finite readings leaves no row out, so it stays.
 #let infinite-columns(rows, columns) = {
   columns
     .map(name => (

@@ -282,7 +282,7 @@
       + infinite-columns(spec.data, spec.columns).map(entry => (
         name: entry.name,
         why: "holds an infinite value in row " + str(entry.row),
-        hint: "Aggregations work in decimal, which has no infinity; name the other columns.",
+        hint: "Aggregations skip an infinite value, so the result would leave that row out; name the other columns.",
       ))
   )
   for directive in spec.summaries + spec.grand-summaries {
