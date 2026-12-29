@@ -7,7 +7,10 @@
 ///! alignment, and strokes are decided.
 
 #import "../format/align.typ": align-slots
-#import "../format/apply.typ": column-axes, matches-column, nanoplot-directives, nanoplot-track, widest-nanoplot
+#import "../format/apply.typ": (
+  column-axes, holds-combined-plot, matches-column, nanoplot-directives, nanoplot-track, plot-gaps, plot-rows,
+  widest-nanoplot,
+)
 #import "../format/nanoplot.typ": in-table-text, table-text
 #import "../parts/colour.typ": colour-styles
 #import "../parts/marks.typ": assign-marks, footer-notes, marks-for
@@ -15,7 +18,7 @@
 #import "../locations.typ": PARTS
 #import "../style.typ": build-index, merge-styles, style-for
 #import "../theme/options.typ": option
-#import "../utils/errors.typ": NUMBER-TYPES
+#import "../utils/errors.typ": NUMBER-TYPES, check
 #import "layout.typ": (
   align-cell, column-alignments, column-cells, group-labels, label-alignment, label-settings, metrics,
   slots-to-content, stub-alignment, stub-body, stub-cells, stub-depths, summarised, summary-label-alignment,
@@ -54,9 +57,60 @@
 
 // A mark rides above the value, after any substitution, so it survives whatever
 // the cell turned out to be.
+#let _mark(marks) = super(marks.join([,]))
+
 #let _marked(body, marks) = {
   if marks.len() == 0 { return body }
-  body + super(marks.join([,]))
+  body + _mark(marks)
+}
+
+// The languages that Typst writes right to left when `dir` is `auto`.
+#let _RIGHT-TO-LEFT = ("ar", "dv", "fa", "he", "ks", "pa", "ps", "sd", "ug", "ur", "yi")
+
+// A mark on a plot sits beside it, so its column keeps room for the widest one,
+// measured in the text of its cell. `pads` is what each plot row of such a column
+// adds after its own mark, so that every plot keeps the same place in the column.
+#let _mark-room(spec, footnotes, index, part, name) = {
+  let column = if part == PARTS.body { name }
+  let addressed = footnotes.any(footnote => footnote.addresses.any(address => (
+    address.part == part and address.column == column
+  )))
+  // A combined cell holds more than its plot, so it has no plot to sit beside.
+  if not addressed or spec.combines.any(directive => directive.into == name) { return none }
+  let widths = plot-rows(spec, name).map(row => {
+    let marks = marks-for(footnotes, part, row, column)
+    if marks.len() == 0 { return (row, 0pt) }
+    let styled = (:) + style-for(index, part, row, column).at("text", default: none)
+    (row, measure(text(..styled, _mark(marks))).width)
+  })
+  let room = calc.max(0pt, ..widths.map(((row, width)) => width))
+  if room == 0pt { return none }
+  (
+    room: room,
+    marked: widths.filter(((row, width)) => width > 0pt).map(((row, width)) => row),
+    pads: widths.map(((row, width)) => (str(row), room - width)).to-dict(),
+  )
+}
+
+// The largest indent of a plot in the stub, which a fixed width takes from the
+// plots. An automatic column grows by itself.
+#let _indent-room(spec, index, depths) = {
+  let name = spec.stub.rowname
+  if spec.stub.indent == none or spec.widths.at(name, default: auto) == auto { return 0pt }
+  if nanoplot-directives(spec.formats, name).len() == 0 { return 0pt }
+  let step = option(spec.options, "stub-indent-step")
+  check(
+    type(step) == length,
+    "stub-indent-step",
+    "a nanoplot stub with a fixed width needs an indent given as a length",
+    value: step,
+    hint: "Give a length, such as 1em.",
+  )
+  let indents = plot-rows(spec, name).map(row => {
+    let styled = (:) + style-for(index, PARTS.stub, row, none).at("text", default: none)
+    measure(text(..styled, box(h(step * depths.at(row))))).width
+  })
+  calc.max(0pt, ..indents)
 }
 
 #let _assembled(spec) = context {
@@ -71,22 +125,7 @@
   // style on the body does not reach it, as it does not reach a stub.
   let has-leading-column = has-leading-column(spec)
   let width = calc.max(names.len() + int(has-leading-column), 1)
-  let axes = column-axes(spec)
-  // The plan carries the spanner rows it counted, so the header the renderer
-  // emits and the header the plan described cannot come from different calls.
-  let (rows: plan, spanners: levels) = build-plan(spec, axes: axes)
-  let indices = range(names.len())
-  let plot-text = table-text()
-  let cells = column-cells(spec, plot-text: plot-text)
   let footnotes = assign-marks(spec)
-  let summaries = summary-values(spec)
-
-  // The stub goes through the same formatting pipeline as every other column,
-  // so a format directive naming the row-name column takes effect there too.
-  let stub-content = stub-cells(spec, plot-text: plot-text)
-  let depths = stub-depths(spec)
-
-  let full(body) = table.cell(colspan: width, body)
 
   // Data-driven colour resolves per column and merges under explicit styling,
   // so table-style always wins over a gradient.
@@ -117,6 +156,54 @@
     styles.insert(key, merge-styles(properties, styles.at(key, default: (:))))
     styles
   })
+
+  let plot-columns = names.map(name => (name, PARTS.body))
+  if has-stub { plot-columns.push((spec.stub.rowname, PARTS.stub)) }
+  let marked-plots = plot-columns
+    .map(((name, part)) => (name, _mark-room(spec, footnotes, index, part, name)))
+    .filter(((name, found)) => found != none)
+    .to-dict()
+  let depths = stub-depths(spec)
+  let rooms = plot-columns
+    .map(((name, part)) => (
+      name,
+      (
+        mark: marked-plots.at(name, default: (room: 0pt)).room,
+        indent: if part == PARTS.stub { _indent-room(spec, index, depths) } else { 0pt },
+        combined: holds-combined-plot(spec.combines, name),
+      ),
+    ))
+    .to-dict()
+  // A renderer measures `ink-end` from the left, so right to left the mark stays
+  // at the edge of the plot box, where it overprints nothing.
+  let right-to-left = text.dir == rtl or (text.dir == auto and text.lang in _RIGHT-TO-LEFT)
+  let gaps = if right-to-left { (:) } else {
+    marked-plots
+      .pairs()
+      .map(((name, found)) => (name, plot-gaps(spec, name, found.marked, rooms.at(name))))
+      .to-dict()
+  }
+  let beside-plot(body, marks, name, row) = {
+    let pad = marked-plots.at(name, default: (pads: (:))).pads.at(str(row), default: none)
+    if pad == none { return _marked(body, marks) }
+    let gap = gaps.at(name, default: (:)).at(str(row), default: 0pt)
+    let out = _marked(if gap == 0pt { body } else { body + h(-gap) }, marks)
+    if pad + gap == 0pt { out } else { out + h(pad + gap) }
+  }
+
+  let axes = column-axes(spec, rooms: rooms)
+  // The plan carries the spanner rows it counted, so the header the renderer
+  // emits and the header the plan described cannot come from different calls.
+  let (rows: plan, spanners: levels) = build-plan(spec, axes: axes)
+  let indices = range(names.len())
+  let plot-text = table-text()
+  let cells = column-cells(spec, plot-text: plot-text, rooms: rooms)
+  let summaries = summary-values(spec)
+
+  // The stub goes through the same formatting pipeline as every other column,
+  // so a format directive naming the row-name column takes effect there too.
+  let stub-content = stub-cells(spec, plot-text: plot-text, rooms: rooms)
+
   let alignments = column-alignments(spec, cells: cells)
   let stub-align = stub-alignment(spec)
   let metrics = metrics(
@@ -319,6 +406,8 @@
     for (position, pair) in axes.enumerate() {
       let drawn = pair.at(side)
       let body = if drawn == none [] else { in-table-text(plot-text, drawn) }
+      let room = rooms.at(names.at(position)).mark
+      if drawn != none and room != 0pt { body += h(room) }
       out.push(table.cell(align: alignments.at(position), body))
     }
     out
@@ -329,6 +418,22 @@
   // Group labels are their own headers, so the body is assembled entry by entry
   // rather than as one block of rows.
   let rows = ()
+  let plots(name) = nanoplot-directives(spec.formats, name)
+  // The plot columns whose cells hold more than the plot: a mark, combined text or
+  // a stub indent. Their stub and body cells size their track.
+  let widened = plot-columns.map(((name, part)) => name).filter(name => (
+    plots(name).len() > 0
+      and (
+        name in marked-plots
+          or rooms.at(name).combined
+          or (
+            name == spec.stub.rowname
+              and spec.stub.indent != none
+              and plot-rows(spec, name).any(row => depths.at(row) > 0)
+          )
+      )
+  ))
+  let held = (:)
   let group-names = group-labels(spec)
   for entry in plan {
     if entry.part == "group" {
@@ -369,12 +474,15 @@
       if has-stub {
         let properties = style-for(index, PARTS.stub, entry.source, none)
         let body = stub-body(spec, stub-content.at(entry.source), depths.at(entry.source), properties: properties)
-        rows.push(_cell(
+        let cell = _cell(
           properties,
-          _marked(body, marks-for(footnotes, PARTS.stub, entry.source, none)),
+          beside-plot(body, marks-for(footnotes, PARTS.stub, entry.source, none), spec.stub.rowname, entry.source),
           align: stub-align,
           fill: stripe-fill(entry),
-        ))
+        )
+        let name = spec.stub.rowname
+        if name in widened { held.insert(name, held.at(name, default: ()) + (cell,)) }
+        rows.push(cell)
       } else if has-leading-column {
         rows.push(_cell((:), [], fill: stripe-fill(entry)))
       }
@@ -382,15 +490,19 @@
         let name = names.at(position)
         let properties = style-for(index, PARTS.body, entry.source, name)
         let metric = metrics.at(position)
-        rows.push(_cell(
+        let cell = _cell(
           properties,
-          _marked(
+          beside-plot(
             align-cell(cells.at(position).at(entry.source), metric, style: properties.at("text", default: none)),
             marks-for(footnotes, PARTS.body, entry.source, name),
+            name,
+            entry.source,
           ),
           align: alignments.at(position),
           fill: stripe-fill(entry),
-        ))
+        )
+        if name in widened { held.insert(name, held.at(name, default: ()) + (cell,)) }
+        rows.push(cell)
       }
     }
   }
@@ -429,17 +541,24 @@
 
   // A named width wins; everything else sizes itself, including the stub.
   //
+  // Typst narrows an `auto` track below a box that cannot break, so a plot column
+  // gets a length, the plot and its inset. Where the cells hold more, it is the
+  // width of those cells alone in a table, which sees their insets, styles, marks
+  // and text, less what a `show table` rule adds around any table.
+  //
   // Given a table width, the columns no columns-width names share what the named
   // ones leave: an `auto` track sizes to its content and would never fill the
   // width, so the table would sit inside a block wider than itself.
   let sized = setting("table-width") != auto
   let track(name) = {
     let given = spec.widths.at(name, default: auto)
-    let plot = widest-nanoplot(nanoplot-directives(spec.formats, name))
     if given != auto {
       given
-    } else if plot != none {
-      nanoplot-track(plot, setting("cell-inset"))
+    } else if plots(name).len() > 0 {
+      let least = nanoplot-track(widest-nanoplot(plots(name)), setting("cell-inset"))
+      if name not in widened { return least }
+      let probe(cells) = measure(table(columns: 1, inset: setting("cell-inset"), stroke: none, ..cells)).width
+      calc.max(least.to-absolute(), probe(held.at(name, default: ())) - probe(()))
     } else if sized {
       1fr
     } else {

@@ -12,8 +12,9 @@
 ///! Typst's em semantics both point at.
 ///!
 ///! A renderer is a dictionary `(kind: "nanoplot-renderer", draw, readings,
-///! axis)`. `format-nanoplot` accepts any dictionary of this shape, so a
-///! renderer written in a document works exactly as well as these four.
+///! axis)`, with an optional `ink-end`. `format-nanoplot` accepts any dictionary
+///! of this shape, so a renderer written in a document works exactly as well as
+///! these four.
 
 #import "../utils/errors.typ": FILL-KIND, check, check-type, fail-type
 #import "nanoplot.typ": series-of, values-of
@@ -458,6 +459,15 @@
       })
     }
   }
+  // Where the label of a cell ends, or its bar with no label, so that a footnote
+  // mark can sit right after it.
+  let ink-end(value, domain: none, width: 4em) = {
+    let number = reading-of(value)
+    if domain == none or number == none { return width }
+    let track = width.to-absolute() - _value-bar-room(room-label, domain)
+    if label == none { return track * _value-bar-geometry(number, domain).end }
+    _value-bar-label-x(number, domain, track) + measure(_value-bar-label(label, number)).width
+  }
   let draw-axis(domain: none, width: 4em, side: "bottom") = {
     if domain == none { return none }
     context {
@@ -476,5 +486,6 @@
       if number == none { () } else { (number,) }
     },
     axis: if axis { draw-axis } else { none },
+    ink-end: ink-end,
   )
 }

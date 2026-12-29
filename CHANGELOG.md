@@ -65,6 +65,8 @@
 - fix: `format`, `format-cell` and `format-date` now name a wrong `function` or `pattern`, and `format`, `format-number`, `format-percent` and `format-currency` name an extra positional argument. Before, they failed with a Typst error. (#194)
 - fix: A wrong `function` or `pattern` is now refused even where no cell uses it, such as with `rows: ()`. Before, the table compiled. (#194)
 - fix: A ratio or relative inset, such as `cell-inset: 50%` or `inset: (y: 10%)`, is now an error. Before, it either compiled or crashed the Typst compiler. (#195)
+- fix: A footnote mark on a nanoplot cell now sits beside the plot, or right after the label of a value bar, not under it. An automatic column grows by the mark, a fixed `columns-width` draws a narrower plot, and a renderer can set the mark's place with `ink-end`. (#196)
+- fix: A nanoplot no longer wraps when its cell also holds a stub indent, the text of a combined column or a mark enlarged by a show rule. A column that `columns-width` does not name now grows to fit what its cells hold. (#196)
 - fix: A wrong type in an argument of `format-nanoplot`, `nanoplot-line`, `nanoplot-points` or `nanoplot-bar`, such as `thickness: "x"`, is now a Keisen error that names the argument. (#197)
 - fix: A wrong type in a nanoplot argument that nothing draws with, such as `height: "x"` on a column with no reading, is now an error. Before, the table compiled and ignored it. (#197)
 - fix: `stroke: none` on `nanoplot-line` or `nanoplot-points` is now an error. Before, it compiled only for a column with no two adjacent readings, and drew nothing. (#197)
