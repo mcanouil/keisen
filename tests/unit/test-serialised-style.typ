@@ -48,6 +48,15 @@
 // A dash is a name Typst already reads, so it passes through.
 #assert.eq(resolved((stroke: (paint: "#000000", dash: "dashed"))).stroke.dash, "dashed")
 
+// Typst takes a stroke per side. Each side is read as the single form is, so it
+// can be a colour, a thickness, a dictionary of the two, or no rule.
+#assert.eq(resolved((stroke: (bottom: "1pt"))).stroke, (bottom: 1pt))
+#assert.eq(resolved((stroke: (left: "#08519c", y: "0.5pt"))).stroke, (left: rgb("#08519c"), y: 0.5pt))
+#assert.eq(
+  resolved((stroke: (top: (paint: "#08519c", thickness: "0.5pt"), rest: none))).stroke,
+  (top: (paint: rgb("#08519c"), thickness: 0.5pt), rest: none),
+)
+
 // No stroke at all is how a rule is taken off one cell.
 #assert.eq(resolved((stroke: none)).stroke, none)
 

@@ -5,7 +5,7 @@
 ///! keys rather than one per conceivable property: an option nobody sets is a
 ///! maintenance cost with no reader.
 
-#import "../utils/errors.typ": check
+#import "../utils/errors.typ": check, fail-enum, fail-type
 
 #let DEFAULTS = (
   // Table
@@ -75,18 +75,47 @@
   "footer-border-top": none,
 )
 
+// The options that keisen reads itself, with the values each one takes. A
+// wrong value fails inside the package or changes the table with no message.
+// Every other option goes to Typst as written, and Typst reports a wrong one.
+#let _SWITCHES = ("breakable", "infer-alignment", "decimal-align", "row-striping", "row-group-repeat")
+#let _CHOICES = (
+  "footnote-marks": ("numbers", "letters", "symbols"),
+  "number-rounding": ("half-up", "half-even"),
+)
+#let _SEPARATORS = ("number-group-separator", "number-decimal-separator")
+
+#let _check-value(name, value, scope) = {
+  if name in _SWITCHES and type(value) != bool {
+    fail-type(scope, name, value, "a boolean")
+  }
+  if name in _CHOICES and value not in _CHOICES.at(name) {
+    fail-enum(scope, name, value, _CHOICES.at(name))
+  }
+  // `none` turns the group separator off. A number with no decimal mark reads
+  // as a different number, so the decimal separator does not take it.
+  let off = name == "number-group-separator" and value == none
+  if name in _SEPARATORS and not off and type(value) not in (str, symbol, content) {
+    let expected = if name == "number-group-separator" { "a string, a symbol, content or none" } else {
+      "a string, a symbol or content"
+    }
+    fail-type(scope, name, value, expected)
+  }
+}
+
 // One reading of "that is not an option", shared by a theme and by a
 // table-options() call: a typo in either is reported rather than ignored.
 // The caller holds `options` to a dictionary first, since the two paths differ
 // on what a reader wrote and so on what the hint should say.
 #let validate-options(options, scope) = {
-  for name in options.keys() {
+  for (name, value) in options {
     check(
       name in DEFAULTS,
       scope,
       "unknown option " + name,
       hint: "See the reference for the option names this version reads.",
     )
+    _check-value(name, value, scope)
   }
   options
 }

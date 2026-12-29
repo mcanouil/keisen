@@ -34,6 +34,11 @@
 - fix: `substitute-missing` no longer writes its replacement in a summary row under the columns that the summary doesn't cover, so those cells stay blank. (#178)
 - fix: The `table-align` option is removed, because it had no visible effect, and setting it is now an error. To place a table, use `align(center, display-table(..))`. (#179)
 - fix: `table-spanner` now accepts one column name as a string, such as `"price"`, as other `columns` selectors do. Before, it read the name letter by letter and reported an unknown column. (#180)
+- fix: `display-table(spec:)` now reports a footnote or style location key that its part does not take, such as `rows` for `column-labels`. Before, it ignored the key. A location key set to `null` now always takes its default. (#181)
+- fix: A serialised style now accepts a `stroke` for each side, such as `(bottom: "1pt")`. Before, it failed with a Typst type error. (#181)
+- fix: When a value in `display-table(spec:)` has the wrong shape, such as `locations: "body"`, `styles: 1` or a stroke side `botom`, the error now names it. Before, most of these failed with a Typst error. (#181)
+- fix: `display-table(spec:)` now reads alignment options written as names, such as `"header-align": "end"`, and reports a name it does not know. Before, they failed with a Typst type error. (#181)
+- fix: `table-options`, a theme and a serialised spec now report a wrong value for an option that Keisen reads, such as `footnote-marks: "roman"`. Before, it printed numbers or failed with a Typst error. (#181)
 - docs: The README example defines its data and passes `columns:` to `cells-column-labels`, so it compiles as written. (#150)
 - docs: Each function now has a section in the reference, with its signature and rendered examples. (#167, #168, #169, #170)
 

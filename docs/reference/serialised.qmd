@@ -34,6 +34,10 @@ Formatters and aggregations are named from the built-ins, and row predicates are
 Comparing against `null` asks whether the cell is empty, which is the only way JSON has to spell absence.
 Keys are checked at the top level and in each descriptor, so a misspelled `columns` in a format or a style fails rather than quietly widening what it applies to.
 The same check applies to a footnote's `locations`, to the properties inside `style`, and to a row predicate.
+A descriptor is one entry of the specification, written as keys with values.
+A value of a different type, such as `"body"` for a location, is an error.
+A key that holds a list takes an array, also for one entry.
+The `hidden` key and the `columns` of a move and of a spanner also take one column name.
 That is the whole subset: no arithmetic, no function calls, no set tests.
 Anything more expressive belongs in a Typst specification, which keeps the schema from drifting into an expression language.
 
@@ -115,6 +119,12 @@ This one adds a stub with groups, a summary for each group and a footnote on a c
 : Serialised keys {.striped .hover tbl-colwidths="[25,75]"}
 
 A location is written with `part`, `columns`, `rows`, `groups`, `spanners`, `notes` and `parts`, and a style and a footnote address cells the same way.
+Each part takes only the arguments of its `cells-*` function.
+For example, a `column-labels` location takes `columns`, because `cells-column-labels` takes `columns`.
+A key that belongs to a different part is an error.
+A key with the value `null` means that no value is given.
+The key then takes its default, and a key of a different part is not an error.
+As a result, a serialised location cannot select only the label cell of a summary row, which a Typst specification does with `columns: none`.
 
 The nameable formatters are `format-number`, `format-integer`, `format-percent`, `format-currency`, `format-scientific`, `format-bytes`, `format-date` and `format-markup`.
 The formatters that cannot be named are `format`, `format-cell` and `format-nanoplot`: each is given a function or a renderer that holds functions, and JSON has no way to write one, so they are absent by nature rather than by omission.
@@ -127,6 +137,9 @@ Not every aggregation can be named: `aggregate-quantile` takes a probability and
 A width is a string carrying a number and one of `pt`, `mm`, `cm`, `in`, `em`, `fr` or `%`, or `"auto"`.
 A bare number is refused rather than given a unit nobody wrote.
 An alignment is one of `start`, `end`, `center`, `left` or `right`.
+In `options`, the `header-align`, `column-labels-align` and `footer-align` options take one of these names.
+The `cell-vertical-align` option takes `top`, `horizon` or `bottom`.
+The `column-labels-align` and `cell-vertical-align` options also take `"auto"`, which is their default.
 The `position` of a currency symbol is one of `start` or `end`, since a symbol sits at one end of its number.
 The `negative` option of a number formatter is `"minus"` or `"parentheses"`.
 The `compact` option of a number formatter is `true` or `false`.
@@ -143,7 +156,7 @@ A `style` carries the same five properties `style()` takes, each written as JSON
 | `text` | A dictionary Typst reads, with `fill` as a colour and `size` as a length. |
 | `align` | A horizontal name, a vertical name of `top`, `horizon` or `bottom`, or the two added: `"center + horizon"`. |
 | `inset` | A length, or a dictionary of `left`, `right`, `top`, `bottom`, `x`, `y` or `rest`, each a length. |
-| `stroke` | A colour, a length for the thickness, `null` for no rule, or a dictionary of `paint`, `thickness` and whatever else Typst reads, such as `dash`. |
+| `stroke` | A colour, a length for the thickness, `null` for no rule, or a dictionary of `paint`, `thickness` and other keys that Typst reads, such as `dash`. It can also be a dictionary of the sides that `inset` takes, each written in one of these forms. Do not mix sides and other keys. |
 
 : Style properties {.striped .hover tbl-colwidths="[25,75]"}
 

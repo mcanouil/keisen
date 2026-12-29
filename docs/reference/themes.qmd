@@ -178,6 +178,20 @@ Give it `horizon` to centre every cell against the tallest one beside it, which 
 
 `number-rounding` answers a `format-number(rounding: auto)`, as `number-group-separator` and `number-decimal-separator` answer the separators, so a document sets its rounding once rather than on every directive.
 
+Keisen checks the value of each option that it reads itself.
+
+| Option | Value |
+| --- | --- |
+| `breakable`, `infer-alignment`, `decimal-align`, `row-striping`, `row-group-repeat` | `true` or `false`. |
+| `footnote-marks` | `"numbers"`, `"letters"` or `"symbols"`. |
+| `number-rounding` | `"half-up"` or `"half-even"`. |
+| `number-group-separator` | A string, a symbol, content, or `none` for no separator. |
+| `number-decimal-separator` | A string, a symbol or content. |
+
+: Checked option values {.striped .hover tbl-colwidths="[60,40]"}
+
+The other options go to Typst as you write them, and Typst reports a value that it cannot use.
+
 ## Examples of options
 
 Set a width for the table, and a smaller text size.
