@@ -82,10 +82,10 @@
 - fix: `display-table(spec:)` now refuses an array of strings or numbers, such as `["4pt"]`, as `cell-inset` or as the `inset` of a style, with a Keisen error that shows what to write. Before, it failed with a Typst error. (#198)
 - fix: A palette of `data-colour` with stops and offsets, such as `((white, 0%), (red, 20%), (blue, 100%))`, now places each colour at its offset, and a wrong stop is a Keisen error. Before, three or more stops failed with a Typst error. (#199)
 - fix: A wrong stop in a `data-colour` palette is now refused even where no value reaches it, such as with `rows: ()`. Before, the table compiled. (#199)
-- fix: A footnote mark no longer moves its value out of line in a column that is not start-aligned. The column now keeps room for its widest mark. A mark on a combined cell also stays on its line.
-- fix: A cell with two footnote marks now shows them in the order of the footer, such as 1,2 and not 2,1.
-- fix: A footnote mark on a cell whose value is a block, such as an image, now sits beside the value, not on a line of its own.
-- fix: A cell that two `table-footnote` calls with the same note select now shows one mark, not 1,1.
+- fix: A footnote mark no longer moves its value out of line in a column that is not start-aligned. The column now keeps room for its widest mark. A mark on a combined cell also stays on its line. (#200)
+- fix: A cell with two footnote marks now shows them in the order of the footer, such as 1,2 and not 2,1. (#200)
+- fix: A footnote mark on a cell whose value is a block, such as an image, now sits beside the value, not on a line of its own. (#200)
+- fix: A cell that two `table-footnote` calls with the same note select now shows one mark, not 1,1. (#200)
 - docs: The README example defines its data and passes `columns:` to `cells-column-labels`, so it compiles as written. (#150)
 - docs: Each function now has a section in the reference, with its signature and rendered examples. (#167, #168, #169, #170)
 
