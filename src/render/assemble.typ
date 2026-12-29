@@ -69,13 +69,14 @@
   // emits and the header the plan described cannot come from different calls.
   let (rows: plan, spanners: levels) = build-plan(spec, axes: axes)
   let indices = range(names.len())
-  let cells = column-cells(spec)
+  let plot-size = 1em.to-absolute()
+  let cells = column-cells(spec, plot-size: plot-size)
   let footnotes = assign-marks(spec)
   let summaries = summary-values(spec)
 
   // The stub goes through the same formatting pipeline as every other column,
   // so a format directive naming the row-name column takes effect there too.
-  let stub-content = stub-cells(spec)
+  let stub-content = stub-cells(spec, plot-size: plot-size)
   let depths = stub-depths(spec)
 
   let full(body) = table.cell(colspan: width, body)
@@ -310,7 +311,8 @@
     if has-leading-column { out.push(table.cell([])) }
     for (position, pair) in axes.enumerate() {
       let drawn = pair.at(side)
-      out.push(table.cell(align: alignments.at(position), if drawn == none [] else { drawn }))
+      let body = if drawn == none [] else { text(size: plot-size, drawn) }
+      out.push(table.cell(align: alignments.at(position), body))
     }
     out
   }

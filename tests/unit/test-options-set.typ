@@ -166,6 +166,7 @@
   source("test-marks.typ"),
   source("test-nanoplot.typ"),
   source("test-nanoplot-width.typ"),
+  source("test-nanoplot-font-size.typ"),
   source("test-nanoplot-axis.typ"),
   source("test-numeric-strings.typ"),
   source("test-options-values.typ"),

@@ -289,13 +289,14 @@
   content-width(directive, widths.at(name, default: auto), inset)
 }
 
-#let _formatter(directive, values, options, width) = {
+#let _formatter(directive, values, options, width, plot-size) = {
   if "nanoplot" not in directive { return formatter-for(directive, options) }
   let nanoplot = directive.nanoplot
-  nanoplot-cell(nanoplot, shared-domain(values, nanoplot.plot.readings, given: nanoplot.domain), width)
+  let domain = shared-domain(values, nanoplot.plot.readings, given: nanoplot.domain)
+  nanoplot-cell(nanoplot, domain, width, size: plot-size)
 }
 
-#let apply-formats(rows, formats, name, substitutions: (), options: (:), widths: (:)) = {
+#let apply-formats(rows, formats, name, substitutions: (), options: (:), widths: (:), plot-size: 1em) = {
   let values = column(rows, name)
   // Which directives name this column does not vary by row, and a nanoplot's
   // domain does not vary by cell, so both are settled once for the column.
@@ -306,6 +307,7 @@
     values,
     options,
     if "nanoplot" in directive { _column-content-width(directive, widths, name, inset) },
+    plot-size,
   ))
 
   rows.map(row => {
