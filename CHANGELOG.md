@@ -44,9 +44,9 @@
 - fix: A finite number that is too large for a decimal, or has too many digits for one, is no longer reported as not a finite number. (#183)
 - fix: `format-integer` and `columns-label` now refuse a positional argument, such as a second column name or a dictionary of labels. Before, they ignored it. (#183)
 - fix: A `size` in a style no longer changes a nanoplot, which now stays at the table font size, labels and axis included. A styled cell no longer overprints the next column, and its bars keep the scale of the other rows. (#184)
-- fix: Titles, labels, notes and footnote marks now accept a number, as in `table-header(title: 2026)`, and so does a serialised spec. Before, most of them failed with a Typst type error.
-- fix: A title, a label, a note or a mark of any other type is now an error that names the function and the argument. This includes a boolean, an array or a dictionary as the label of `table-row-group`, which used to print as Typst code.
-- fix: `table-source-note(none)` and `table-footnote(none)` now draw nothing. Before, they left an empty row under the table.
+- fix: Titles, labels, notes and footnote marks now accept a number, as in `table-header(title: 2026)`, and so does a serialised spec. Before, most of them failed with a Typst type error. (#185)
+- fix: A title, a label, a note or a mark of any other type is now an error that names the function and the argument. This includes a boolean, an array or a dictionary as the label of `table-row-group`, which used to print as Typst code. (#185)
+- fix: `table-source-note(none)` and `table-footnote(none)` now draw nothing. Before, they left an empty row under the table. (#185)
 - docs: The README example defines its data and passes `columns:` to `cells-column-labels`, so it compiles as written. (#150)
 - docs: Each function now has a section in the reference, with its signature and rendered examples. (#167, #168, #169, #170)
 
