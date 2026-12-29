@@ -42,6 +42,5 @@
 // The caller keeps only the directives that reach the cell. Body cells, group
 // labels and summary cells all read it, so they cannot disagree.
 #let substitution-for(directives, value) = {
-  let applying = directives.filter(directive => substitution-applies(directive, value))
-  if applying.len() > 0 { applying.last() }
+  directives.filter(directive => substitution-applies(directive, value)).at(-1, default: none)
 }
