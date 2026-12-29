@@ -78,8 +78,7 @@
 #let _RIGHT-TO-LEFT = ("ar", "dv", "fa", "he", "ks", "pa", "ps", "sd", "ug", "ur", "yi")
 
 // The width of the marks of one cell, measured in its text.
-#let _mark-width(footnotes, index, part, row, column) = {
-  let marks = marks-for(footnotes, part, row, column)
+#let _mark-width(marks, index, part, row, column) = {
   if marks.len() == 0 { return 0pt }
   let styled = (:) + style-for(index, part, row, column).at("text", default: none)
   measure(text(..styled, _mark(marks))).width
@@ -95,7 +94,10 @@
   )))
   // A combined cell holds more than its plot, so it has no plot to sit beside.
   if not addressed or spec.combines.any(directive => directive.into == name) { return none }
-  let widths = plot-rows(spec, name).map(row => (row, _mark-width(footnotes, index, part, row, column)))
+  let widths = plot-rows(spec, name).map(row => (
+    row,
+    _mark-width(marks-for(footnotes, part, row, column), index, part, row, column),
+  ))
   let room = calc.max(0pt, ..widths.map(((row, width)) => width))
   if room == 0pt { return none }
   (
@@ -220,7 +222,9 @@
     let plot = nanoplot-directives(spec.formats, name).len() > 0
     let combined = spec.combines.any(directive => directive.into == name)
     if alignment == auto or alignment.x in start-edge or (plot and not combined) { return 0pt }
-    let widths = addresses.filter(holds).map(it => _mark-width(footnotes, index, it.part, it.row, it.column))
+    let widths = addresses
+      .filter(holds)
+      .map(it => _mark-width(marks-for(footnotes, it.part, it.row, it.column), index, it.part, it.row, it.column))
     calc.max(0pt, ..widths)
   }
   let column-parts = (PARTS.column-labels, PARTS.body, PARTS.summary, PARTS.grand-summary)
@@ -243,7 +247,7 @@
     let out = _marked(_inline(body, marks), marks)
     let room = if column == none { stub-room } else { column-rooms.at(column) }
     if room == 0pt { return out }
-    let rest = room - _mark-width(footnotes, index, part, row, column)
+    let rest = room - _mark-width(marks, index, part, row, column)
     // `pad`, not `h`: after a block, such as an image, `h` starts a new line.
     if rest == 0pt { out } else if right-to-left { pad(left: rest, out) } else { pad(right: rest, out) }
   }
