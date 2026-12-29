@@ -21,12 +21,17 @@
   draw(plot: nanoplot-bar(), height: height)
 }
 
-// The value bar draws at the height of its box, which can be `auto`.
+// The value bar draws at the height of its box, which can be `auto`, and a
+// renderer written in a document takes what it likes.
 #display-table(((share: 3),), format-nanoplot(
   "share",
   plot: nanoplot-value-bar(),
   height: auto,
 ))
+#draw(
+  plot: (kind: "nanoplot-renderer", draw: (value, ..arguments) => [x], readings: value => (1,), axis: none),
+  height: auto,
+)
 
 #for baseline in (
   2pt,
@@ -52,9 +57,4 @@
 
 #for fill in (red, fade, paint, none, auto) {
   draw(plot: nanoplot-bar(fill: fill))
-}
-
-// A column of lone readings has no line, so a paint of `none` compiles.
-#for plot in (nanoplot-line(stroke: none), nanoplot-points(stroke: none)) {
-  display-table(((trend: (1, none, 2)),), format-nanoplot("trend", plot: plot))
 }

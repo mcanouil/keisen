@@ -67,6 +67,8 @@
 - fix: A ratio or relative inset, such as `cell-inset: 50%` or `inset: (y: 10%)`, is now an error. Before, it either compiled or crashed the Typst compiler. (#195)
 - fix: A wrong type in an argument of `format-nanoplot`, `nanoplot-line`, `nanoplot-points` or `nanoplot-bar`, such as `thickness: "x"`, is now a Keisen error that names the argument.
 - fix: A wrong type in a nanoplot argument that nothing draws with, such as `height: "x"` on a column with no reading, is now an error. Before, the table compiled and ignored it.
+- fix: `stroke: none` on `nanoplot-line` or `nanoplot-points` is now an error. Before, it compiled only for a column with no two adjacent readings, and drew nothing.
+- fix: `height: auto` with a line, points or bar nanoplot is now a Keisen error, not a Typst one. `nanoplot-value-bar` still accepts it.
 - docs: The README example defines its data and passes `columns:` to `cells-column-labels`, so it compiles as written. (#150)
 - docs: Each function now has a section in the reference, with its signature and rendered examples. (#167, #168, #169, #170)
 

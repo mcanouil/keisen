@@ -84,6 +84,14 @@
 #let _canvas(series, domain, width, height, draw) = {
   let numbers = values-of(series)
   if numbers.len() == 0 { return box(width: width, height: height) }
+  // `format-nanoplot` takes `auto` for other renderers, and cannot tell these apart.
+  check(
+    height != auto,
+    "format-nanoplot",
+    "height cannot be auto with a line, points or bar plot",
+    value: height,
+    hint: "Give it in em or pt.",
+  )
   context {
     let (low, high) = _range(numbers, domain)
     box(
@@ -263,7 +271,7 @@
     scope,
     "stroke",
     stroke,
-    FILL-KIND.types,
+    (color, gradient, tiling, auto),
     "a colour, a gradient, a tiling or auto",
     hint: "Give a colour such as rgb(\"#c33\"), and set the width of the line with thickness.",
   )
