@@ -252,6 +252,36 @@
   number * factor
 }
 
+// The failure for a value that a formatter cannot read. A finite number is told
+// apart from a value that is not one. A decimal holds 28 digits for certain, so
+// a number from 1e28 up is too large for it, and any other has too many digits.
+#let fail-unreadable(scope, value) = {
+  let numeric = (
+    (type(value) == float and not value.is-nan() and not value.is-infinite())
+      or (type(value) == str and value.match(_NUMERIC) != none)
+  )
+  if not numeric {
+    fail(
+      scope,
+      "value is not a finite number",
+      value: value,
+      hint: "Only finite numbers are formatted here; use format() for anything else.",
+    )
+  }
+  // format-scientific reads every number that a float holds.
+  let scientific = scope != "format-scientific" and (type(value) == float or plain-digits(value) != none)
+  fail(
+    scope,
+    if calc.abs(float(value)) >= 1e28 {
+      "value is larger than a decimal holds"
+    } else {
+      "value has more digits than a decimal holds"
+    },
+    value: value,
+    hint: if scientific { "Use format-scientific, or format() for this value." } else { "Use format() for this value." },
+  )
+}
+
 // An infinity written as whatever the caller said to write, or `none` when they
 // said nothing. Alignment sees opaque content: an infinity has no digits to pad
 // a column against.
@@ -271,12 +301,7 @@
   if number == none {
     let written = unbounded(value, options)
     if written != none { return written }
-    fail(
-      scope,
-      "value is not a finite number",
-      value: value,
-      hint: "Only finite numbers are formatted here; use format() for anything else.",
-    )
+    fail-unreadable(scope, value)
   }
 
   number = _scaled(number, value, options)
