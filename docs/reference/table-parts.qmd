@@ -234,6 +234,10 @@ This is also true if the locations of one of them select no cell: it adds no sec
 If the locations of both select no cell, the one row has no mark.
 A footnote without `locations` is different, and always has its own row.
 
+A column that is not aligned at the start keeps room for its widest mark, so a mark does not move its value out of line, and a [`columns-width`](columns.qmd#columns-width) column takes that room from its width.
+A cell that `table-style` aligns at the end of a start-aligned column gets no room.
+A `show` rule that changes the text size of a cell can make the room a little too small or too large.
+
 | Argument | Default | Meaning |
 | --- | --- | --- |
 | `note` | | The content of the note. With `none`, the footer has no row for this note, and no cell gets a mark. |

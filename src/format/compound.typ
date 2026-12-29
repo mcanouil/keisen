@@ -312,7 +312,9 @@
 // A run of boxes cannot wrap, so in a column narrower than the run the cell
 // falls back to the pattern's own content, which can. A row that lacks a value
 // falls back too when its glue does not fit the space it has.
-#let align-compound(cell, metric) = layout(size => {
+//
+// `layout` is a block, so it is boxed: a footnote mark stays on its line.
+#let align-compound(cell, metric) = box(layout(size => {
   let end = metric.width
   if end > size.width + _TOLERANCE { return cell.real }
 
@@ -338,4 +340,4 @@
   }
   if end > cursor { run.push(box(width: end - cursor)) }
   text(dir: ltr, overhang: false, run.join())
-})
+}))

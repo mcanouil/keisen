@@ -67,9 +67,17 @@
 // The languages that Typst writes right to left when `dir` is `auto`.
 #let _RIGHT-TO-LEFT = ("ar", "dv", "fa", "he", "ks", "pa", "ps", "sd", "ug", "ur", "yi")
 
-// A mark on a plot sits beside it, so its column keeps room for the widest one,
-// measured in the text of its cell. `pads` is what each plot row of such a column
-// adds after its own mark, so that every plot keeps the same place in the column.
+// The width of the marks of one cell, measured in its text.
+#let _mark-width(footnotes, index, part, row, column) = {
+  let marks = marks-for(footnotes, part, row, column)
+  if marks.len() == 0 { return 0pt }
+  let styled = (:) + style-for(index, part, row, column).at("text", default: none)
+  measure(text(..styled, _mark(marks))).width
+}
+
+// A mark on a plot sits beside it, so its column keeps room for the widest one.
+// `pads` is what each plot row of such a column adds after its own mark, so that
+// every plot keeps the same place in the column.
 #let _mark-room(spec, footnotes, index, part, name) = {
   let column = if part == PARTS.body { name }
   let addressed = footnotes.any(footnote => footnote.addresses.any(address => (
@@ -77,12 +85,7 @@
   )))
   // A combined cell holds more than its plot, so it has no plot to sit beside.
   if not addressed or spec.combines.any(directive => directive.into == name) { return none }
-  let widths = plot-rows(spec, name).map(row => {
-    let marks = marks-for(footnotes, part, row, column)
-    if marks.len() == 0 { return (row, 0pt) }
-    let styled = (:) + style-for(index, part, row, column).at("text", default: none)
-    (row, measure(text(..styled, _mark(marks))).width)
-  })
+  let widths = plot-rows(spec, name).map(row => (row, _mark-width(footnotes, index, part, row, column)))
   let room = calc.max(0pt, ..widths.map(((row, width)) => width))
   if room == 0pt { return none }
   (
@@ -183,14 +186,6 @@
       .map(((name, found)) => (name, plot-gaps(spec, name, found.marked, rooms.at(name))))
       .to-dict()
   }
-  let beside-plot(body, marks, name, row) = {
-    let pad = marked-plots.at(name, default: (pads: (:))).pads.at(str(row), default: none)
-    if pad == none { return _marked(body, marks) }
-    let gap = gaps.at(name, default: (:)).at(str(row), default: 0pt)
-    let out = _marked(if gap == 0pt { body } else { body + h(-gap) }, marks)
-    if pad + gap == 0pt { out } else { out + h(pad + gap) }
-  }
-
   let axes = column-axes(spec, rooms: rooms)
   // The plan carries the spanner rows it counted, so the header the renderer
   // emits and the header the plan described cannot come from different calls.
@@ -206,6 +201,49 @@
 
   let alignments = column-alignments(spec, cells: cells)
   let stub-align = stub-alignment(spec)
+
+  // A column that is not start-aligned keeps room for its widest mark, so that a
+  // mark does not move its value out of line. A plot column has its own room.
+  let addresses = footnotes.map(footnote => footnote.addresses).flatten()
+  let start-edge = (none, start, if right-to-left { right } else { left })
+  let value-room(alignment, name, holds) = {
+    let plot = nanoplot-directives(spec.formats, name).len() > 0
+    let combined = spec.combines.any(directive => directive.into == name)
+    if alignment == auto or alignment.x in start-edge or (plot and not combined) { return 0pt }
+    let widths = addresses.filter(holds).map(it => _mark-width(footnotes, index, it.part, it.row, it.column))
+    calc.max(0pt, ..widths)
+  }
+  let column-parts = (PARTS.column-labels, PARTS.body, PARTS.summary, PARTS.grand-summary)
+  let column-rooms = names
+    .zip(alignments)
+    .map(((name, alignment)) => (
+      name,
+      value-room(alignment, name, it => it.column == name and it.part in column-parts),
+    ))
+    .to-dict()
+  // The stub cells, the summary labels and the stubhead name no column.
+  let stub-parts = (PARTS.stubhead, PARTS.stub, PARTS.summary, PARTS.grand-summary)
+  let stub-room = if has-stub {
+    value-room(stub-align, spec.stub.rowname, it => it.column == none and it.part in stub-parts)
+  } else { 0pt }
+
+  // A cell of a column: its marks, then what they leave of the column's room.
+  let in-column(body, part, row, column) = {
+    let out = _marked(body, marks-for(footnotes, part, row, column))
+    let room = if column == none { stub-room } else { column-rooms.at(column) }
+    if room == 0pt { return out }
+    let rest = room - _mark-width(footnotes, index, part, row, column)
+    // `pad`, not `h`: after a block, such as an image, `h` starts a new line.
+    if rest == 0pt { out } else if right-to-left { pad(left: rest, out) } else { pad(right: rest, out) }
+  }
+  let beside-plot(body, part, row, column) = {
+    let name = if column == none { spec.stub.rowname } else { column }
+    let pad = marked-plots.at(name, default: (pads: (:))).pads.at(str(row), default: none)
+    if pad == none { return in-column(body, part, row, column) }
+    let gap = gaps.at(name, default: (:)).at(str(row), default: 0pt)
+    let out = _marked(if gap == 0pt { body } else { body + h(-gap) }, marks-for(footnotes, part, row, column))
+    if pad + gap == 0pt { out } else { out + h(pad + gap) }
+  }
   let metrics = metrics(
     spec,
     cells,
@@ -250,7 +288,7 @@
     )
     // A summary cell takes its marks like any other: the label cell through the
     // stub address, the rest by column.
-    let marked(body, column) = _marked(body, marks-for(footnotes, part, row-key, column))
+    let marked(body, column) = in-column(body, part, row-key, column)
     let label-align = summary-label-alignment(alignments, has-leading-column, stub-align)
     if has-leading-column {
       let properties = style-for(index, part, row-key, none)
@@ -378,7 +416,7 @@
     let stubhead = if label == none { [] } else { column-label(properties, label) }
     labels.push(_cell(
       properties,
-      _marked(stubhead, marks-for(footnotes, PARTS.stubhead, none, none)),
+      in-column(stubhead, PARTS.stubhead, none, none),
       align: label-alignment(setting("column-labels-align"), stub-align),
       stroke: label-rules,
     ))
@@ -389,10 +427,7 @@
     let properties = style-for(index, PARTS.column-labels, none, name)
     labels.push(_cell(
       properties,
-      _marked(
-        column-label(properties, spec.labels.at(name, default: [#name])),
-        marks-for(footnotes, PARTS.column-labels, none, name),
-      ),
+      in-column(column-label(properties, spec.labels.at(name, default: [#name])), PARTS.column-labels, none, name),
       align: label-alignment(setting("column-labels-align"), alignments.at(position)),
       stroke: label-rules,
     ))
@@ -406,7 +441,8 @@
     for (position, pair) in axes.enumerate() {
       let drawn = pair.at(side)
       let body = if drawn == none [] else { in-table-text(plot-text, drawn) }
-      let room = rooms.at(names.at(position)).mark
+      let name = names.at(position)
+      let room = rooms.at(name).mark + column-rooms.at(name)
       if drawn != none and room != 0pt { body += h(room) }
       out.push(table.cell(align: alignments.at(position), body))
     }
@@ -476,7 +512,7 @@
         let body = stub-body(spec, stub-content.at(entry.source), depths.at(entry.source), properties: properties)
         let cell = _cell(
           properties,
-          beside-plot(body, marks-for(footnotes, PARTS.stub, entry.source, none), spec.stub.rowname, entry.source),
+          beside-plot(body, PARTS.stub, entry.source, none),
           align: stub-align,
           fill: stripe-fill(entry),
         )
@@ -494,9 +530,9 @@
           properties,
           beside-plot(
             align-cell(cells.at(position).at(entry.source), metric, style: properties.at("text", default: none)),
-            marks-for(footnotes, PARTS.body, entry.source, name),
-            name,
+            PARTS.body,
             entry.source,
+            name,
           ),
           align: alignments.at(position),
           fill: stripe-fill(entry),
