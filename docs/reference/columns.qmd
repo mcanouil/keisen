@@ -131,7 +131,7 @@ A nanoplot column that you do not name takes the width of its plot, also in a ta
 
 | Argument | Default | Meaning |
 | --- | --- | --- |
-| `widths` | | A dictionary from column name to a length, a fraction, or `auto`. |
+| `widths` | | A dictionary from column name to a length, a ratio, a fraction, or `auto`. |
 
 Give a length for each column that you want to size.
 

@@ -4,7 +4,7 @@
 #import "../format/apply.typ": matches-row
 #import "../format/number.typ": reading-of
 #import "../utils/colour.typ": fraction-of, readable-on, resolve-colour, sample-palette
-#import "../utils/errors.typ": check, column-name, fail
+#import "../utils/errors.typ": check, check-type, column-name, fail
 
 // `palette` is a positional argument for the same reason `columns` is on the
 // format family: a positional parameter cannot carry a default.
@@ -17,6 +17,7 @@
   missing: none,
   reverse: false,
 ) = {
+  check-type("data-colour", "reverse", reverse, bool, "true or false")
   let stops = (if type(palette) == array { palette } else { (palette,) }).map(stop => resolve-colour(
     stop,
     "data-colour",
