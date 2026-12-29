@@ -124,6 +124,7 @@ For example, a `column-labels` location takes `columns`, because `cells-column-l
 A key that belongs to a different part is an error.
 A key with the value `null` means that no value is given.
 The key then takes its default, and a key of a different part is not an error.
+As a result, a serialised location cannot select only the label cell of a summary row, which a Typst specification does with `columns: none`.
 
 The nameable formatters are `format-number`, `format-integer`, `format-percent`, `format-currency`, `format-scientific`, `format-bytes`, `format-date` and `format-markup`.
 The formatters that cannot be named are `format`, `format-cell` and `format-nanoplot`: each is given a function or a renderer that holds functions, and JSON has no way to write one, so they are absent by nature rather than by omission.
