@@ -73,8 +73,11 @@
 #let aggregate-quantile(probability) = {
   check-type("aggregate-quantile", "probability", probability, NUMBER-TYPES, "a number")
   values => {
+    // A decimal does not multiply with a float, and NaN does not compare with a
+    // number.
+    let share = float(probability)
     check(
-      probability >= 0 and probability <= 1,
+      not share.is-nan() and probability >= 0 and probability <= 1,
       "aggregate-quantile",
       "probability must lie between 0 and 1",
       value: probability,
@@ -82,7 +85,7 @@
     let numbers = _floats(values).sorted()
     if numbers.len() == 0 { return none }
     if numbers.len() == 1 { return numbers.first() }
-    let position = probability * (numbers.len() - 1)
+    let position = share * (numbers.len() - 1)
     let lower = int(calc.floor(position))
     let upper = int(calc.ceil(position))
     if lower == upper { return numbers.at(lower) }
