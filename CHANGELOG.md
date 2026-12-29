@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.4.0 (2026-12-29)
+
 - feat: Add the `keisen` Claude Code plugin and skill, which teach coding agents to author Keisen tables against the reference pages.
 - feat: `format-date` now accepts ISO 8601 strings with a UTC offset, such as `+02:00`, and shows the time as written. A time-only `datetime` now shows as hours, minutes and seconds, not as a Typst error. (#161)
 - feat: `format-number`, `format-integer`, `format-percent` and `format-currency` accept `negative: "parentheses"`, so a negative value or total can show as `(1 500.25)`, as in accounts. (#162)

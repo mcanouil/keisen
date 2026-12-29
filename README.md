@@ -10,7 +10,7 @@ Documentation: <https://m.canouil.dev/keisen>.
 ## Quick look
 
 ```typst
-#import "@preview/keisen:0.3.0": *
+#import "@preview/keisen:0.4.0": *
 
 #let sales = (
   product: ("Bolt", "Nut", "Beam", "Plate"),

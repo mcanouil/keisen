@@ -15,7 +15,7 @@ Keisen describes and formats the table, and Typst lays it out.
 ## Import
 
 ```typst
-#import "@preview/keisen:0.3.0": *
+#import "@preview/keisen:0.4.0": *
 ```
 
 Pin the version to the installed one.
@@ -25,7 +25,7 @@ To use Keisen beside Gribouille, import it as a module and write the `keisen.` p
 Both packages export `theme-minimal`, `format-number` and `format-percent`, and a wildcard import of both lets the last one win without a warning.
 
 ```typst
-#import "@preview/keisen:0.3.0" as keisen
+#import "@preview/keisen:0.4.0" as keisen
 ```
 
 ## Mental model
