@@ -254,8 +254,7 @@
 // What a summary cell shows: `none` for a blank cell, the replacement of a
 // substitution, or the value formatted through the same path as the body cells
 // above it, either by its own format or by whichever directive covers the
-// column. `summarised` and `metrics` both read it, so a value that is not shown
-// cannot widen its column.
+// column.
 #let summary-slots(spec, entry, name) = {
   // A column that the summary does not cover has no key. Its cell is blank and
   // takes no substitution, because nothing is missing there.
