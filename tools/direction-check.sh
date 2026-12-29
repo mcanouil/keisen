@@ -32,14 +32,8 @@ export LC_ALL=C
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "${REPO_ROOT}"
 
-# Without OUT_DIR, each run gets a private directory, so that two runs at the same
-# time cannot overwrite each other. The script removes only a directory that it
-# made.
-if [[ -z "${OUT_DIR:-}" ]]; then
-  OUT_DIR="$(mktemp -d "${TMPDIR:-/tmp}/keisen-check.XXXXXX")"
-  trap 'rm -rf "${OUT_DIR}"' EXIT
-fi
-mkdir -p "${OUT_DIR}"
+# shellcheck source=tools/out-dir.sh
+source tools/out-dir.sh
 
 # Refused rather than ignored. `--recrod` would otherwise run the verification
 # and print `direction: ok`, reporting success at the job the caller thought
