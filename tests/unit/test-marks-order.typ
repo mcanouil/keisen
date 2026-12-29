@@ -172,3 +172,26 @@
   (:),
 ))
 #assert.eq(marks-for(symbols, "body", 1, "x"), ("*", "†"))
+
+// --- one mark per footer row ---
+
+#let twice = assign-marks(build-spec(
+  (x: (1,)),
+  (
+    table-footnote([Same.], locations: cells-body()),
+    table-footnote([Same.], locations: cells-body()),
+  ),
+  (:),
+))
+#assert.eq(marks-for(twice, "body", 0, "x"), ("1",))
+
+// Two notes under one custom mark are two footer rows.
+#let alike = assign-marks(build-spec(
+  (x: (1,)),
+  (
+    table-footnote([One.], mark: "*", locations: cells-body()),
+    table-footnote([Two.], mark: "*", locations: cells-body()),
+  ),
+  (:),
+))
+#assert.eq(marks-for(alike, "body", 0, "x"), ("*", "*"))

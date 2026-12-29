@@ -85,6 +85,7 @@
 - fix: A footnote mark no longer moves its value out of line in a column that is not start-aligned. The column now keeps room for its widest mark. A mark on a combined cell also stays on its line.
 - fix: A cell with two footnote marks now shows them in the order of the footer, such as 1,2 and not 2,1.
 - fix: A footnote mark on a cell whose value is a block, such as an image, now sits beside the value, not on a line of its own.
+- fix: A cell that two `table-footnote` calls with the same note select now shows one mark, not 1,1.
 - docs: The README example defines its data and passes `columns:` to `cells-column-labels`, so it compiles as written. (#150)
 - docs: Each function now has a section in the reference, with its signature and rendered examples. (#167, #168, #169, #170)
 

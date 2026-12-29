@@ -202,3 +202,10 @@
   let values = found.filter(((i, x)) => i != 3).map(((i, x)) => x)
   assert(same(values), message: "mirrored: " + repr(found))
 }
+
+// A note given twice shows one mark, so the column keeps room for one.
+#context {
+  let same = note(cells-body(columns: "count", rows: 1))
+  let size(..more) = measure(display-table(data, ..more))
+  assert.eq(size(same, same), size(same))
+}
