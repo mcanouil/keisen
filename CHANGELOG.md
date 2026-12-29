@@ -30,6 +30,8 @@
 - fix: A string with an exponent, such as `"1e-05"` in a CSV column of p-values, now reads as a number in formatters, summaries and `data-colour`. Before, formatters refused it, and totals and colours left it out. (#177)
 - fix: A column of numeric strings, such as a CSV column, now sits at the end edge with its header, formatted or not. Use `columns-align(start, columns: "id")` to keep identifiers at the start edge. (#177)
 - fix: `nanoplot-value-bar` and the readings of a nanoplot series now accept numeric strings, which used to leave a blank cell or a gap. (#177)
+- fix: When two substitutions match a summary cell, the last one now wins, as it does in a body cell. (#178)
+- fix: `substitute-missing` no longer writes its replacement in a summary row under the columns that the summary doesn't cover, so those cells stay blank. (#178)
 - docs: The README example defines its data and passes `columns:` to `cells-column-labels`, so it compiles as written. (#150)
 - docs: Each function now has a section in the reference, with its signature and rendered examples. (#167, #168, #169, #170)
 

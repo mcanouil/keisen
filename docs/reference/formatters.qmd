@@ -540,6 +540,11 @@ Give a `replacement` to say why the value is missing.
 )
 ```
 
+A substitution with `rows: auto` also applies to [summary rows](aggregations.qmd#summary-rows), in the columns that the summary covers.
+If an aggregate returns `none`, for example because all the values are missing, its cell shows the replacement.
+A summary cell in a column that the summary does not cover stays blank.
+If two substitutions match one cell, the last one applies.
+
 ## `substitute-zero` {#substitute-zero}
 
 `substitute-zero(columns, rows: auto, replacement: [--])`

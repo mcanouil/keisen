@@ -6,7 +6,7 @@
 ///! a second parameter.
 
 #import "../data.typ": column
-#import "../parts/substitutions.typ": substitution-applies
+#import "../parts/substitutions.typ": substitution-for
 #import "../theme/options.typ": option
 #import "../utils/errors.typ": check, fail, fail-type
 #import "nanoplot.typ": nanoplot-cell, shared-domain
@@ -167,15 +167,10 @@
 // than composing is safe.
 // Substitutions are tested before formatting, so a gap never reaches a
 // formatter that would refuse it, and a substituted cell is opaque content.
-#let _substitution(substitutions, name, row, value) = {
-  let chosen = none
-  for directive in substitutions {
-    if not matches-column(directive.columns, name) { continue }
-    if not matches-row(directive.rows, row) { continue }
-    if substitution-applies(directive, value) { chosen = directive }
-  }
-  chosen
-}
+#let _substitution(substitutions, name, row, value) = substitution-for(
+  substitutions.filter(directive => matches-column(directive.columns, name) and matches-row(directive.rows, row)),
+  value,
+)
 
 // Which columns hold nanoplots, so the parts that aggregate can leave them out:
 // a series of readings has no total, no mean, and no minimum.

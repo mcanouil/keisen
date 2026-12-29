@@ -37,3 +37,10 @@
 #let substitution-applies(directive, value) = {
   if directive.test == "missing" { is-missing(value) } else { is-zero(value) }
 }
+
+// The substitution a value takes, or `none`: the last one whose test matches.
+// The caller keeps only the directives that reach the cell. Body cells, group
+// labels and summary cells all read it, so they cannot disagree.
+#let substitution-for(directives, value) = {
+  directives.filter(directive => substitution-applies(directive, value)).at(-1, default: none)
+}
