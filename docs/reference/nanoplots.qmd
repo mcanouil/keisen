@@ -231,7 +231,7 @@ Bars are measured from zero rather than from the domain's low, because a bar dra
 
 ## Renderers of your own {#custom-renderers}
 
-A renderer is a dictionary with the keys `kind`, `draw`, `readings` and `axis`, so one written in a document works exactly as well as these.
+A renderer is a dictionary with the keys `kind`, `draw`, `readings` and `axis`, and optionally `ink-end`, so one written in a document works exactly as well as these.
 
 - `kind` is `"nanoplot-renderer"`.
 - `draw(value, domain: .., width: .., height: ..)` returns the content for one cell.
@@ -240,6 +240,7 @@ A renderer is a dictionary with the keys `kind`, `draw`, `readings` and `axis`, 
   It returns numbers only, so it does not return `none` for a gap.
   Keisen ignores a NaN reading, and an infinite reading is an error, with an explicit `domain` too.
 - `axis` is `none` in the shipped line, points and bar renderers; see [Axis](#axis) for a renderer that draws one.
+- `ink-end(value, domain: .., width: ..)` is optional and returns a length, the distance from the left edge of the plot to where its ink stops. A [footnote](table-parts.qmd#table-footnote) mark on the plot sits there, so what `draw` shows must not go past it. Without the key, the mark sits at the right edge of the plot. `nanoplot-value-bar` returns the end of its label, or of its bar with `label: none`. In right-to-left text, the mark stays on the far side of the plot and `ink-end` is not used.
 
 ## Renderers that read records {#records}
 

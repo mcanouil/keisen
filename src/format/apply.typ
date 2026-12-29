@@ -362,6 +362,29 @@
   own.len() > 0 and name in own.last().from
 }
 
+// How far the ink of a row's plot stops short of the plot box, as its renderer
+// reports it with `ink-end`. A renderer without the key fills the box.
+#let plot-gap(spec, name, row, room) = {
+  let applicable = spec.formats.filter(directive => matches-column(directive.columns, name))
+  let directive = applicable.at(_chosen(applicable, spec.data.at(row)))
+  let nanoplot = directive.nanoplot
+  let ink-end = nanoplot.plot.at("ink-end", default: none)
+  if ink-end == none { return 0pt }
+  let inset = option(spec.options, "cell-inset")
+  let width = _column-content-width(directive, spec.widths, name, inset, room)
+  let domain = shared-domain(column(spec.data, name), nanoplot.plot.readings, given: nanoplot.domain)
+  let end = ink-end(spec.data.at(row).at(name), domain: domain, width: width)
+  check(
+    type(end) == length,
+    "format-nanoplot",
+    "ink-end must return a length",
+    value: end,
+    hint: "Return the distance from the left edge of the plot, such as 2em.",
+  )
+  let width = width.to-absolute()
+  width - calc.max(0pt, calc.min(end.to-absolute(), width))
+}
+
 #let _formatter(directive, values, options, width, plot-text) = {
   if "nanoplot" not in directive { return formatter-for(directive, options) }
   let nanoplot = directive.nanoplot

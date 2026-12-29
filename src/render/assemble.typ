@@ -7,7 +7,9 @@
 ///! alignment, and strokes are decided.
 
 #import "../format/align.typ": align-slots
-#import "../format/apply.typ": column-axes, holds-combined-plot, matches-column, nanoplot-directives, plot-rows
+#import "../format/apply.typ": (
+  column-axes, holds-combined-plot, matches-column, nanoplot-directives, plot-gap, plot-rows,
+)
 #import "../format/nanoplot.typ": in-table-text, table-text
 #import "../parts/colour.typ": colour-styles
 #import "../parts/marks.typ": assign-marks, footer-notes, marks-for
@@ -60,6 +62,9 @@
   if marks.len() == 0 { return body }
   body + _mark(marks)
 }
+
+// The languages that Typst writes right to left when `dir` is `auto`.
+#let _RIGHT-TO-LEFT = ("ar", "dv", "fa", "he", "ks", "pa", "ps", "sd", "ug", "ur", "yi")
 
 // A mark on a plot sits beside it, so its column keeps room for the widest one,
 // measured in the text of its cell. `pads` is what each plot row of such a column
@@ -165,9 +170,15 @@
       ),
     ))
     .to-dict()
-  let padded(body, name, row) = {
-    let pad = marked-plots.at(name, default: (pads: (:))).pads.at(str(row), default: 0pt)
-    if pad == 0pt { body } else { body + h(pad) }
+  // A renderer measures `ink-end` from the left, so right to left the mark stays
+  // at the edge of the plot box, where it overprints nothing.
+  let right-to-left = text.dir == rtl or (text.dir == auto and text.lang in _RIGHT-TO-LEFT)
+  let beside-plot(body, marks, name, row) = {
+    let pad = marked-plots.at(name, default: (pads: (:))).pads.at(str(row), default: none)
+    if pad == none { return _marked(body, marks) }
+    let gap = if marks.len() == 0 or right-to-left { 0pt } else { plot-gap(spec, name, row, rooms.at(name)) }
+    let out = _marked(if gap == 0pt { body } else { body + h(-gap) }, marks)
+    if pad + gap == 0pt { out } else { out + h(pad + gap) }
   }
 
   let axes = column-axes(spec, rooms: rooms)
@@ -439,11 +450,7 @@
         let body = stub-body(spec, stub-content.at(entry.source), depths.at(entry.source), properties: properties)
         rows.push(_cell(
           properties,
-          padded(
-            _marked(body, marks-for(footnotes, PARTS.stub, entry.source, none)),
-            spec.stub.rowname,
-            entry.source,
-          ),
+          beside-plot(body, marks-for(footnotes, PARTS.stub, entry.source, none), spec.stub.rowname, entry.source),
           align: stub-align,
           fill: stripe-fill(entry),
         ))
@@ -456,11 +463,9 @@
         let metric = metrics.at(position)
         rows.push(_cell(
           properties,
-          padded(
-            _marked(
-              align-cell(cells.at(position).at(entry.source), metric, style: properties.at("text", default: none)),
-              marks-for(footnotes, PARTS.body, entry.source, name),
-            ),
+          beside-plot(
+            align-cell(cells.at(position).at(entry.source), metric, style: properties.at("text", default: none)),
+            marks-for(footnotes, PARTS.body, entry.source, name),
             name,
             entry.source,
           ),
