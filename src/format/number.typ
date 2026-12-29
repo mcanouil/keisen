@@ -39,13 +39,9 @@
   if number == 0 or number.is-infinite() { return none }
 
   let point = integer.len() + int(exponent)
-  let whole = if point > 0 {
-    digits.slice(0, calc.min(point, digits.len())) + "0" * calc.max(0, point - digits.len())
-  } else {
-    "0"
-  }
-  let rest = "0" * calc.max(0, -point) + digits.slice(calc.clamp(point, 0, digits.len()))
-  let rest = rest.trim("0", at: end)
+  let padded = "0" * calc.max(0, 1 - point) + digits + "0" * calc.max(0, point - digits.len())
+  let cut = calc.max(1, point)
+  let (whole, rest) = (padded.slice(0, cut), padded.slice(cut).trim("0", at: end))
   sign + whole + if rest == "" { "" } else { "." + rest }
 }
 
