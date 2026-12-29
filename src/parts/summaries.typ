@@ -7,17 +7,23 @@
 
 #import "../data.typ": column
 #import "../format/apply.typ": matches-column, matches-label, names-column, nanoplot-columns
-#import "../format/number.typ": to-decimal
+#import "../format/number.typ": reading-of, to-decimal
 #import "../utils/errors.typ": check
 #import "substitutions.typ": is-missing
 
 // Gaps are skipped rather than poisoning the result: a column with one missing
 // reading still has a mean. Values arrive through the same door the formatters
 // use, so a column of numeric strings aggregates as readily as it formats.
-#let _numbers(values) = values.map(to-decimal).filter(value => value != none)
+//
+// The numbers are decimals. If a finite value does not fit one, such as 1e30 or
+// 1e-40, they are all floats, so that no value is left out.
+#let _numbers(values) = {
+  let exact = values.map(to-decimal).filter(value => value != none)
+  let readings = values.map(reading-of).filter(value => value != none and not value.is-infinite())
+  if exact.len() == readings.len() { exact } else { readings }
+}
 
-// Division and roots leave the decimal world, so the conversion happens at the
-// point of arithmetic rather than on the way in: sum, min, and max stay exact.
+// Division and roots have no decimal form, so these convert to floats.
 #let _floats(values) = _numbers(values).map(float)
 
 #let aggregate-sum(values) = {
@@ -127,9 +133,8 @@
 }
 
 // Columns holding a value no aggregation can carry, with the first row that
-// does. Every aggregation works in `decimal`, which has no infinity, so an
-// infinite reading is dropped on the way in: the total printed under it would
-// be the total of the other rows, claiming to be the total of the column.
+// does. `_numbers` drops an infinite reading, so the total printed under it
+// would be the total of the other rows, claiming to be the total of the column.
 #let infinite-columns(rows, columns) = {
   columns
     .map(name => (

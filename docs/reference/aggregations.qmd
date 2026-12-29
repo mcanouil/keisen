@@ -141,6 +141,7 @@ A column of text has no smallest or largest number, so its cells are empty.
 
 This aggregation adds the numbers of a column.
 The result stays in decimal arithmetic, so a total is exact.
+If a number of the column does not fit a decimal, such as `1e30` or `1e-40`, the numeric aggregations of that column use floats, which are not exact.
 
 | Argument | Default | Meaning |
 | --- | --- | --- |

@@ -5,7 +5,8 @@
 #import "../../src/render/plan.typ": build-plan
 #import "../../src/parts/stub.typ": table-stub
 #import "../../src/parts/summaries.typ": (
-  aggregate-count, aggregate-max, aggregate-min, aggregate-sum, summary-rows, summary-values,
+  aggregate-count, aggregate-max, aggregate-mean, aggregate-median, aggregate-min, aggregate-sum, summary-rows,
+  summary-values,
 )
 
 // --- decimals stay decimals where no arithmetic forces otherwise ---
@@ -17,6 +18,34 @@
 // --- numeric strings aggregate as readily as they format ---
 
 #assert.eq(aggregate-sum(("10", "20")), decimal("30"))
+
+#for past in (1e30, "1e30", "1e-40", 1.2345678901234567e-15) {
+  let values = (1, 2, past)
+  let number = float(past)
+  let sorted = (1.0, 2.0, number).sorted()
+  let results = (
+    (aggregate-sum(values), 1.0 + 2.0 + number),
+    (aggregate-mean(values), (1.0 + 2.0 + number) / aggregate-count(values)),
+    (aggregate-min(values), sorted.first()),
+    (aggregate-max(values), sorted.last()),
+    (aggregate-median(values), sorted.at(1)),
+  )
+  for (result, expected) in results {
+    assert.eq(type(result), float)
+    assert.eq(result, expected)
+  }
+}
+
+#assert.eq(aggregate-sum((1e30, "2e30")), 1e30 + 2e30)
+#assert.eq(aggregate-min(("1e-40", "2e-40")), 1e-40)
+
+#let identifier = "123456789012345678901234567890"
+#let skipped = (none, "", float.nan, "n.e.", true, float.inf, identifier)
+
+#assert.eq(aggregate-sum((1e30,) + skipped), 1e30)
+#assert.eq(aggregate-mean((1e30,) + skipped), 1e30)
+#assert.eq(aggregate-sum((1, "2.5") + skipped), decimal("3.5"))
+#assert.eq(aggregate-max(skipped), none)
 
 // --- count counts values, of whatever type ---
 
