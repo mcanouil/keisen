@@ -2,13 +2,13 @@
 // the presets pass their own check. The refusals are in tests/expect-fail/.
 
 #import "../../src/theme/options.typ": (
-  _CHOICES, _KINDS, _SEPARATORS, _SWITCHES, DEFAULTS, table-options, validate-options,
+  _CHOICES, _KINDS, _SWITCHES, DEFAULTS, table-options, validate-options,
 )
 #import "../../src/theme/presets.typ": theme-booktabs, theme-compact, theme-default, theme-minimal
 #import "../../lib.typ": aggregate-sum, display-table, grand-summary-rows, summary-rows, table-footnote, table-header
 #import "../../lib.typ": cells-title, table-source-note, table-spanner, table-stub
 
-#let kinds = _SWITCHES + _CHOICES.keys() + _SEPARATORS + _KINDS.map(kind => kind.names).flatten()
+#let kinds = _SWITCHES + _CHOICES.keys() + _KINDS.map(kind => kind.names).flatten()
 #for name in DEFAULTS.keys() {
   assert.eq(kinds.filter(other => other == name).len(), 1, message: name)
 }

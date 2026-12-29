@@ -6,6 +6,7 @@
 ///! maintenance cost with no reader.
 
 #import "../utils/errors.typ": check, check-type, fail-enum, fail-type
+#import "../format/number.typ": TEXT-TYPES
 
 #let DEFAULTS = (
   // Table
@@ -75,20 +76,32 @@
   "footer-border-top": none,
 )
 
-// Every option belongs to one kind: a switch, a fixed set of choices, a
-// separator, or a row of `_KINDS`. A wrong value can fail inside Typst, or
+// Every option belongs to one kind: a switch, a fixed set of choices, or a row
+// of `_KINDS`. A wrong value can fail inside Typst, or
 // change the table with no message.
 #let _SWITCHES = ("breakable", "infer-alignment", "decimal-align", "row-striping", "row-group-repeat")
 #let _CHOICES = (
   "footnote-marks": ("numbers", "letters", "symbols"),
   "number-rounding": ("half-up", "half-even"),
 )
-#let _SEPARATORS = ("number-group-separator", "number-decimal-separator")
 
-// The options that keisen hands to Typst. The types are those that Typst takes
-// where each option is used. Only the type is read: Typst judges the rest, such
-// as the keys of a stroke dictionary or the name of a weight.
+// The types of each option. For an option that keisen hands to Typst, they are
+// those that Typst takes where the option is used. Only the type is read: Typst
+// judges the rest, such as the keys of a stroke dictionary or the name of a
+// weight.
 #let _KINDS = (
+  // `none` turns the group separator off. A number with no decimal mark reads
+  // as a different number, so the decimal separator does not take it.
+  (
+    names: ("number-group-separator",),
+    types: (..TEXT-TYPES, none),
+    expected: "a string, a symbol, content or none",
+  ),
+  (
+    names: ("number-decimal-separator",),
+    types: TEXT-TYPES,
+    expected: "a string, a symbol or content",
+  ),
   (
     names: (
       "header-title-size",
@@ -194,18 +207,9 @@
   if name in _CHOICES and value not in _CHOICES.at(name) {
     fail-enum(scope, name, value, _CHOICES.at(name))
   }
-  // `none` turns the group separator off. A number with no decimal mark reads
-  // as a different number, so the decimal separator does not take it.
-  let off = name == "number-group-separator" and value == none
-  if name in _SEPARATORS and not off and type(value) not in (str, symbol, content) {
-    let expected = if name == "number-group-separator" { "a string, a symbol, content or none" } else {
-      "a string, a symbol or content"
-    }
-    fail-type(scope, name, value, expected)
-  }
   let kind = _KINDS.find(kind => name in kind.names)
   if kind != none {
-    check-type(scope, name, value, kind.types, kind.expected, hint: kind.hint)
+    check-type(scope, name, value, kind.types, kind.expected, hint: kind.at("hint", default: none))
   }
   if name == "cell-vertical-align" and value != auto and value.axis() != "vertical" {
     fail-type(scope, name, value, kind.expected, hint: kind.hint)
