@@ -6,15 +6,15 @@
 ///! precisely what this notation exists for: Typst writes even 1.5e40 out in
 ///! full, so the digits are always there to read.
 
-#import "../utils/errors.typ": fail, fail-enum
-#import "number.typ": convention, format-family, format-value, plain-digits, resolve-decimals, unbounded
+#import "../utils/errors.typ": fail-enum
+#import "number.typ": convention, fail-unreadable, format-family, format-value, plain-digits, resolve-decimals, unbounded
 
 // A decimal holds 28 to 29 significant digits, and a mantissa needs far fewer,
 // so the digit run is cut to what can be constructed.
 #let _LIMIT = 28
 
 // The magnitude as Typst writes it, with no sign and no exponent, or `none` for
-// anything that is not a finite number.
+// anything that is not a number a float holds.
 #let _digits(value) = {
   let kind = type(value)
   // `str(decimal)` writes U+2212 rather than a hyphen, so the sign is dropped by
@@ -72,12 +72,7 @@
   if text == none {
     let written = unbounded(value, options)
     if written != none { return written }
-    fail(
-      "format-scientific",
-      "value is not a finite number",
-      value: value,
-      hint: "Only finite numbers are formatted here; use format() for anything else.",
-    )
+    fail-unreadable("format-scientific", value)
   }
 
   let (exponent, mantissa) = _split(text)

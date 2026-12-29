@@ -18,3 +18,8 @@
   message("display-table", "data is empty", hint: "Pass at least one row."),
   "display-table: data is empty. Pass at least one row.",
 )
+
+#assert.eq(
+  message("format-number", "scale must be a number", value: auto),
+  "format-number: scale must be a number; got auto",
+)
