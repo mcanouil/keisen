@@ -3,7 +3,7 @@
 #import "../data.typ": column
 #import "../format/apply.typ": matches-row
 #import "../format/number.typ": reading-of
-#import "../utils/colour.typ": fraction-of, readable-on, resolve-colour, sample-palette
+#import "../utils/colour.typ": fraction-of, palette-scale, readable-on, resolve-colour
 #import "../utils/errors.typ": check, check-type, column-name, fail
 
 // `palette` is a positional argument for the same reason `columns` is on the
@@ -44,7 +44,42 @@
     "a colour, a hex string or none",
     hint: "Write gray or \"#cccccc\".",
   )
-  let stops = items.map(stop => resolve-colour(stop, "data-colour", "palette"))
+  // A stop is a colour and its offset, such as (red, 30%). These are the rules
+  // of `gradient.linear`, checked here so that Typst does not report them.
+  let HINT = "Write (white, red), or give every stop an offset from 0% to 100%: ((white, 0%), (red, 30%), (blue, 100%))."
+  let paired = items.filter(item => type(item) == array)
+  check(
+    paired.len() in (0, items.len()),
+    "data-colour",
+    "the palette mixes colours and stops with an offset",
+    value: palette,
+    hint: HINT,
+  )
+  for item in paired {
+    check(
+      item.len() == 2 and type(item.first()) in (color, str) and type(item.last()) == ratio,
+      "data-colour",
+      "a palette stop must be a colour and its offset",
+      value: item,
+      hint: HINT,
+    )
+  }
+  if paired.len() > 0 {
+    let offsets = paired.map(item => item.last())
+    check(
+      offsets.first() == 0% and offsets.last() == 100% and offsets == offsets.sorted(),
+      "data-colour",
+      "the palette offsets must run from 0% to 100% in order",
+      value: offsets,
+      hint: HINT,
+    )
+  }
+  let resolve(colour) = resolve-colour(colour, "data-colour", "palette")
+  let stops = items.map(item => if type(item) == array {
+    (resolve(item.first()), item.last())
+  } else {
+    resolve(item)
+  })
   check(
     stops.len() > 0,
     "data-colour",
@@ -93,6 +128,8 @@
   // missing colour still applies, which is why there is no early return here.
   let domain = _domain(directive, rows, name)
 
+  let scale = palette-scale(directive.palette)
+
   let styles = (:)
   for row in rows {
     if not matches-row(directive.rows, row) { continue }
@@ -114,7 +151,7 @@
 
     let fraction = fraction-of(number, domain.first(), domain.last())
     if directive.reverse { fraction = 1.0 - fraction }
-    let colour = sample-palette(directive.palette, fraction)
+    let colour = scale(fraction)
 
     styles.insert(
       str(row._index),

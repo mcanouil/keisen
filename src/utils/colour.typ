@@ -36,14 +36,13 @@
   calc.max(0.0, calc.min(1.0, (value - lo) / (hi - lo)))
 }
 
-// Piecewise mix across a palette of two or more colours.
-#let sample-palette(palette, fraction) = {
-  if palette.len() == 1 { return palette.first() }
-  let steps = palette.len() - 1
-  let scaled = fraction * steps
-  let lower = calc.min(steps - 1, int(calc.floor(scaled)))
-  let within = scaled - lower
-  gradient.linear(palette.at(lower), palette.at(lower + 1)).sample(within * 100%)
+// The colour scale of a palette, as a function of a fraction from 0 to 1. Typst
+// spaces plain colours evenly and places a stop at its offset, so two or more
+// items are one gradient. The gradient is built once, not for each cell.
+#let palette-scale(palette) = {
+  if palette.len() == 1 { return fraction => palette.first() }
+  let scale = gradient.linear(..palette)
+  fraction => scale.sample(fraction * 100%)
 }
 
 // Black or white, whichever the eye reads more easily on `background`, using
