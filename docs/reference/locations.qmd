@@ -438,7 +438,7 @@ See [Styles and colour](#styles-and-colour) for the text colour and for values t
 
 | Argument | Default | Meaning |
 | --- | --- | --- |
-| `palette` |  | An array of colours, from the low end of the scale to the high end, or one colour. A colour can be a hex string. |
+| `palette` |  | An array of colours, from the low end of the scale to the high end, or one colour. A colour can be a hex string. An array of stops, each a colour and its offset such as `(red, 20%)`, sets where each colour sits. |
 | `columns` | `auto` | The columns: `auto`, a column name, an array of names, or a predicate on the name. |
 | `rows` | `auto` | The rows: `auto`, a row index from zero, an array of indices, or a predicate on the row. |
 | `domain` | `auto` | The low and the high of the scale, as two finite numbers. With `auto`, each column uses its smallest and largest number in the selected rows. |
@@ -468,6 +468,24 @@ A value outside the domain takes the colour of the nearest end.
   data-colour(
     (white, rgb("#08519c")),
     columns: "units", domain: (0, 4000),
+  ),
+)
+```
+
+Keisen puts the colours of a palette at equal distances on the scale, and mixes them in the Oklab colour space.
+To move a colour, give each item as a stop: a colour and its offset on the scale.
+Give an offset to every item or to none.
+The offsets start at `0%`, end at `100%` and do not go down.
+Two equal neighbouring offsets give a hard step from one colour to the next.
+
+```{typst}
+//| echo: true
+//| alt: "The same table with orange a fifth of the way up the scale, so Toulon is pale orange, Lille is orange and Nice is dark blue."
+#display-table(
+  sales,
+  data-colour(
+    ((white, 0%), (orange, 20%), (rgb("#08519c"), 100%)),
+    columns: "units",
   ),
 )
 ```

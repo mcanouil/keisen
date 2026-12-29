@@ -80,6 +80,8 @@
 - fix: `display-table(spec:)` now refuses a text size, an inset or a stroke thickness in a unit that it can't have, such as `"50%"` or `"1fr"`, with a Keisen error that lists the units. Before, most of these failed with a Typst error. (#198)
 - fix: `display-table(spec:)` now accepts a stroke `dash` written as an array, such as `["4pt", "2pt"]`, and a palette stop written as a pair, such as `["#ffffff", "0%"]`. Before, both failed with a Typst error. (#198)
 - fix: `display-table(spec:)` now refuses an array of strings or numbers, such as `["4pt"]`, as `cell-inset` or as the `inset` of a style, with a Keisen error that shows what to write. Before, it failed with a Typst error. (#198)
+- fix: A palette of `data-colour` with stops and offsets, such as `((white, 0%), (red, 20%), (blue, 100%))`, now places each colour at its offset, and a wrong stop is a Keisen error. Before, three or more stops failed with a Typst error. (#199)
+- fix: A wrong stop in a `data-colour` palette is now refused even where no value reaches it, such as with `rows: ()`. Before, the table compiled. (#199)
 - docs: The README example defines its data and passes `columns:` to `cells-column-labels`, so it compiles as written. (#150)
 - docs: Each function now has a section in the reference, with its signature and rendered examples. (#167, #168, #169, #170)
 
