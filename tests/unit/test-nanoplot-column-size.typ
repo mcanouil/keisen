@@ -88,3 +88,37 @@
   let width(..more) = measure(display-table((trend: ((1, 2),)), plot("trend"), ..more)).width
   assert.eq(width(columns-label(trend: [A label much wider than the plot])), width())
 }
+
+// A show rule that reaches the probe table does not widen a plot column that
+// holds the plot alone: it is as wide as one `columns-width` fixes at the plot
+// and its inset.
+#let plain(..more) = measure(display-table(
+  (name: ("a",), trend: ((1, 2),)),
+  plot("trend"),
+  ..more,
+)).width
+#let same-as-fixed(case) = context assert.eq(plain(), plain(columns-width((trend: 5em))), message: case)
+
+#[
+  #show table: it => pad(1em, it)
+  #same-as-fixed("show table")
+]
+#[
+  #show table.cell.where(x: 0): set text(size: 20pt)
+  #same-as-fixed("show table.cell by position")
+]
+
+// Where the cells hold more than the plot, what a wrapper adds to every table is
+// taken off the probe, so the table grows by the wrapper alone.
+#let noted() = display-table(
+  (name: ("a",), trend: ((1, 2),), other: ("x",)),
+  plot("trend"),
+  table-footnote([A note.], locations: cells-body(columns: "trend")),
+)
+#context {
+  let bare = measure(noted()).width
+  [
+    #show table: it => pad(1em, it)
+    #context assert.eq(measure(noted()).width, bare + 2em.to-absolute(), message: "wrapper")
+  ]
+}

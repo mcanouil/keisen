@@ -409,9 +409,24 @@
   // Group labels are their own headers, so the body is assembled entry by entry
   // rather than as one block of rows.
   let rows = ()
-  // The stub and body cells of each plot column, which size its track.
-  let held = (:)
   let plots(name) = nanoplot-directives(spec.formats, name)
+  // The plot columns whose cells hold more than the plot: a mark, combined text or
+  // a stub indent. Their stub and body cells size their track.
+  let widened = (
+    if has-stub { (spec.stub.rowname,) + names } else { names }
+  ).filter(name => (
+    plots(name).len() > 0
+      and (
+        name in marked-plots
+          or rooms.at(name).combined
+          or (
+            name == spec.stub.rowname
+              and spec.stub.indent != none
+              and plot-rows(spec, name).any(row => depths.at(row) > 0)
+          )
+      )
+  ))
+  let held = (:)
   let group-names = group-labels(spec)
   for entry in plan {
     if entry.part == "group" {
@@ -459,7 +474,7 @@
           fill: stripe-fill(entry),
         )
         let name = spec.stub.rowname
-        if plots(name).len() > 0 { held.insert(name, held.at(name, default: ()) + (cell,)) }
+        if name in widened { held.insert(name, held.at(name, default: ()) + (cell,)) }
         rows.push(cell)
       } else if has-leading-column {
         rows.push(_cell((:), [], fill: stripe-fill(entry)))
@@ -479,7 +494,7 @@
           align: alignments.at(position),
           fill: stripe-fill(entry),
         )
-        if plots(name).len() > 0 { held.insert(name, held.at(name, default: ()) + (cell,)) }
+        if name in widened { held.insert(name, held.at(name, default: ()) + (cell,)) }
         rows.push(cell)
       }
     }
@@ -520,8 +535,9 @@
   // A named width wins; everything else sizes itself, including the stub.
   //
   // Typst narrows an `auto` track below a box that cannot break, so a plot column
-  // gets a length: the width of its cells alone in a table, which sees their
-  // insets, styles, marks and text, and never less than the plot and its inset.
+  // gets a length, the plot and its inset. Where the cells hold more, it is the
+  // width of those cells alone in a table, which sees their insets, styles, marks
+  // and text, less what a `show table` rule adds around any table.
   //
   // Given a table width, the columns no columns-width names share what the named
   // ones leave: an `auto` track sizes to its content and would never fill the
@@ -532,10 +548,10 @@
     if given != auto {
       given
     } else if plots(name).len() > 0 {
-      let least = nanoplot-track(widest-nanoplot(plots(name)), setting("cell-inset")).to-absolute()
-      let cells = held.at(name, default: ())
-      let natural = measure(table(columns: 1, inset: setting("cell-inset"), stroke: none, ..cells)).width
-      calc.max(least, natural)
+      let least = nanoplot-track(widest-nanoplot(plots(name)), setting("cell-inset"))
+      if name not in widened { return least }
+      let probe(cells) = measure(table(columns: 1, inset: setting("cell-inset"), stroke: none, ..cells)).width
+      calc.max(least.to-absolute(), probe(held.at(name, default: ())) - probe(()))
     } else if sized {
       1fr
     } else {
