@@ -149,10 +149,9 @@
 
 // An operand of and, or, not is called for each row, so it is a comparison, a
 // composite, or a function that a Typst caller wrote.
-#let _operand(value, name, resolve) = {
-  if type(value) == function { return value }
-  _dictionary(value, "predicate", name)
-  resolve(value)
+#let _operand(value, name) = {
+  if type(value) != function { _dictionary(value, "predicate", name) }
+  value
 }
 
 // A comparison, or and/or/not over comparisons, as a one-argument predicate.
@@ -163,21 +162,19 @@
 
   if "and" in descriptor {
     _keys(descriptor, ("and",), "predicate")
-    let parts = _list(descriptor.at("and"), "predicate", "and").map(
-      part => _operand(part, "an item of and", resolve-predicate),
-    )
+    let parts = _list(descriptor.at("and"), "predicate", "and")
+      .map(part => resolve-predicate(_operand(part, "an item of and")))
     return row => parts.all(test => test(row))
   }
   if "or" in descriptor {
     _keys(descriptor, ("or",), "predicate")
-    let parts = _list(descriptor.at("or"), "predicate", "or").map(
-      part => _operand(part, "an item of or", resolve-predicate),
-    )
+    let parts = _list(descriptor.at("or"), "predicate", "or")
+      .map(part => resolve-predicate(_operand(part, "an item of or")))
     return row => parts.any(test => test(row))
   }
   if "not" in descriptor {
     _keys(descriptor, ("not",), "predicate")
-    let inner = _operand(descriptor.at("not"), "not", resolve-predicate)
+    let inner = resolve-predicate(_operand(descriptor.at("not"), "not"))
     return row => not inner(row)
   }
 
@@ -388,7 +385,7 @@
 // Typst, which reads a key it does not know as no inset at all.
 #let _inset(value) = {
   if type(value) != dictionary { return _length(value, "display-table", what: "an inset") }
-  _keys(value, INSET-SIDES, "display-table", subject: "inset", name: "inset")
+  _keys(value, INSET-SIDES, "display-table", subject: "inset")
   let out = (:)
   for (side, length) in value {
     out.insert(side, _length(length, "display-table", what: "an inset"))
@@ -974,17 +971,15 @@
     directives.push((kind: "source-note", note: _content(note)))
   }
 
-  // The third argument is the theme, not the option set: passing options there
-  // silently replaced the theme, so a serialised table drew none of its rules.
-  // Options belong on top of whatever theme the caller asked for.
-  // `null` sets no option.
-  let options = serialised.at("options", default: none)
-  if options == none { options = (:) }
+  let options = _given(serialised, "options", (:))
   _dictionary(options, "table-options", "options")
   for (name, names) in OPTION-ALIGNMENTS {
     if name in options { options.insert(name, _alignment(options.at(name), "table-options", name, names: names)) }
   }
 
+  // The third argument is the theme, not the option set: passing options there
+  // silently replaced the theme, so a serialised table drew none of its rules.
+  // Options belong on top of whatever theme the caller asked for.
   build(
     serialised.at("data", default: ()),
     directives,
