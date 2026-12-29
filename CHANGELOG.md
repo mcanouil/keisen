@@ -62,7 +62,8 @@
 - fix: `table-spanner` now refuses a `level` of 0 or less, which used to compile. (#192)
 - fix: A wrong type in `functions` of `summary-rows` or `grand-summary-rows`, or in the probability of `aggregate-quantile`, now gives a Keisen error that names the argument. A `decimal` probability now works where it needs interpolation, and NaN gives the range error. (#193)
 - fix: A wrong type in these arguments is now refused even where nothing uses it, such as `(Note: none)` with `columns: ()`. (#193)
-- fix: `format`, `format-cell` and `format-date` now name a wrong `function` or `pattern`, and `format`, `format-number`, `format-percent` and `format-currency` name an extra positional argument. Before, they failed with a Typst error.
+- fix: `format`, `format-cell` and `format-date` now name a wrong `function` or `pattern`, and `format`, `format-number`, `format-percent` and `format-currency` name an extra positional argument. Before, they failed with a Typst error. (#194)
+- fix: A wrong `function` or `pattern` is now refused even where no cell uses it, such as with `rows: ()`. Before, the table compiled. (#194)
 - docs: The README example defines its data and passes `columns:` to `cells-column-labels`, so it compiles as written. (#150)
 - docs: Each function now has a section in the reference, with its signature and rendered examples. (#167, #168, #169, #170)
 
