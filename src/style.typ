@@ -5,7 +5,7 @@
 ///! directives times cells on a table where both grow.
 
 #import "locations.typ": expand
-#import "utils/errors.typ": ALIGNMENT-KIND, FILL-KIND, STROKE-KIND, check, check-type, fail, fail-enum, fail-type
+#import "utils/errors.typ": ALIGNMENT-KIND, FILL-KIND, STROKE-KIND, check, check-inset, check-type, fail, fail-enum, fail-type
 
 // The types that a cell takes for each property, in words, and how to write one.
 // It stands outside `style`, whose parameters shadow the type `stroke`.
@@ -31,7 +31,7 @@
   ),
   inset: (
     types: (length, ratio, relative, dictionary, auto),
-    expected: "a length, a ratio, a dictionary of sides or auto",
+    expected: "a length, a dictionary of sides or auto",
     hint: "Write inset: 4pt or inset: (x: 4pt).",
   ),
 )
@@ -71,6 +71,7 @@
     }
   }
   let out = properties
+  if "inset" in out { out.inset = check-inset(scope, "inset", out.inset) }
   if "text" in out {
     if out.text == none {
       _ = out.remove("text")

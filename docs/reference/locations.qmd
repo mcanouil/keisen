@@ -390,7 +390,7 @@ See [Styles and colour](#styles-and-colour) for how two styles on one cell combi
 | `fill` | `none` | The background of the cell. |
 | `stroke` | `none` | The lines of the cell, as a Typst stroke or a dictionary of sides. |
 | `align` | `none` | The alignment in the cell. |
-| `inset` | `none` | The space between the edge of the cell and its content. |
+| `inset` | `none` | The space between the edge of the cell and its content: a length, a dictionary of sides or `auto`. It does not accept a ratio such as `50%`, which can crash the Typst compiler. |
 
 Give a fill and a text colour.
 
