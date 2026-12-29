@@ -172,6 +172,32 @@
   value,
 )
 
+// Every nanoplot directive naming a column, in the order they were written.
+#let nanoplot-directives(formats, name) = formats.filter(directive => (
+  "nanoplot" in directive and matches-column(directive.columns, name)
+))
+
+// The position of the directive that formats a row, or `none`: the last one
+// whose rows match, as everywhere else.
+#let _chosen(applicable, row) = {
+  let chosen = none
+  for (position, directive) in applicable.enumerate() {
+    if matches-row(directive.rows, row) { chosen = position }
+  }
+  chosen
+}
+
+// Whether the body cell of a row draws a plot: a nanoplot formats it, and no
+// substitution or combine puts something else there.
+#let draws-nanoplot(spec, name, row) = {
+  let plots = nanoplot-directives(spec.formats, name)
+  if plots.len() == 0 or spec.combines.any(directive => directive.into == name) { return false }
+  if _substitution(spec.substitutions, name, row, row.at(name, default: none)) != none { return false }
+  let applicable = spec.formats.filter(directive => matches-column(directive.columns, name))
+  let chosen = _chosen(applicable, row)
+  chosen != none and "nanoplot" in applicable.at(chosen)
+}
+
 // Which columns hold nanoplots, so the parts that aggregate can leave them out:
 // a series of readings has no total, no mean, and no minimum.
 #let nanoplot-columns(formats, columns) = {
@@ -226,11 +252,6 @@
   let side(name) = _inset-length(inset, inset.at(name, default: inset.at("x", default: inset.at("rest", default: 5pt))))
   (left: side("left"), right: side("right"))
 }
-
-// Every nanoplot directive naming a column, in the order they were written.
-#let nanoplot-directives(formats, name) = formats.filter(directive => (
-  "nanoplot" in directive and matches-column(directive.columns, name)
-))
 
 // The column width when no `columns-width` names it: the plot plus the inset on
 // both sides, so the cell is as wide as the plot asked for. Several directives
@@ -316,10 +337,7 @@
     let substitution = _substitution(substitutions, name, row, value)
     if substitution != none { return substitution.replacement }
 
-    let chosen = none
-    for (position, directive) in applicable.enumerate() {
-      if matches-row(directive.rows, row) { chosen = position }
-    }
+    let chosen = _chosen(applicable, row)
     // A cell formatter is handed the row it sits in; every other formatter sees
     // the value alone, because that is what people write.
     if chosen == none {

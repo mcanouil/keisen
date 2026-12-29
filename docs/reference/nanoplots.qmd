@@ -211,7 +211,8 @@ The two ends of an explicit domain are finite numbers.
 
 A nanoplot column sizes itself to the plot's `width` plus the cell inset on both sides, and a set `table-width` does not stretch it.
 The plot's `width` is a length in `em` or `pt`, not a percentage.
-The plot is drawn at the table font size, so a text `size` in [`table-style`](table-parts.qmd#table-style) does not change it.
+The plot is drawn at the table font size.
+On a cell that holds a plot, a text style in [`table-style`](table-parts.qmd#table-style) keeps only its `fill`: a `size`, `weight` or `font` does nothing there, so the label of a bar in a bold row stays plain.
 A table with a nanoplot column needs `cell-inset` as a length or a dictionary of lengths, because the column width is computed from it.
 Where [`columns-width`](columns.qmd#columns-width) names the column, it must be a fixed length in `em` or `pt`, wider than the left and right cell insets together: the plot gets what the inset leaves.
 

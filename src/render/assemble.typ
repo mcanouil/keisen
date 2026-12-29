@@ -7,7 +7,7 @@
 ///! alignment, and strokes are decided.
 
 #import "../format/align.typ": align-slots
-#import "../format/apply.typ": column-axes, matches-column, nanoplot-directives, nanoplot-track, widest-nanoplot
+#import "../format/apply.typ": column-axes, draws-nanoplot, matches-column, nanoplot-directives, nanoplot-track, widest-nanoplot
 #import "../parts/colour.typ": colour-styles
 #import "../parts/marks.typ": assign-marks, footer-notes, marks-for
 #import "../parts/summaries.typ": has-leading-column, summary-values
@@ -50,6 +50,17 @@
 // content. Only a number is converted: `[#value]` would print any other type as
 // code.
 #let _text-of(value) = if type(value) in NUMBER-TYPES { [#value] } else { value }
+
+// A plot cell keeps only the colour of a text style. A plot measures its labels
+// with the text of its cell, so a weight or a font on one row would change the
+// track of that row alone, and the column would lose its shared scale.
+#let _colour-only(properties) = {
+  if "text" not in properties { return properties }
+  let out = properties
+  let style = out.remove("text")
+  if "fill" in style { out.insert("text", (fill: style.fill)) }
+  out
+}
 
 // A mark rides above the value, after any substitution, so it survives whatever
 // the cell turned out to be.
@@ -380,6 +391,7 @@
       for position in indices {
         let name = names.at(position)
         let properties = style-for(index, PARTS.body, entry.source, name)
+        if draws-nanoplot(spec, name, spec.data.at(entry.source)) { properties = _colour-only(properties) }
         let metric = metrics.at(position)
         rows.push(_cell(
           properties,

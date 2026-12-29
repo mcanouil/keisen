@@ -104,8 +104,8 @@
 #context {
   let (first, second) = query(<other>).map(entry => entry.value)
   assert.eq(first.fill, red)
-  assert.eq(first.weight, "bold")
-  assert.eq(first.font, "dejavu sans mono")
+  assert.eq(first.weight, "regular")
+  assert.eq(first.font, second.font)
   assert.eq(second.fill, text.fill)
   assert.eq(second.weight, "regular")
 }
