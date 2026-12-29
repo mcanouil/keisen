@@ -56,11 +56,87 @@
   (calc.min(..numbers), calc.max(..numbers))
 }
 
+// Every parameter of `text` but `fill`, read from the table, so that a style on a
+// cell gives a plot its colour only.
+#let table-text() = (
+  font: text.font,
+  fallback: text.fallback,
+  style: text.style,
+  weight: text.weight,
+  stretch: text.stretch,
+  size: 1em.to-absolute(),
+  stroke: text.stroke,
+  tracking: text.tracking,
+  spacing: text.spacing,
+  cjk-latin-spacing: text.cjk-latin-spacing,
+  baseline: text.baseline,
+  overhang: text.overhang,
+  top-edge: text.top-edge,
+  bottom-edge: text.bottom-edge,
+  lang: text.lang,
+  region: text.region,
+  script: text.script,
+  dir: text.dir,
+  hyphenate: text.hyphenate,
+  costs: text.costs,
+  kerning: text.kerning,
+  alternates: text.alternates,
+  stylistic-set: text.stylistic-set,
+  ligatures: text.ligatures,
+  discretionary-ligatures: text.discretionary-ligatures,
+  historical-ligatures: text.historical-ligatures,
+  number-type: text.number-type,
+  number-width: text.number-width,
+  slashed-zero: text.slashed-zero,
+  fractions: text.fractions,
+  features: text.features,
+)
+
+// The OpenType features that are on until something turns them off and that no
+// parameter of `text` sets.
+#let _DEFAULT-FEATURES = ("abvm", "blwm", "calt", "ccmp", "curs", "dist", "locl", "mark", "mkmk", "rclt", "rlig", "rvrn")
+
+// What the parameters of `text` give a feature that `features` does not name.
+#let _feature-value(tag, table) = {
+  if tag.match(regex("^ss\d\d$")) != none {
+    return int(int(tag.slice(2)) in (table.stylistic-set,).flatten())
+  }
+  if tag == "salt" { return int(table.alternates) }
+  let on = (
+    kern: table.kerning,
+    liga: table.ligatures,
+    clig: table.ligatures,
+    dlig: table.discretionary-ligatures,
+    hlig: table.historical-ligatures,
+    lnum: table.number-type == "lining",
+    onum: table.number-type == "old-style",
+    pnum: table.number-width == "proportional",
+    tnum: table.number-width == "tabular",
+    zero: table.slashed-zero,
+    frac: table.fractions,
+  )
+  int(on.at(tag, default: tag in _DEFAULT-FEATURES))
+}
+
+// `body` in the text of the table. Typst merges `features` down the style chain
+// and cannot clear it, so each feature that reaches this point and that the table
+// does not name is set back by name.
+#let in-table-text(table, body) = {
+  if table == (:) { return body }
+  context {
+    let features = (:)
+    for tag in text.features.keys() {
+      features.insert(tag, _feature-value(tag, table))
+    }
+    text(..table + (features: features + table.features), body)
+  }
+}
+
 // The cell formatter, built once the column's domain is known. `apply-formats`
 // is what knows it, since it is what holds the column.
-#let nanoplot-cell(options, domain, width, size: 1em) = value => {
+#let nanoplot-cell(options, domain, width, plot-text: (:)) = value => {
   if _readings-of(options.plot.readings, value).len() == 0 { return [] }
-  text(size: size, box(
+  in-table-text(plot-text, box(
     width: width,
     height: options.height,
     baseline: options.baseline,

@@ -8,6 +8,7 @@
 
 #import "../format/align.typ": align-slots
 #import "../format/apply.typ": column-axes, matches-column, nanoplot-directives, nanoplot-track, widest-nanoplot
+#import "../format/nanoplot.typ": in-table-text, table-text
 #import "../parts/colour.typ": colour-styles
 #import "../parts/marks.typ": assign-marks, footer-notes, marks-for
 #import "../parts/summaries.typ": has-leading-column, summary-values
@@ -75,14 +76,14 @@
   // emits and the header the plan described cannot come from different calls.
   let (rows: plan, spanners: levels) = build-plan(spec, axes: axes)
   let indices = range(names.len())
-  let plot-size = 1em.to-absolute()
-  let cells = column-cells(spec, plot-size: plot-size)
+  let plot-text = table-text()
+  let cells = column-cells(spec, plot-text: plot-text)
   let footnotes = assign-marks(spec)
   let summaries = summary-values(spec)
 
   // The stub goes through the same formatting pipeline as every other column,
   // so a format directive naming the row-name column takes effect there too.
-  let stub-content = stub-cells(spec, plot-size: plot-size)
+  let stub-content = stub-cells(spec, plot-text: plot-text)
   let depths = stub-depths(spec)
 
   let full(body) = table.cell(colspan: width, body)
@@ -317,7 +318,7 @@
     if has-leading-column { out.push(table.cell([])) }
     for (position, pair) in axes.enumerate() {
       let drawn = pair.at(side)
-      let body = if drawn == none [] else { text(size: plot-size, drawn) }
+      let body = if drawn == none [] else { in-table-text(plot-text, drawn) }
       out.push(table.cell(align: alignments.at(position), body))
     }
     out
