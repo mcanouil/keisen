@@ -146,6 +146,7 @@
   source("test-compound-align.typ"),
   source("test-compound-missing.typ"),
   source("test-compound-slack.typ"),
+  source("test-content-slots.typ"),
   source("test-data-colour.typ"),
   source("test-decimal-metrics.typ"),
   source("test-direction.typ"),

@@ -40,7 +40,7 @@ Use this function to give columns a header label that is different from their na
 
 | Argument | Default | Meaning |
 | --- | --- | --- |
-| `..pairs` | | Named arguments, each a column name and the label for that column. |
+| `..pairs` | | Named arguments, each a column name and the label for that column. A label is content, a string, a symbol, a number or `none`. |
 
 Name each column and give its label as content.
 
@@ -244,7 +244,7 @@ See [How a combined column lines up](#how-a-combined-column-lines-up).
 | `into` | | The name of the new column. |
 | `from` | | An array of the source column names, in the order that the pattern reads them. |
 | `pattern` | | A function with one parameter for each source, which returns the content of the cell. |
-| `label` | `auto` | The header label of the new column. With `auto`, the header shows the name in `into`. |
+| `label` | `auto` | The header label of the new column. With `auto`, the header shows the name in `into`. A label can also be content, a string, a symbol, a number or `none`. |
 | `hide-sources` | `true` | Whether the source columns are hidden. |
 | `align` | `true` | Whether the values in the combined cells line up. With `false`, each cell keeps the content of the pattern. |
 

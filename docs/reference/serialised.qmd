@@ -113,7 +113,7 @@ This one adds a stub with groups, a summary for each group and a footnote on a c
 | `grand-summaries` | The same keys, over the whole body; `groups` has no effect there. |
 | `styles` | A `style` dictionary and the location keys below. |
 | `footnotes` | `note`, `locations`, `mark`. |
-| `source-notes` | An array of strings. |
+| `source-notes` | An array of strings or numbers. |
 | `options` | Theme options, merged over the theme the caller gave. |
 
 : Serialised keys {.striped .hover tbl-colwidths="[25,75]"}
@@ -128,6 +128,9 @@ As a result, a serialised location cannot select only the label cell of a summar
 
 The nameable formatters are `format-number`, `format-integer`, `format-percent`, `format-currency`, `format-scientific`, `format-bytes`, `format-date` and `format-markup`.
 The formatters that cannot be named are `format`, `format-cell` and `format-nanoplot`: each is given a function or a renderer that holds functions, and JSON has no way to write one, so they are absent by nature rather than by omission.
+
+The title and the subtitle, the labels of columns, groups, spanners and the stub, the notes and the marks are strings or numbers.
+A number shows as you write it, so `"title": 2026` is the title 2026.
 
 A summary `side` is `"bottom"` or `"top"`, and `"bottom"` is the default.
 

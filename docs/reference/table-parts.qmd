@@ -34,6 +34,9 @@ To run an example, put this code before it.
 
 : Table parts {.striped .hover tbl-colwidths="[30,70]"}
 
+A title, a subtitle, a label, a note or a mark can be content, a string, a symbol, a number or `none`.
+A value of another type, such as `true` or an array, is an error.
+
 ## `table-header` {#table-header}
 
 `table-header(title: none, subtitle: none)`
@@ -128,7 +131,7 @@ See [How row groups work](#how-row-groups-work) for rows that two groups select,
 
 | Argument | Default | Meaning |
 | --- | --- | --- |
-| `label` | | The label of the group. |
+| `label` | | The label of the group. To select the group in a summary or a location, use the same value. |
 | `rows` | | The rows of the group: an index from zero, an array of indices, a predicate on the row, or `auto` for all rows. |
 
 Give each group a label and a predicate.
@@ -206,7 +209,7 @@ Source notes come before footnotes in the footer, in the order in which you writ
 
 | Argument | Default | Meaning |
 | --- | --- | --- |
-| `note` | | The content of the note. |
+| `note` | | The content of the note. With `none`, the footer has no row for this note. |
 
 Give the note as content.
 
@@ -233,9 +236,9 @@ A footnote without `locations` is different, and always has its own row.
 
 | Argument | Default | Meaning |
 | --- | --- | --- |
-| `note` | | The content of the note. |
+| `note` | | The content of the note. With `none`, the footer has no row for this note, and no cell gets a mark. |
 | `locations` | `none` | The cells to mark: a [location](locations.qmd#names-and-filters), or an array of locations. With `none`, or if the locations select no cell, the note has no mark. |
-| `mark` | `auto` | The mark of the note. With `auto`, Keisen gives the next number. The `footnote-marks` option can change the numbers to letters or symbols. |
+| `mark` | `auto` | The mark of the note. With `auto`, Keisen gives the next number. The `footnote-marks` option can change the numbers to letters or symbols. With `none`, the note has no mark. |
 
 Give the note, and then the cells that it is about.
 

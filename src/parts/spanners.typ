@@ -6,17 +6,20 @@
 
 #import "../format/apply.typ": named
 #import "../utils/columns.typ": check-addressable
-#import "../utils/errors.typ": check
+#import "../utils/errors.typ": check, check-content
 #import "stub.typ": stub-column-names
 
 // `level` 1 sits directly above the column labels; higher levels stack above,
 // so a spanner can span other spanners.
-#let table-spanner(label, columns, level: 1) = (
-  kind: "spanner",
-  label: label,
-  columns: columns,
-  level: level,
-)
+#let table-spanner(label, columns, level: 1) = {
+  check-content("table-spanner", "label", label)
+  (
+    kind: "spanner",
+    label: label,
+    columns: columns,
+    level: level,
+  )
+}
 
 // Column name to its position in the final order, built once so neither
 // validation nor rendering has to scan the column list per spanner column.

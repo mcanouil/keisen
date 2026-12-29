@@ -45,6 +45,45 @@
   if not condition { fail(scope, problem, value: value, hint: hint) }
 }
 
+// The types of a number that a caller writes. A numeric string is data, not an
+// argument, so it is not one of them.
+#let NUMBER-TYPES = (int, float, decimal)
+
+// Refuse an argument of the wrong type, in the function that the user calls.
+//
+// - `types` is one type or an array of types. `none` and `auto` stand for
+//   themselves in it, so an optional length is `(length, none)`.
+// - `expected` says the same in words, and completes "<name> must be ..".
+// - `hint` is optional, under the rule given at `fail-type`.
+//
+// It reads the type and nothing else. A range, the items of an array and a fact
+// about the table each need a check of their own, and a fixed set of values
+// takes `fail-enum`. It returns nothing, so a constructor calls it on a line
+// before its dictionary:
+//
+//   check-type("table-stub", "rowname", rowname, (str, none), "a column name or none")
+#let check-type(scope, name, value, types, expected, hint: none) = {
+  let types = if type(types) == array { types } else { (types,) }
+  // Only `none` and `auto` are compared as values: a caller who passes the type
+  // `int` itself has not passed an integer.
+  if type(value) in types or (value in (none, auto) and value in types) { return }
+  fail-type(scope, name, value, expected, hint: hint)
+}
+
+// The same for an argument that the table prints as text: a title, a label, a
+// note. `allow-auto` is for an argument whose default is `auto`.
+//
+// A number passes and is stored as written, because a location compares the
+// stored label. The code that prints the argument turns it into content.
+#let check-content(scope, name, value, allow-auto: false) = check-type(
+  scope,
+  name,
+  value,
+  (content, str, symbol, ..NUMBER-TYPES, none) + if allow-auto { (auto,) } else { () },
+  "content, a string, a symbol, a number" + if allow-auto { ", none or auto" } else { " or none" },
+  hint: "Write [text] or \"text\".",
+)
+
 // A column name is written into the problem clause as it reads, so an unknown
 // `price` is reported as `unknown column price`. A name that is not a string
 // cannot be added to a string at all, and writing it as its repr is what lets
@@ -82,7 +121,7 @@
       type(domain) == array
         and domain.len() == 2
         and domain.all(edge => (
-          type(edge) in (int, float, decimal) and not float(edge).is-nan() and not float(edge).is-infinite()
+          type(edge) in NUMBER-TYPES and not float(edge).is-nan() and not float(edge).is-infinite()
         ))
     ),
   scope,

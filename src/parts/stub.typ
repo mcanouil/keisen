@@ -5,14 +5,19 @@
 ///! the ordinary column list, since they label the table rather than carry
 ///! data, but they stay in the row store for predicates to read.
 
+#import "../utils/errors.typ": check-content
+
 // `indent` names a column of integers, one indentation level per row.
-#let table-stub(rowname: none, group: none, label: none, indent: none) = (
-  kind: "stub",
-  rowname: rowname,
-  group: group,
-  label: label,
-  indent: indent,
-)
+#let table-stub(rowname: none, group: none, label: none, indent: none) = {
+  check-content("table-stub", "label", label)
+  (
+    kind: "stub",
+    rowname: rowname,
+    group: group,
+    label: label,
+    indent: indent,
+  )
+}
 
 // An explicit group, for data that carries no column to group by: which rows
 // belong together is then a judgement the document makes rather than something
@@ -25,11 +30,14 @@
 //
 // Groups come from here or from `table-stub(group: ..)`, never from both: two
 // sources for the same thing is one too many.
-#let table-row-group(label, rows) = (
-  kind: "row-group",
-  label: label,
-  rows: rows,
-)
+#let table-row-group(label, rows) = {
+  check-content("table-row-group", "label", label)
+  (
+    kind: "row-group",
+    label: label,
+    rows: rows,
+  )
+}
 
 // The data columns a stub claims, in one place, so adding a stub key does not
 // mean editing every loop that walks them.
