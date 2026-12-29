@@ -396,6 +396,9 @@
 // no formatter brought a count, so the places are for this function to choose.
 // `unit-place` says that a value with a unit takes one place where its count is
 // 0, so the unit does not round the value away.
+//
+// The unit fills the exponent slot. That slot has one width for the column, so a
+// symbol after the unit stays in line in the rows that have no unit.
 #let _compact-value(value, options, own-places, unit-place) = {
   let number = to-decimal(value)
   if number == none { return format-value(value, options) }
@@ -403,7 +406,7 @@
   number = _scaled(number, value, options)
 
   let render(index, scaled) = {
-    let changes = (scale: 1, suffix: _COMPACT-UNITS.at(index) + options.suffix)
+    let changes = (scale: 1, exponent: _COMPACT-UNITS.at(index))
     // A whole value below a thousand has nothing after the point to show.
     if index == 0 and own-places and calc.round(scaled) == scaled { changes.decimals = 0 }
     if unit-place and index > 0 and options.decimals == 0 { changes.decimals = 1 }

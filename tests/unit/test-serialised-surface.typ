@@ -301,5 +301,5 @@
 #for name in ("format-number", "format-integer", "format-percent", "format-currency") {
   let directive = emitted("formats", ((name: name, columns: "a", compact: true),)).first()
   let cell = ((directive.family)((group: ",", decimal: ".", rounding: "half-up")))(2500000)
-  assert("M" in repr(cell.suffix), message: name)
+  assert("M" in repr(cell.exponent), message: name)
 }
