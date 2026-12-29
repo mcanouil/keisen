@@ -232,7 +232,8 @@ Each value is rounded to a whole number.
 )
 ```
 
-With `compact: true`, a number with a unit keeps one decimal place, as [Compact numbers](#compact-numbers) explains.
+`format-integer(compact: true)` keeps one decimal place for a value with a unit, so `1500` shows as `1.5K`, and `format-number(decimals: 0, compact: true)` gives `2K`.
+See [Compact numbers](#compact-numbers).
 
 ## `format-percent` {#format-percent}
 
@@ -612,11 +613,12 @@ Each value takes its own unit, so `1234567` shows as `1.2M`, `2500` as `2.5K` an
 The digits and the decimal marks stay aligned down the column.
 `format-number`, `format-integer`, `format-percent` and `format-currency` take `compact`.
 The unit comes before the suffix, so a currency at the end shows `1.23M €`.
+A row with no unit keeps a gap in its place, so the suffix stays in line down the column.
 
 ```{typst}
 //| file: ../../tests/visual/compact.typ
 //| echo: true
-//| alt: "A table with three columns of compact numbers. Values such as 1.2M, (2.5K) and 12 line up on their decimal marks, with negative values in parentheses. The last column joins an estimate and its error."
+//| alt: "A table with three columns of compact numbers. Values such as 1.2M, (2.5K) and 12 line up on their decimal marks, with negative values in parentheses. In the currency column, the euro signs line up too, with a gap where a value has no unit. The last column joins an estimate and its error."
 ```
 
 Keisen multiplies the value by `scale` first, then selects the unit.

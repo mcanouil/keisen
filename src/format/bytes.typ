@@ -5,7 +5,7 @@
 ///! table that does not say which it means is telling the reader nothing.
 
 #import "../utils/errors.typ": fail-enum
-#import "number.typ": convention, format-family, format-value, in-units, resolve-decimals, to-decimal
+#import "number.typ": check-options, convention, format-family, format-value, in-units, resolve-decimals, to-decimal
 
 #let _UNITS = (
   "1024": ([B], [KiB], [MiB], [GiB], [TiB], [PiB]),
@@ -26,10 +26,10 @@
 
   let render(at, scaled) = format-value(
     scaled,
-    options + (decimals: places(at), suffix: sym.space.nobreak + units.at(at)),
+    options + (decimals: places(at), grouping: none, suffix: sym.space.nobreak + units.at(at)),
   )
 
-  in-units(number, step, units.len(), options.group-separator, render)
+  in-units(number, step, units.len(), options, render)
 }
 
 #let format-bytes(
@@ -50,6 +50,15 @@
     fail-enum("format-bytes", "base", base, (1000, 1024))
   }
   let places = resolve-decimals("format-bytes", decimals, 1, minimum: 0)
+  check-options(
+    "format-bytes",
+    grouping: grouping,
+    group-separator: group-separator,
+    decimal-separator: decimal-separator,
+    sign: sign,
+    rounding: rounding,
+    infinity: infinity,
+  )
 
   format-family(
     columns,

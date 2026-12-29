@@ -9,7 +9,7 @@
 ///! numbers in range.
 
 #import "../utils/errors.typ": fail, fail-type
-#import "number.typ": format
+#import "number.typ": format-directive
 
 // Date, optional time, optional seconds, optional UTC marker or offset. The date
 // and the time may be joined by a T or by a space, which is what SQL and
@@ -68,7 +68,7 @@
 // `pattern` is Typst's own, so anything `datetime.display` accepts works here.
 // An invalid pattern is reported by Typst rather than pre-checked: its grammar
 // is Typst's to define, and duplicating it here would drift.
-#let format-date(columns, rows: auto, pattern: auto) = format(
+#let format-date(columns, rows: auto, pattern: auto) = format-directive(
   columns,
   rows: rows,
   scope: "format-date",

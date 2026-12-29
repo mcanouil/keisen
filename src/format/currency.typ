@@ -6,8 +6,8 @@
 ///! leading symbols do not line up with one another when the integers differ in
 ///! width.
 
-#import "../utils/errors.typ": fail-enum
-#import "number.typ": format-number, forward-decimals
+#import "../utils/errors.typ": check-type, fail-enum
+#import "number.typ": TEXT-TYPES, forward-decimals, number-directive, refuse-private
 
 // The currencies worth spelling. Anything else is written as its code, which is
 // what a reader would accept and what an unknown symbol could not be.
@@ -38,9 +38,20 @@
   space: auto,
   ..options
 ) = {
+  refuse-private("format-currency", options)
   if position not in (start, end) {
     fail-enum("format-currency", "position", position, ("start", "end"))
   }
+
+  check-type("format-currency", "currency", currency, str, "a string", hint: "Write an ISO 4217 code, such as \"EUR\".")
+  check-type(
+    "format-currency",
+    "symbol",
+    symbol,
+    (..TEXT-TYPES, none, auto),
+    "a string, a symbol, content, none or auto",
+  )
+  check-type("format-currency", "space", space, (bool, auto), "a boolean or auto")
 
   let mark = if symbol == auto { _SYMBOLS.at(currency, default: [#currency]) } else { symbol }
   // A trailing symbol takes a space, as "1 234,00 €" is written; a leading one
@@ -53,7 +64,7 @@
     mark + sym.space.nobreak
   }
 
-  format-number(
+  number-directive(
     columns,
     rows: rows,
     // The currency's own count yields to `significant`: see `forward-decimals`

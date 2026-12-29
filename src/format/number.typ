@@ -6,7 +6,7 @@
 ///! shortest round-trip string, since `decimal(3.14)` is documented as
 ///! imprecise and warns.
 
-#import "../utils/errors.typ": check, fail, fail-enum, fail-type
+#import "../utils/errors.typ": check, check-type, fail, fail-enum, fail-type
 
 // A decimal holds 28 to 29 significant digits and raises rather than saturating
 // on overflow, so both ends of the range are checked before construction: too
@@ -369,8 +369,10 @@
 // `count` units is larger, then renders it. Past the last unit the number grows
 // instead, since inventing a prefix nobody reads helps nobody.
 //
-// `render(index, value)` returns the slots of the signed number in unit `index`.
-#let in-units(value, step, count, group-separator, render) = {
+// `render(index, value)` returns the slots of the signed number in unit `index`,
+// with its digits not grouped. The separator can be content or `none`, so the
+// digits are compared with `step` first and grouped last, as `options` says.
+#let in-units(value, step, count, options, render) = {
   let index = 0
   while calc.abs(value) >= step and index < count - 1 {
     value = value / step
@@ -382,10 +384,11 @@
   // Rounding can carry into the next unit: 999 950 is 999.95 K, and 1000.0 K is
   // a number that the next unit exists to say. The unit is chosen before the
   // rounding that decides this, so it is chosen again afterwards.
-  if index < count - 1 and slots.integer.replace(group-separator, "") == str(step) {
-    return render(index + 1, value / step)
+  if index < count - 1 and slots.integer == str(step) {
+    slots = render(index + 1, value / step)
   }
 
+  slots.integer = group-digits(slots.integer, options.grouping, options.group-separator)
   slots
 }
 
@@ -396,6 +399,9 @@
 // no formatter brought a count, so the places are for this function to choose.
 // `unit-place` says that a value with a unit takes one place where its count is
 // 0, so the unit does not round the value away.
+//
+// The unit fills the exponent slot. That slot has one width for the column, so a
+// symbol after the unit stays in line in the rows that have no unit.
 #let _compact-value(value, options, own-places, unit-place) = {
   let number = to-decimal(value)
   if number == none { return format-value(value, options) }
@@ -403,20 +409,40 @@
   number = _scaled(number, value, options)
 
   let render(index, scaled) = {
-    let changes = (scale: 1, suffix: _COMPACT-UNITS.at(index) + options.suffix)
+    let changes = (scale: 1, grouping: none, exponent: _COMPACT-UNITS.at(index))
     // A whole value below a thousand has nothing after the point to show.
     if index == 0 and own-places and calc.round(scaled) == scaled { changes.decimals = 0 }
     if unit-place and index > 0 and options.decimals == 0 { changes.decimals = 1 }
-    format-value(scaled, options + changes)
+    let slots = format-value(scaled, options + changes)
+    // With no suffix, a closing parenthesis sits right after the number.
+    if options.suffix == none and slots.suffix != none {
+      slots.exponent += slots.suffix
+      slots.suffix = none
+    }
+    slots
   }
 
-  in-units(number, decimal(1000), _COMPACT-UNITS.len(), options.group-separator, render)
+  in-units(number, decimal(1000), _COMPACT-UNITS.len(), options, render)
 }
 
-// `columns` is a required positional argument throughout the format family:
-// Typst positional parameters cannot carry defaults, so "every column" is
-// written explicitly as `auto`.
-#let format(columns, function, rows: auto, scope: "format") = (
+// What the formatters set for each other. A caller who names one of these gets
+// an error of this package, not the "unexpected argument" of Typst.
+#let _PRIVATE-OPTIONS = ("scope", "exponent", "unit-place")
+
+#let refuse-private(scope, options) = {
+  for (name, value) in options.named() {
+    check(
+      name not in _PRIVATE-OPTIONS,
+      scope,
+      "unknown option " + name,
+      value: value,
+      hint: "See the reference for the options that this formatter takes.",
+    )
+  }
+}
+
+// The directive behind `format` and the formatters built on it.
+#let format-directive(columns, function, rows: auto, scope: "format") = (
   kind: "format",
   columns: columns,
   rows: rows,
@@ -426,6 +452,14 @@
   // not have reports under `format-date` rather than under `format`.
   scope: scope,
 )
+
+// `columns` is a required positional argument throughout the format family:
+// Typst positional parameters cannot carry defaults, so "every column" is
+// written explicitly as `auto`.
+#let format(columns, function, rows: auto, ..options) = {
+  refuse-private("format", options)
+  format-directive(columns, function, rows: rows, ..options)
+}
 
 // What a directive was given, or what the theme says when it was given `auto`.
 // Written out at eight sites across this file, `scientific.typ` and `bytes.typ`,
@@ -546,7 +580,33 @@
   fallback
 }
 
-#let format-number(
+// The types that each option takes, and the words that name them.
+#let TEXT-TYPES = (str, symbol, content)
+#let _OPTION-TYPES = (
+  "grouping": ((int, none), "an integer or none"),
+  "group-separator": ((..TEXT-TYPES, none, auto), "a string, a symbol, content, none or auto"),
+  "decimal-separator": ((..TEXT-TYPES, auto), "a string, a symbol, content or auto"),
+  "sign": (bool, "a boolean"),
+  "negative-zero": (bool, "a boolean"),
+  "compact": (bool, "a boolean"),
+  "prefix": ((..TEXT-TYPES, none), "a string, a symbol, content or none"),
+  "suffix": ((..TEXT-TYPES, none), "a string, a symbol, content or none"),
+  "infinity": ((..TEXT-TYPES, none), "a string, a symbol, content or none"),
+)
+
+// Refuses a wrong value for an option of a numeric formatter. This runs when the
+// directive is written, so the error does not depend on the data.
+#let check-options(scope, rounding: auto, ..options) = {
+  for (name, value) in options.named() {
+    check-type(scope, name, value, .._OPTION-TYPES.at(name))
+  }
+  if rounding not in ("half-up", "half-even", auto) {
+    fail-enum(scope, "rounding", rounding, ("half-up", "half-even", auto))
+  }
+}
+
+// The directive behind `format-number` and the formatters built on it.
+#let number-directive(
   columns,
   rows: auto,
   // `auto` here is the formatter's own count, two decimal places, and not the
@@ -569,11 +629,10 @@
   negative: "minus",
   // Writes a large number with a unit: K, M, B or T.
   compact: false,
-  // For the formatters of this family only: see `_compact-value`.
+  // See `_compact-value`.
   unit-place: false,
   prefix: none,
   suffix: none,
-  exponent: none,
   infinity: none,
   // Named by whichever formatter in the family called, so a failure reports the
   // function the caller actually wrote.
@@ -583,9 +642,19 @@
   if to-decimal(scale) == none {
     fail-type(scope, "scale", scale, "a number within the range of a decimal", hint: "Write a number such as scale: 100.")
   }
-  if type(compact) != bool {
-    fail-type(scope, "compact", compact, "a boolean")
-  }
+  check-options(
+    scope,
+    grouping: grouping,
+    group-separator: group-separator,
+    decimal-separator: decimal-separator,
+    sign: sign,
+    rounding: rounding,
+    negative-zero: negative-zero,
+    compact: compact,
+    prefix: prefix,
+    suffix: suffix,
+    infinity: infinity,
+  )
   // A negative count rounds to tens or more, which leaves nothing of a number
   // that is below a thousand in its unit.
   check(
@@ -595,9 +664,6 @@
     value: places,
     hint: "Use significant to round to fewer digits.",
   )
-  if type(unit-place) != bool {
-    fail-type(scope, "unit-place", unit-place, "a boolean")
-  }
   // A compact number takes one place of its own, not two.
   let own-places = compact and decimals == auto and significant == none
   if own-places { places = 1 }
@@ -612,7 +678,7 @@
         scope: scope,
         prefix: prefix,
         suffix: suffix,
-        exponent: exponent,
+        exponent: none,
         infinity: infinity,
         decimals: places,
         significant: significant,
@@ -636,6 +702,47 @@
   )
 }
 
+#let format-number(
+  columns,
+  rows: auto,
+  decimals: auto,
+  significant: none,
+  grouping: 3,
+  group-separator: auto,
+  decimal-separator: auto,
+  scale: 1,
+  sign: false,
+  rounding: auto,
+  negative-zero: false,
+  negative: "minus",
+  compact: false,
+  prefix: none,
+  suffix: none,
+  infinity: none,
+  ..options
+) = {
+  refuse-private("format-number", options)
+  number-directive(
+    columns,
+    rows: rows,
+    decimals: decimals,
+    significant: significant,
+    grouping: grouping,
+    group-separator: group-separator,
+    decimal-separator: decimal-separator,
+    scale: scale,
+    sign: sign,
+    rounding: rounding,
+    negative-zero: negative-zero,
+    negative: negative,
+    compact: compact,
+    prefix: prefix,
+    suffix: suffix,
+    infinity: infinity,
+    ..options,
+  )
+}
+
 // Forwarded options come after `decimals`, and a later named argument wins, so
 // a decimal count is refused rather than quietly turning integers into
 // fractions.
@@ -652,6 +759,7 @@
       hint: "Name several columns as an array, such as (\"units\", \"stock\").",
     )
   }
+  refuse-private("format-integer", options)
   let named = options.named()
   check(
     named.at("decimals", default: auto) == auto and named.at("significant", default: none) == none,
@@ -661,10 +769,10 @@
   )
   // Forwarded options come after `decimals: 0`, and a later named argument wins,
   // so a key that asked for nothing is dropped rather than passed on: `auto`
-  // reaching format-number would resolve to its own two places.
+  // reaching number-directive would resolve to its own two places.
   let forwarded = (:)
   for (key, value) in named {
     if key not in ("decimals", "significant") { forwarded.insert(key, value) }
   }
-  format-number(columns, rows: rows, decimals: 0, unit-place: true, scope: "format-integer", ..forwarded)
+  number-directive(columns, rows: rows, decimals: 0, unit-place: true, scope: "format-integer", ..forwarded)
 }
