@@ -369,8 +369,10 @@
 // `count` units is larger, then renders it. Past the last unit the number grows
 // instead, since inventing a prefix nobody reads helps nobody.
 //
-// `render(index, value)` returns the slots of the signed number in unit `index`.
-#let in-units(value, step, count, group-separator, render) = {
+// `render(index, value)` returns the slots of the signed number in unit `index`,
+// with its digits not grouped. The separator can be content or `none`, so the
+// digits are compared with `step` first and grouped last, as `options` says.
+#let in-units(value, step, count, options, render) = {
   let index = 0
   while calc.abs(value) >= step and index < count - 1 {
     value = value / step
@@ -382,10 +384,11 @@
   // Rounding can carry into the next unit: 999 950 is 999.95 K, and 1000.0 K is
   // a number that the next unit exists to say. The unit is chosen before the
   // rounding that decides this, so it is chosen again afterwards.
-  if index < count - 1 and slots.integer.replace(group-separator, "") == str(step) {
-    return render(index + 1, value / step)
+  if index < count - 1 and slots.integer == str(step) {
+    slots = render(index + 1, value / step)
   }
 
+  slots.integer = group-digits(slots.integer, options.grouping, options.group-separator)
   slots
 }
 
@@ -406,14 +409,14 @@
   number = _scaled(number, value, options)
 
   let render(index, scaled) = {
-    let changes = (scale: 1, exponent: _COMPACT-UNITS.at(index))
+    let changes = (scale: 1, grouping: none, exponent: _COMPACT-UNITS.at(index))
     // A whole value below a thousand has nothing after the point to show.
     if index == 0 and own-places and calc.round(scaled) == scaled { changes.decimals = 0 }
     if unit-place and index > 0 and options.decimals == 0 { changes.decimals = 1 }
     format-value(scaled, options + changes)
   }
 
-  in-units(number, decimal(1000), _COMPACT-UNITS.len(), options.group-separator, render)
+  in-units(number, decimal(1000), _COMPACT-UNITS.len(), options, render)
 }
 
 // `columns` is a required positional argument throughout the format family:

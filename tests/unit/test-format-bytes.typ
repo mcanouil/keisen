@@ -52,6 +52,14 @@
 #assert.eq(slots(format-bytes("size", base: 1000), 999999).integer, "1")
 #assert.eq(slots(format-bytes("size", base: 1000), 999999).suffix, sym.space.nobreak + [MB])
 
+// The separator does not change that, whatever it is.
+#for (separator, large) in (([,], [1] + [,] + [023]), (none, "1023"), (sym.comma, "1" + sym.comma + "023")) {
+  let separated = format-bytes("size", group-separator: separator)
+  assert.eq(slots(separated, 1023).integer, large)
+  assert.eq(slots(separated, 1048575).integer, "1")
+  assert.eq(slots(separated, 1048575).suffix, sym.space.nobreak + [MiB])
+}
+
 // The carry needs a larger unit to carry into; at the top the number grows.
 #assert.eq(slots(format-bytes("size"), calc.pow(1024, 6)).suffix, sym.space.nobreak + [PiB])
 #assert.eq(slots(format-bytes("size"), calc.pow(1024, 6)).integer, "1" + sym.space.thin + "024")

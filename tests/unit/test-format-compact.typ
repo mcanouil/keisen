@@ -28,6 +28,13 @@
 // Past the last unit the number grows.
 #assert.eq(slots(compact, 4.56e16).integer, "45" + sym.space.thin + "600")
 
+// Any group separator works, and a value that rounds to a thousand still moves up.
+#for (separator, large) in (([,], [45] + [,] + [600]), (none, "45600"), (sym.comma, "45" + sym.comma + "600")) {
+  let separated = format-number("amount", compact: true, group-separator: separator)
+  assert.eq(slots(separated, 4.56e16).integer, large)
+  assert.eq(read(separated, 999950), ("1.0", [M], none))
+}
+
 // `scale` applies once, before the unit.
 #assert.eq(read(format-number("amount", compact: true, scale: 1000), 2.5), ("2.5", [K], none))
 

@@ -26,10 +26,10 @@
 
   let render(at, scaled) = format-value(
     scaled,
-    options + (decimals: places(at), suffix: sym.space.nobreak + units.at(at)),
+    options + (decimals: places(at), grouping: none, suffix: sym.space.nobreak + units.at(at)),
   )
 
-  in-units(number, step, units.len(), options.group-separator, render)
+  in-units(number, step, units.len(), options, render)
 }
 
 #let format-bytes(
