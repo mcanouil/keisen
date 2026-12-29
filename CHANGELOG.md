@@ -43,6 +43,7 @@
 - fix: A `scale` that is not a number a decimal holds, or that takes a value past that range, is now a Keisen error that names the formatter. An error for a value of `auto` now ends with `got auto`. (#183)
 - fix: A finite number that is too large for a decimal, or has too many digits for one, is no longer reported as not a finite number. (#183)
 - fix: `format-integer` and `columns-label` now refuse a positional argument, such as a second column name or a dictionary of labels. Before, they ignored it. (#183)
+- fix: A `size` in a style no longer changes a nanoplot, which now stays at the table font size, labels and axis included. A styled cell no longer overprints the next column, and its bars keep the scale of the other rows.
 - docs: The README example defines its data and passes `columns:` to `cells-column-labels`, so it compiles as written. (#150)
 - docs: Each function now has a section in the reference, with its signature and rendered examples. (#167, #168, #169, #170)
 

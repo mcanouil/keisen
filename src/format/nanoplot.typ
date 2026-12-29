@@ -58,14 +58,14 @@
 
 // The cell formatter, built once the column's domain is known. `apply-formats`
 // is what knows it, since it is what holds the column.
-#let nanoplot-cell(options, domain, width) = value => {
+#let nanoplot-cell(options, domain, width, size: 1em) = value => {
   if _readings-of(options.plot.readings, value).len() == 0 { return [] }
-  box(
+  text(size: size, box(
     width: width,
     height: options.height,
     baseline: options.baseline,
     (options.plot.draw)(value, domain: domain, width: width, height: options.height),
-  )
+  ))
 }
 
 #let format-nanoplot(
