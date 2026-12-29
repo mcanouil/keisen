@@ -5,7 +5,7 @@
 ///! keys rather than one per conceivable property: an option nobody sets is a
 ///! maintenance cost with no reader.
 
-#import "../utils/errors.typ": check, check-type, fail-enum, fail-type
+#import "../utils/errors.typ": ALIGNMENT-KIND, FILL-KIND, STROKE-KIND, check, check-type, fail-enum, fail-type
 #import "../format/number.typ": TEXT-TYPES
 
 #let DEFAULTS = (
@@ -128,8 +128,7 @@
   ),
   (
     names: ("row-group-fill", "row-striping-fill", "summary-fill"),
-    types: (color, gradient, tiling, none, auto),
-    expected: "a colour, a gradient, a tiling, none or auto",
+    ..FILL-KIND,
     hint: "Write red, luma(245) or none.",
   ),
   (
@@ -149,14 +148,12 @@
       "grand-summary-border-top",
       "footer-border-top",
     ),
-    types: (stroke, length, color, gradient, tiling, dictionary, none),
-    expected: "a stroke, a length, a colour, a gradient, a tiling, a dictionary or none",
+    ..STROKE-KIND,
     hint: "Write 0.5pt + black or none.",
   ),
   (
     names: ("header-align", "column-labels-align", "footer-align"),
-    types: (alignment, auto),
-    expected: "an alignment or auto",
+    ..ALIGNMENT-KIND,
     hint: "Write start, center or end.",
   ),
   // The theme adds this one to the horizontal alignment of each cell, so it

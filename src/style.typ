@@ -5,7 +5,7 @@
 ///! directives times cells on a table where both grow.
 
 #import "locations.typ": expand
-#import "utils/errors.typ": check, check-type, fail, fail-enum, fail-type
+#import "utils/errors.typ": ALIGNMENT-KIND, FILL-KIND, STROKE-KIND, check, check-type, fail, fail-enum, fail-type
 
 // The types that a cell takes for each property, in words, and how to write one.
 // It stands outside `style`, whose parameters shadow the type `stroke`.
@@ -18,18 +18,15 @@
     hint: "Write text: (weight: \"bold\").",
   ),
   fill: (
-    types: (color, gradient, tiling, none, auto),
-    expected: "a colour, a gradient, a tiling, none or auto",
+    ..FILL-KIND,
     hint: "Write fill: aqua or fill: rgb(\"#08519c\").",
   ),
   stroke: (
-    types: (length, color, gradient, tiling, stroke, dictionary, none),
-    expected: "a length, a colour, a gradient, a tiling, a stroke, a dictionary or none",
+    ..STROKE-KIND,
     hint: "Write stroke: 1pt + black.",
   ),
   align: (
-    types: (alignment, auto),
-    expected: "an alignment or auto",
+    ..ALIGNMENT-KIND,
     hint: "Write align: center + horizon.",
   ),
   inset: (
