@@ -58,6 +58,8 @@
 - fix: `table-style` now refuses an unknown property, such as `fil`, which it ignored before. A `text` of `none`, or a paint and size given by position, no longer fails on a label or when two styles meet. (#189)
 - fix: A nanoplot is now drawn in the text of the table and keeps only the colour of a style, also in the stub or a combined column. A weight, a font or a `show table.cell` text rule no longer reaches it, so every row of a column keeps one scale, and a bar label in a bold row is plain. (#190)
 - fix: When two `format-nanoplot` calls give one column widths in `em` and `pt`, the column now fits the wider plot in either order. Before, the wider plot could overprint the next column. (#191)
+- fix: `columns-width`, `columns-align`, `columns-combine` and `data-colour` now name themselves and the argument when a width, `alignment`, `hide-sources`, `palette`, `missing` or `reverse` has the wrong type. Before, most of these failed with a Typst error. (#192)
+- fix: `table-spanner` now refuses a `level` of 0 or less, which used to compile. (#192)
 - docs: The README example defines its data and passes `columns:` to `cells-column-labels`, so it compiles as written. (#150)
 - docs: Each function now has a section in the reference, with its signature and rendered examples. (#167, #168, #169, #170)
 

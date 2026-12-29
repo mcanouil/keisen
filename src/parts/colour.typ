@@ -4,7 +4,7 @@
 #import "../format/apply.typ": matches-row
 #import "../format/number.typ": reading-of
 #import "../utils/colour.typ": fraction-of, readable-on, resolve-colour, sample-palette
-#import "../utils/errors.typ": check, column-name, fail
+#import "../utils/errors.typ": check, check-type, column-name, fail
 
 // `palette` is a positional argument for the same reason `columns` is on the
 // format family: a positional parameter cannot carry a default.
@@ -17,11 +17,34 @@
   missing: none,
   reverse: false,
 ) = {
-  let stops = (if type(palette) == array { palette } else { (palette,) }).map(stop => resolve-colour(
-    stop,
+  check-type("data-colour", "reverse", reverse, bool, "true or false")
+  let listed = type(palette) == array
+  let items = if listed { palette } else { (palette,) }
+  // A gradient or a tiling paints text. A fill cannot take one, since the text
+  // colour is read off the fill. An unknown target is reported with the table.
+  let paints = if target == "fill" { () } else { (gradient, tiling) }
+  // Typst mixes two or more items, so one of them may be a gradient stop, such
+  // as (red, 0%), and none may be a paint.
+  let item-types = (color, str) + if items.len() == 1 { paints } else { (array,) }
+  for item in items {
+    check-type(
+      "data-colour",
+      if listed { "each palette item" } else { "palette" },
+      item,
+      item-types,
+      if listed { "a colour or a hex string" } else { "a colour, a hex string or an array of them" },
+      hint: "Write red, \"#08519c\" or (white, red).",
+    )
+  }
+  check-type(
     "data-colour",
-    "palette",
-  ))
+    "missing",
+    missing,
+    (color, str, none) + paints,
+    "a colour, a hex string or none",
+    hint: "Write gray or \"#cccccc\".",
+  )
+  let stops = items.map(stop => resolve-colour(stop, "data-colour", "palette"))
   check(
     stops.len() > 0,
     "data-colour",

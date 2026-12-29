@@ -1,6 +1,6 @@
 ///! Column labels, order, and visibility.
 
-#import "../utils/errors.typ": check-content, fail
+#import "../utils/errors.typ": ALIGNMENT-KIND, check-content, check-type, column-name, fail
 
 // Named arguments read as the columns they label: columns-label(mass: [Mass]).
 #let columns-label(..pairs) = {
@@ -51,10 +51,25 @@
 
 // Widths are given per column; anything unnamed sizes itself. A fraction is
 // resolved by Typst against the table's own width.
-#let columns-width(widths) = (
-  kind: "width",
-  widths: widths,
-)
+#let columns-width(widths) = {
+  // A value that is not a dictionary names no column, and the fold reports it.
+  if type(widths) == dictionary {
+    for (name, width) in widths {
+      check-type(
+        "columns-width",
+        "the width of " + column-name(name),
+        width,
+        (length, ratio, relative, fraction, auto),
+        "a length, a ratio, a fraction or auto",
+        hint: "Write 2cm, 20% or 1fr.",
+      )
+    }
+  }
+  (
+    kind: "width",
+    widths: widths,
+  )
+}
 
 // One column built from several. `pattern` takes one argument per source, in
 // `from` order, and receives their formatted content: the combine stage sits
@@ -66,6 +81,7 @@
 // they stay readable by predicates and formatters.
 #let columns-combine(into, from, pattern, label: auto, hide-sources: true, align: true) = {
   check-content("columns-combine", "label", label, allow-auto: true)
+  check-type("columns-combine", "hide-sources", hide-sources, bool, "true or false")
   (
     kind: "combine",
     into: into,
@@ -79,8 +95,18 @@
 
 // Alignment may be direction-relative (start, end) or absolute; the default is
 // inferred per column from the data.
-#let columns-align(alignment, columns: auto) = (
-  kind: "align",
-  alignment: alignment,
-  columns: columns,
-)
+#let columns-align(alignment, columns: auto) = {
+  check-type(
+    "columns-align",
+    "alignment",
+    alignment,
+    ALIGNMENT-KIND.types,
+    ALIGNMENT-KIND.expected,
+    hint: "Write left, center or right.",
+  )
+  (
+    kind: "align",
+    alignment: alignment,
+    columns: columns,
+  )
+}
