@@ -77,3 +77,73 @@
   query(<probe>).map(entry => entry.value),
   ((stroke: none, tracking: 0pt, number-width: auto),),
 )
+
+// "pnum" changes the width of a digit in the default font, "kern" and "liga" are
+// on unless something turns them off.
+#let features = (
+  ("pnum",),
+  (pnum: 1, smcp: 1),
+  (kern: 0, liga: 0),
+)
+
+#let measured = (
+  kind: "nanoplot-renderer",
+  draw: (value, domain: none, width: none, height: none) => context [#metadata(
+      measure([AVAVA Ty ffl 8011]).width,
+    )<sample>],
+  readings: value => value,
+  axis: none,
+)
+
+#let featured(data, plot) = display-table(
+  data,
+  plot,
+  ..features.enumerate().map(((row, given)) => table-style(
+    style(text: (features: given)),
+    locations: cells-body(columns: plot.columns, rows: row + 1),
+  )),
+)
+
+#bars("features", featured(data, plot))
+
+#let trends = (trend: ((1, 2),) * 4)
+#let check-samples(body) = [
+  #body
+  #context {
+    let widths = query(selector(<sample>).before(here())).slice(-4).map(entry => entry.value)
+    assert.eq(widths, (widths.first(),) * 4, message: "samples: " + repr(widths))
+  }
+]
+
+#check-samples(featured(trends, format-nanoplot("trend", plot: measured)))
+#[
+  #set text(features: (smcp: 1, kern: 0))
+  #check-samples(featured(trends, format-nanoplot("trend", plot: measured)))
+]
+#[
+  #set text(kerning: false, ligatures: false, number-width: "proportional")
+  #check-samples(display-table(
+    trends,
+    format-nanoplot("trend", plot: measured),
+    table-style(
+      style(text: (features: (kern: 1, liga: 1, pnum: 0, tnum: 1))),
+      locations: cells-body(rows: 1),
+    ),
+  ))
+]
+#[
+  #set text(stylistic-set: 2, alternates: true, number-type: "old-style")
+  #check-samples(display-table(
+    trends,
+    format-nanoplot("trend", plot: measured),
+    table-style(
+      style(text: (features: ("ss01", "ss02", "salt", "zero", "frac", "onum"))),
+      locations: cells-body(rows: 1),
+    ),
+  ))
+]
+
+#context {
+  let widths = query(<features>).map(entry => entry.value.width)
+  assert.eq(widths, (widths.first(),) * 4, message: "features tracks: " + repr(widths))
+}

@@ -92,11 +92,54 @@
   features: text.features,
 )
 
+// The OpenType features that are on until something turns them off and that no
+// parameter of `text` sets.
+#let _DEFAULT-FEATURES = ("abvm", "blwm", "calt", "ccmp", "curs", "dist", "locl", "mark", "mkmk", "rclt", "rlig", "rvrn")
+
+// What the parameters of `text` give a feature that `features` does not name.
+#let _feature-value(tag, table) = {
+  let set-number = tag in ("ss01", "ss02", "ss03", "ss04", "ss05", "ss06", "ss07", "ss08", "ss09", "ss10",
+    "ss11", "ss12", "ss13", "ss14", "ss15", "ss16", "ss17", "ss18", "ss19", "ss20")
+  if set-number {
+    let sets = if type(table.stylistic-set) == array { table.stylistic-set } else { (table.stylistic-set,) }
+    return int(int(tag.slice(2)) in sets)
+  }
+  if tag == "salt" { return int(table.alternates) }
+  let on = (
+    kern: table.kerning,
+    liga: table.ligatures,
+    clig: table.ligatures,
+    dlig: table.discretionary-ligatures,
+    hlig: table.historical-ligatures,
+    lnum: table.number-type == "lining",
+    onum: table.number-type == "old-style",
+    pnum: table.number-width == "proportional",
+    tnum: table.number-width == "tabular",
+    zero: table.slashed-zero,
+    frac: table.fractions,
+  )
+  int(on.at(tag, default: tag in _DEFAULT-FEATURES))
+}
+
+// `body` in the text of the table. Typst merges `features` down the style chain
+// and cannot clear it, so each feature that reaches this point and that the table
+// does not name is set back by name.
+#let in-table-text(table, body) = {
+  if table == (:) { return body }
+  context {
+    let features = (:)
+    for tag in text.features.keys() {
+      features.insert(tag, _feature-value(tag, table))
+    }
+    text(..table + (features: features + table.features), body)
+  }
+}
+
 // The cell formatter, built once the column's domain is known. `apply-formats`
 // is what knows it, since it is what holds the column.
 #let nanoplot-cell(options, domain, width, plot-text: (:)) = value => {
   if _readings-of(options.plot.readings, value).len() == 0 { return [] }
-  text(..plot-text, box(
+  in-table-text(plot-text, box(
     width: width,
     height: options.height,
     baseline: options.baseline,

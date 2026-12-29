@@ -8,7 +8,7 @@
 
 #import "../format/align.typ": align-slots
 #import "../format/apply.typ": column-axes, matches-column, nanoplot-directives, nanoplot-track, widest-nanoplot
-#import "../format/nanoplot.typ": table-text
+#import "../format/nanoplot.typ": in-table-text, table-text
 #import "../parts/colour.typ": colour-styles
 #import "../parts/marks.typ": assign-marks, footer-notes, marks-for
 #import "../parts/summaries.typ": has-leading-column, summary-values
@@ -318,7 +318,7 @@
     if has-leading-column { out.push(table.cell([])) }
     for (position, pair) in axes.enumerate() {
       let drawn = pair.at(side)
-      let body = if drawn == none [] else { text(..plot-text, drawn) }
+      let body = if drawn == none [] else { in-table-text(plot-text, drawn) }
       out.push(table.cell(align: alignments.at(position), body))
     }
     out
