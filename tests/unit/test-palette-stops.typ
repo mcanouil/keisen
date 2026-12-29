@@ -3,6 +3,8 @@
 
 #import "../../src/data.typ": normalise
 #import "../../src/parts/colour.typ": colour-styles, data-colour
+#import "../../src/spec.typ": build-spec
+#import "../../src/spec/serialised.typ": resolve-serialised
 
 // The colours that `data-colour` gives to the fractions of a domain of 0 to 1.
 #let sampled(palette, fractions) = colour-styles(
@@ -65,6 +67,20 @@
 #assert.eq(
   sampled(((white, 0%), (red, 50%), (blue, 50%), (black, 100%)), (0.25, 0.75)),
   (pairwise((white, red), 0.5), pairwise((blue, black), 0.5)),
+)
+
+// A specification writes a stop as a pair of strings, with any number of stops.
+#let written = resolve-serialised(
+  (
+    kind: "display-table",
+    data: (x: (1, 2)),
+    colours: ((palette: (("#ffffff", "0%"), ("#ff4136", "20%"), ("#0074d9", "100%")), columns: "x"),),
+  ),
+  build-spec,
+)
+#assert.eq(
+  written.colours.first().palette,
+  ((rgb("#ffffff"), 0%), (rgb("#ff4136"), 20%), (rgb("#0074d9"), 100%)),
 )
 
 // --- the stops of a Typst gradient are a palette ---

@@ -152,7 +152,8 @@ Its `columns` is a name, an array of names, or `null` for every column.
 JSON writes no predicate, so an array is the only way a generator names several columns, and every name in it is held to the table: one the table does not carry is reported rather than skipped.
 The `pattern` of `format-date` is a Typst pattern string, or `"auto"`.
 A colour is a hex string, wherever one is wanted: a palette stop, a fill, a text fill, or the colour a missing value takes.
-In a palette of two colours, both stops can also be pairs of a colour and a percentage, which must be 0% and 100%: `[["#ffffff", "0%"], ["#08519c", "100%"]]`.
+A stop of a palette can also be a pair of a colour and a percentage, such as `[["#ffffff", "0%"], ["#ff4136", "20%"], ["#08519c", "100%"]]`.
+Give a percentage to every stop or to none, from `0%` to `100%` in order, as for [`data-colour`](locations.qmd#data-colour).
 The `dash` of a stroke or a border is a name such as `"dashed"`, or an array of lengths and `"dot"`, such as `["4pt", "2pt"]`.
 JSON has no form for an array of insets: write one length, or a dictionary of sides.
 
