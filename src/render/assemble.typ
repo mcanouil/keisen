@@ -64,6 +64,16 @@
   body + _mark(marks)
 }
 
+// A mark starts a new line after a block, such as an image, so such a value is
+// boxed to keep the mark beside it. Content does not say whether it is a block,
+// so this measures whether the mark adds a line.
+#let _inline(body, marks) = {
+  if marks.len() == 0 { return body }
+  let alone = measure(body).height
+  let added = measure(body + _mark(marks)).height - alone
+  if alone > 0pt and added > measure(_mark(marks)).height / 2 { box(body) } else { body }
+}
+
 // The languages that Typst writes right to left when `dir` is `auto`.
 #let _RIGHT-TO-LEFT = ("ar", "dv", "fa", "he", "ks", "pa", "ps", "sd", "ug", "ur", "yi")
 
@@ -229,7 +239,8 @@
 
   // A cell of a column: its marks, then what they leave of the column's room.
   let in-column(body, part, row, column) = {
-    let out = _marked(body, marks-for(footnotes, part, row, column))
+    let marks = marks-for(footnotes, part, row, column)
+    let out = _marked(_inline(body, marks), marks)
     let room = if column == none { stub-room } else { column-rooms.at(column) }
     if room == 0pt { return out }
     let rest = room - _mark-width(footnotes, index, part, row, column)

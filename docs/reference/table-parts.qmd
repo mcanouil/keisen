@@ -238,6 +238,9 @@ A column that is not aligned at the start keeps room for its widest mark, so a m
 A cell that `table-style` aligns at the end of a start-aligned column gets no room.
 A `show` rule that changes the text size of a cell can make the room a little too small or too large.
 
+On a value that is a block, such as an image, the mark sits beside the block.
+A block that fills the width of its column leaves no space, so the mark goes below it.
+
 | Argument | Default | Meaning |
 | --- | --- | --- |
 | `note` | | The content of the note. With `none`, the footer has no row for this note, and no cell gets a mark. |
