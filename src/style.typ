@@ -5,7 +5,49 @@
 ///! directives times cells on a table where both grow.
 
 #import "locations.typ": expand
-#import "utils/errors.typ": fail, fail-type
+#import "utils/errors.typ": check-type, fail, fail-type
+
+// The types that a cell takes for each property, in words, and how to write one.
+// It stands outside `style`, whose parameters shadow the type `stroke`.
+// `text` is spread into a call of `text`, so arguments and an array pass too.
+#let _property-types = (
+  text: (
+    types: (dictionary, arguments, array, none),
+    expected: "a dictionary of text settings",
+    hint: "Write text: (weight: \"bold\").",
+  ),
+  fill: (
+    types: (color, gradient, tiling, none, auto),
+    expected: "a colour, a gradient, a tiling, none or auto",
+    hint: "Write fill: aqua or fill: rgb(\"#08519c\").",
+  ),
+  stroke: (
+    types: (length, color, gradient, tiling, stroke, dictionary, none),
+    expected: "a length, a colour, a gradient, a tiling, a stroke, a dictionary or none",
+    hint: "Write stroke: 1pt + black.",
+  ),
+  align: (
+    types: (alignment, auto),
+    expected: "an alignment or auto",
+    hint: "Write align: center + horizon.",
+  ),
+  inset: (
+    types: (length, ratio, relative, dictionary, auto),
+    expected: "a length, a ratio, a dictionary of sides or auto",
+    hint: "Write inset: 4pt or inset: (x: 4pt).",
+  ),
+)
+
+#let STYLE-PROPERTIES = _property-types.keys()
+
+// Types only: Typst judges the keys of a `text`, `stroke` or `inset` dictionary.
+#let _check-properties(scope, properties) = {
+  for (name, (types, expected, hint)) in _property-types {
+    if name in properties {
+      check-type(scope, name, properties.at(name), types, expected, hint: hint)
+    }
+  }
+}
 
 // Only the properties that are set appear, so a merge of a later style over an
 // earlier one keeps the other properties.
@@ -16,10 +58,9 @@
   if stroke != none { out.insert("stroke", stroke) }
   if align != none { out.insert("align", align) }
   if inset != none { out.insert("inset", inset) }
+  _check-properties("style", out)
   out
 }
-
-#let STYLE-PROPERTIES = ("text", "fill", "stroke", "align", "inset")
 
 #let table-style(properties, locations: none) = {
   if type(properties) != dictionary {
@@ -31,6 +72,7 @@
       hint: "Write table-style(style(fill: aqua)).",
     )
   }
+  _check-properties("table-style", properties)
   (
     kind: "style",
     style: properties,
