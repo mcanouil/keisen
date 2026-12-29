@@ -39,6 +39,7 @@ Doc-only: this file documents names already in the code, it does not change any.
 | compound cell | a split combined cell | `(kind: "compound", pieces, base, full, real)`: value and glue pieces, the pieces of a row that has every value, whether this row is one, and the pattern's own output to fall back on. |
 | full row | combined row with every value | A row whose pieces are those of `base`; a row that lacks a value is not full, and its glue never widens the column. |
 | selector | column, row, or group filter | `auto`, a name, an array, or a one-argument predicate. |
+| option kind | the values that a table option takes | A row of `_KINDS` in `src/theme/options.typ`. Its `kind` names a value that JSON cannot write, and `OPTION-READERS` in `src/spec/serialised.typ` decodes it. |
 | renderer | nanoplot renderer | A dictionary `(kind: "nanoplot-renderer", draw, readings, axis)`, with an optional `ink-end`; `nanoplot-line()` and its siblings build one. |
 | ink end | where the ink of a plot stops | What the optional `ink-end` of a renderer returns, as a length from the left edge of the plot. A footnote mark sits there; without the key, at the right edge. |
 | readings | numbers in a cell value | What a renderer's `readings` function returns; the column's shared domain spans them. `reading-of` gives the number of one value, and alignment and `data-colour` read through it too. |

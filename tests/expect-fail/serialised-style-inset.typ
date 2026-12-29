@@ -2,7 +2,7 @@
 // package does not carry is reported here rather than inside the renderer.
 // expect: display-table: not an inset
 // expect: got "4px".
-// expect: Write a number and one of pt, mm, cm, in, em, fr, %, or "auto".
+// expect: Write a number and one of pt, mm, cm, in, em, or "auto".
 
 #import "../../src/spec.typ": build-spec
 #import "../../src/spec/serialised.typ": resolve-serialised

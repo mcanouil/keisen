@@ -3,7 +3,7 @@
 // reported as a thickness.
 // expect: display-table: not a thickness
 // expect: got "2px".
-// expect: Write a number and one of pt, mm, cm, in, em, fr, %, or "auto".
+// expect: Write a number and one of pt, mm, cm, in, em, or a colour such as "#08519c".
 
 #import "../../src/spec.typ": build-spec
 #import "../../src/spec/serialised.typ": resolve-serialised

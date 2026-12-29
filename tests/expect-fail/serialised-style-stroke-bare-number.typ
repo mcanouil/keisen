@@ -2,7 +2,7 @@
 // given one nobody wrote, exactly as a bare column width is.
 // expect: display-table: a thickness needs a unit
 // expect: got 2.
-// expect: Write it as a string, for example "2cm" or "1fr".
+// expect: Write it as a string, for example "2cm" or "0.5em".
 
 #import "../../src/spec.typ": build-spec
 #import "../../src/spec/serialised.typ": resolve-serialised
