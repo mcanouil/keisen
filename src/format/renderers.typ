@@ -84,7 +84,6 @@
 #let _canvas(series, domain, width, height, draw) = {
   let numbers = values-of(series)
   if numbers.len() == 0 { return box(width: width, height: height) }
-  // `format-nanoplot` takes `auto` for other renderers, and cannot tell these apart.
   check(
     height != auto,
     "format-nanoplot",
