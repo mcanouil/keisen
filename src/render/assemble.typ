@@ -7,7 +7,8 @@
 ///! alignment, and strokes are decided.
 
 #import "../format/align.typ": align-slots
-#import "../format/apply.typ": column-axes, draws-nanoplot, matches-column, nanoplot-directives, nanoplot-track, widest-nanoplot
+#import "../format/apply.typ": column-axes, matches-column, nanoplot-directives, nanoplot-track, widest-nanoplot
+#import "../format/nanoplot.typ": table-text
 #import "../parts/colour.typ": colour-styles
 #import "../parts/marks.typ": assign-marks, footer-notes, marks-for
 #import "../parts/summaries.typ": has-leading-column, summary-values
@@ -51,17 +52,6 @@
 // code.
 #let _text-of(value) = if type(value) in NUMBER-TYPES { [#value] } else { value }
 
-// A plot cell keeps only the colour of a text style. A plot measures its labels
-// with the text of its cell, so a weight or a font on one row would change the
-// track of that row alone, and the column would lose its shared scale.
-#let _colour-only(properties) = {
-  if "text" not in properties { return properties }
-  let out = properties
-  let style = out.remove("text")
-  if "fill" in style { out.insert("text", (fill: style.fill)) }
-  out
-}
-
 // A mark rides above the value, after any substitution, so it survives whatever
 // the cell turned out to be.
 #let _marked(body, marks) = {
@@ -86,14 +76,14 @@
   // emits and the header the plan described cannot come from different calls.
   let (rows: plan, spanners: levels) = build-plan(spec, axes: axes)
   let indices = range(names.len())
-  let plot-size = 1em.to-absolute()
-  let cells = column-cells(spec, plot-size: plot-size)
+  let plot-text = table-text()
+  let cells = column-cells(spec, plot-text: plot-text)
   let footnotes = assign-marks(spec)
   let summaries = summary-values(spec)
 
   // The stub goes through the same formatting pipeline as every other column,
   // so a format directive naming the row-name column takes effect there too.
-  let stub-content = stub-cells(spec, plot-size: plot-size)
+  let stub-content = stub-cells(spec, plot-text: plot-text)
   let depths = stub-depths(spec)
 
   let full(body) = table.cell(colspan: width, body)
@@ -328,7 +318,7 @@
     if has-leading-column { out.push(table.cell([])) }
     for (position, pair) in axes.enumerate() {
       let drawn = pair.at(side)
-      let body = if drawn == none [] else { text(size: plot-size, drawn) }
+      let body = if drawn == none [] else { text(..plot-text, drawn) }
       out.push(table.cell(align: alignments.at(position), body))
     }
     out
@@ -391,7 +381,6 @@
       for position in indices {
         let name = names.at(position)
         let properties = style-for(index, PARTS.body, entry.source, name)
-        if draws-nanoplot(spec, name, spec.data.at(entry.source)) { properties = _colour-only(properties) }
         let metric = metrics.at(position)
         rows.push(_cell(
           properties,

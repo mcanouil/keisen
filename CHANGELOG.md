@@ -56,7 +56,7 @@
 - fix: A wrong type in an option that the table does not use, such as `stub-indent-step: "x"` with no indented row, is now an error. Before, the table compiled and ignored it. (#188)
 - fix: A `style` property of the wrong type, such as `fill: "red"` or `align: "left"`, is now reported by `style` or `table-style` in a Keisen error that shows what to write. (#189)
 - fix: `table-style` now refuses an unknown property, such as `fil`, which it ignored before. A `text` of `none`, or a paint and size given by position, no longer fails on a label or when two styles meet. (#189)
-- fix: On a nanoplot cell, a text style now keeps only its colour, so the label of a bar in a bold row is plain. A weight or a font no longer changes the length of the bars in one row.
+- fix: A nanoplot is now drawn in the text of the table and keeps only the colour of a style, also in the stub or a combined column. A weight or a font no longer changes the length of the bars in one row, and the label of a bar in a bold row is plain.
 - docs: The README example defines its data and passes `columns:` to `cells-column-labels`, so it compiles as written. (#150)
 - docs: Each function now has a section in the reference, with its signature and rendered examples. (#167, #168, #169, #170)
 

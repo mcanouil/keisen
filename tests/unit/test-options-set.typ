@@ -175,6 +175,7 @@
   source("test-nanoplot.typ"),
   source("test-nanoplot-width.typ"),
   source("test-nanoplot-font-size.typ"),
+  source("test-nanoplot-text-style.typ"),
   source("test-nanoplot-axis.typ"),
   source("test-numeric-strings.typ"),
   source("test-options-kinds.typ"),

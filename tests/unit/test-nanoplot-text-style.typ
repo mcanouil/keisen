@@ -1,49 +1,79 @@
-// A text style keeps only its colour on a plot cell, so a weight or a font does
-// not change the room a plot gives its labels, and every row of a column keeps
-// one track.
+// A plot is drawn in the table's text and keeps only the colour of a style,
+// wherever it sits, so a weight or a font does not change the room a plot gives
+// its labels, and every row of a column keeps one track.
 
 #import "/lib.typ": *
 
-#let styled(row, ..text) = table-style(
-  style(text: text.named()),
-  locations: cells-body(columns: "share", rows: row),
+#let styles = (
+  (weight: "bold"),
+  (font: "DejaVu Sans Mono"),
+  (weight: "bold", font: "DejaVu Sans Mono", fill: red, size: 16pt),
 )
 
 // Every row holds the high of the domain, so each bar is as wide as its track.
-#[
-  #show rect: it => [#metadata((width: it.width, fill: it.fill))<bar>#it]
-  #display-table(
-    (name: ("a", "b", "c", "d"), share: (80, 80, 80, 80)),
-    format-nanoplot("share", plot: nanoplot-value-bar(), width: 6em),
-    styled(1, weight: "bold"),
-    styled(2, font: "DejaVu Sans Mono"),
-    styled(3, weight: "bold", font: "DejaVu Sans Mono", fill: red, size: 16pt),
-  )
+#let data = (name: ("a", "b", "c", "d"), share: (80, 80, 80, 80))
+#let plot = format-nanoplot("share", plot: nanoplot-value-bar(), width: 6em)
+
+#let bars(key, body) = [
+  #show rect: it => [#metadata((width: it.width, fill: it.fill))#label(key)#it]
+  #body
 ]
 
-#context {
-  let bars = query(<bar>).map(entry => entry.value)
-  assert.eq(bars.len(), 4)
-  for bar in bars {
-    assert.eq(bar.width, bars.first().width, message: "tracks: " + repr(bars.map(bar => bar.width)))
-  }
-  assert.eq(bars.at(3).fill, red)
+#let styled(location) = {
+  styles.enumerate().map(((row, text)) => table-style(style(text: text), locations: location(row + 1)))
 }
 
-// A cell of the same column that draws no plot keeps the whole style, whether a
-// formatter or a substitution gave its text.
-#let seen(key) = context [#metadata(text.weight)#label(key)]
+#bars("body", display-table(data, plot, ..styled(row => cells-body(columns: "share", rows: row))))
+#bars("stub", display-table(data, table-stub(rowname: "share"), plot, ..styled(row => cells-stub(rows: row))))
+#bars("stub-weight", display-table(data, table-stub(rowname: "share"), plot, table-options(stub-weight: "bold")))
 
-#display-table(
-  (name: ("a", "b", "c"), share: (80, 40, none)),
-  format-nanoplot("share", rows: row => row.name == "a", plot: nanoplot-value-bar()),
-  format("share", rows: row => row.name == "b", _ => seen("formatted")),
-  substitute-missing("share", replacement: seen("substituted")),
-  table-style(style(text: (weight: "bold")), locations: cells-body(columns: "share")),
+#let beside = context [#metadata(text.weight)<beside>x]
+#bars("combined", display-table(
+  data,
+  plot,
+  columns-combine("name", ("name", "share"), (name, share) => [#beside #share]),
+  ..styled(row => cells-body(columns: "name", rows: row)),
+))
+
+#bars("shown", {
+  show table.cell.where(y: 2): set text(weight: "bold", font: "DejaVu Sans Mono")
+  display-table(data, plot)
+})
+
+#context {
+  let plain = query(<body>).first().value.width
+  for key in ("body", "stub", "stub-weight", "combined", "shown") {
+    let widths = query(label(key)).map(entry => entry.value.width)
+    assert.eq(widths, (plain,) * 4, message: key + " tracks: " + repr(widths))
+  }
+  for key in ("body", "stub", "combined") {
+    assert.eq(query(label(key)).last().value.fill, red, message: key)
+  }
+  let weights = query(<beside>).map(entry => entry.value)
+  assert.eq(weights, ("regular", "bold", "regular", "bold"))
+}
+
+#let probe = (
+  kind: "nanoplot-renderer",
+  draw: (value, domain: none, width: none, height: none) => context [#metadata((
+      stroke: text.stroke,
+      tracking: text.tracking,
+      number-width: text.number-width,
+    ))<probe>],
+  readings: value => value,
+  axis: none,
 )
 
-#context {
-  for key in ("formatted", "substituted") {
-    assert.eq(query(label(key)).map(entry => entry.value), ("bold",), message: key)
-  }
-}
+#display-table(
+  (trend: ((1, 2),)),
+  format-nanoplot("trend", plot: probe),
+  table-style(
+    style(text: (stroke: 1pt, tracking: 2pt, number-width: "tabular")),
+    locations: cells-body(),
+  ),
+)
+
+#context assert.eq(
+  query(<probe>).map(entry => entry.value),
+  ((stroke: none, tracking: 0pt, number-width: auto),),
+)

@@ -56,11 +56,47 @@
   (calc.min(..numbers), calc.max(..numbers))
 }
 
+// Every parameter of `text` but `fill`, read from the table, so that a style on a
+// cell gives a plot its colour only.
+#let table-text() = (
+  font: text.font,
+  fallback: text.fallback,
+  style: text.style,
+  weight: text.weight,
+  stretch: text.stretch,
+  size: 1em.to-absolute(),
+  stroke: text.stroke,
+  tracking: text.tracking,
+  spacing: text.spacing,
+  cjk-latin-spacing: text.cjk-latin-spacing,
+  baseline: text.baseline,
+  overhang: text.overhang,
+  top-edge: text.top-edge,
+  bottom-edge: text.bottom-edge,
+  lang: text.lang,
+  region: text.region,
+  script: text.script,
+  dir: text.dir,
+  hyphenate: text.hyphenate,
+  costs: text.costs,
+  kerning: text.kerning,
+  alternates: text.alternates,
+  stylistic-set: text.stylistic-set,
+  ligatures: text.ligatures,
+  discretionary-ligatures: text.discretionary-ligatures,
+  historical-ligatures: text.historical-ligatures,
+  number-type: text.number-type,
+  number-width: text.number-width,
+  slashed-zero: text.slashed-zero,
+  fractions: text.fractions,
+  features: text.features,
+)
+
 // The cell formatter, built once the column's domain is known. `apply-formats`
 // is what knows it, since it is what holds the column.
-#let nanoplot-cell(options, domain, width, size: 1em) = value => {
+#let nanoplot-cell(options, domain, width, plot-text: (:)) = value => {
   if _readings-of(options.plot.readings, value).len() == 0 { return [] }
-  text(size: size, box(
+  text(..plot-text, box(
     width: width,
     height: options.height,
     baseline: options.baseline,
