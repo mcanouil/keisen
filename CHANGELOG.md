@@ -55,6 +55,7 @@
 - fix: `table-options` and themes now check the type of each value, and report a wrong one with a Keisen error that names the option. (#188)
 - fix: A wrong type in an option that the table does not use, such as `stub-indent-step: "x"` with no indented row, is now an error. Before, the table compiled and ignored it. (#188)
 - fix: A `style` property of the wrong type, such as `fill: "red"` or `align: "left"`, is now reported by `style` or `table-style` in a Keisen error that shows what to write.
+- fix: `table-style` now refuses an unknown property, such as `fil`, which it ignored before. A `text` of `none`, or a paint and size given by position, no longer fails on a label or when two styles meet.
 - docs: The README example defines its data and passes `columns:` to `cells-column-labels`, so it compiles as written. (#150)
 - docs: Each function now has a section in the reference, with its signature and rendered examples. (#167, #168, #169, #170)
 

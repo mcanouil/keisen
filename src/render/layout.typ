@@ -231,7 +231,8 @@
 // The `text` settings that keisen gives a label, less those that the style of
 // its cell sets. The style is outside the label, so a setting kept here wins.
 #let label-settings(properties, ..settings) = {
-  let styled = properties.at("text", default: (:))
+  // A serialised `"text": null` arrives as `none`, which sets nothing.
+  let styled = (:) + properties.at("text", default: none)
   settings.named().pairs().filter(((key, _)) => key not in styled).to-dict()
 }
 

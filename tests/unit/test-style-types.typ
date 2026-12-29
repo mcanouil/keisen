@@ -2,7 +2,7 @@
 // cell takes must still build and render.
 
 #import "../../lib.typ" as keisen
-#import "../../lib.typ": cells-body, cells-column-labels, display-table, style, table-style
+#import "../../lib.typ": cells-body, cells-column-labels, cells-stub, display-table, style, table-style
 
 #set page(width: auto, height: auto, margin: 0.5cm)
 
@@ -56,3 +56,40 @@
   (data, directives, theme) => directives,
 ).first().style
 #assert.eq(table-style(serialised).style, serialised)
+
+// --- `text` has one shape after `table-style` ---
+
+#let normalised(value) = table-style((text: value), locations: cells-body()).style
+
+#assert.eq(normalised(none), (:))
+#assert.eq(normalised(()), (text: (:)))
+#assert.eq(normalised(arguments()), (text: (:)))
+#assert.eq(normalised(arguments(weight: "bold")), (text: (weight: "bold")))
+// A positional argument of `text` is its fill or its size.
+#assert.eq(normalised((red, 8pt)), (text: (fill: red, size: 8pt)))
+// A gradient and a tiling do not equal themselves, so their `repr` is compared.
+#assert.eq(repr(normalised((fade,))), repr((text: (fill: fade))))
+#assert.eq(repr(normalised((paint,))), repr((text: (fill: paint))))
+#assert.eq(normalised(arguments(8pt, weight: "bold")), (text: (weight: "bold", size: 8pt)))
+#assert.eq(style(text: (red,)), (text: (fill: red)))
+
+// So it renders on a label too, and merges with a later dictionary.
+#for value in (none, (), (red,), arguments(size: 8pt)) {
+  display-table(
+    (name: ("a",), units: (5,)),
+    keisen.table-stub(rowname: "name"),
+    table-style((text: value), locations: (cells-stub(), cells-column-labels(), cells-body())),
+    table-style(style(text: (weight: "bold")), locations: (cells-stub(), cells-body())),
+  )
+}
+
+// A serialised `"text": null` does not pass through `table-style`.
+#display-table(spec: (
+  kind: "display-table",
+  data: (name: ("a",), units: (5,)),
+  stub: (rowname: "name"),
+  styles: (
+    (style: (text: none), part: "stub"),
+    (style: (text: none), part: "column-labels"),
+  ),
+))
