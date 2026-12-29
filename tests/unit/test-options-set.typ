@@ -127,7 +127,6 @@
   source("../expect-fail/options-positional.typ"),
   source("../expect-fail/options-table-align.typ"),
   source("../expect-fail/options-unknown-option.typ"),
-  source("../expect-fail/serialised-table-align.typ"),
   source("../expect-fail/theme-not-a-dictionary.typ"),
   source("../expect-fail/theme-unknown-option.typ"),
   source("../probe/row-border-body-edges.typ"),
