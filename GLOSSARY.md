@@ -39,7 +39,8 @@ Doc-only: this file documents names already in the code, it does not change any.
 | compound cell | a split combined cell | `(kind: "compound", pieces, base, full, real)`: value and glue pieces, the pieces of a row that has every value, whether this row is one, and the pattern's own output to fall back on. |
 | full row | combined row with every value | A row whose pieces are those of `base`; a row that lacks a value is not full, and its glue never widens the column. |
 | selector | column, row, or group filter | `auto`, a name, an array, or a one-argument predicate. |
-| renderer | nanoplot renderer | A dictionary `(kind: "nanoplot-renderer", draw, readings, axis)`; `nanoplot-line()` and its siblings build one. |
+| renderer | nanoplot renderer | A dictionary `(kind: "nanoplot-renderer", draw, readings, axis)`, with an optional `ink-end`; `nanoplot-line()` and its siblings build one. |
+| ink end | where the ink of a plot stops | What the optional `ink-end` of a renderer returns, as a length from the left edge of the plot. A footnote mark sits there; without the key, at the right edge. |
 | readings | numbers in a cell value | What a renderer's `readings` function returns; the column's shared domain spans them. `reading-of` gives the number of one value, and alignment and `data-colour` read through it too. |
 | `_index` | reserved row key | Position in the input data, not the display position. |
 | `PARTS` | the addressable vocabulary | In `src/locations.typ`. Names a part for both the location DSL and the renderer, so a style can never be looked up for a part nothing can address. |

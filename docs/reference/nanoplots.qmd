@@ -210,13 +210,21 @@ The two ends of an explicit domain are finite numbers.
 ## How a column is sized {#column-size}
 
 A nanoplot column sizes itself to the plot's `width` plus the cell inset on both sides, and a set `table-width` does not stretch it.
+A stub indent, the text of a combined column or a footnote mark beside a plot makes the column wider, and every plot keeps its `width`.
+A column label wider than that wraps.
+A combined plot column takes the full width of its text on one line; to make the text wrap, name the column in [`columns-width`](columns.qmd#columns-width).
+A `show` rule of the document that selects cells by position, or that wraps every table, can change the room of a plot column that holds a mark, an indent or combined text.
 The plot's `width` is a length in `em` or `pt`, not a percentage.
 A plot is drawn in the text of the table, at the table font size, wherever it sits, the [stub](table-parts.qmd#table-stub) included.
 It keeps only the colour of a style, so a `size`, `weight` or `font` in [`table-style`](table-parts.qmd#table-style) does nothing to it, and the label of a bar in a bold row stays plain.
 In a [combined column](columns.qmd#columns-combine), the text beside a plot keeps the style.
 To change the text of every plot, set `table-font` or `table-font-size` in [`table-options`](table-parts.qmd#table-options), or use `set text` before the table: a `show table.cell` rule does not reach a plot.
-A table with a nanoplot column needs `cell-inset` as a length or a dictionary of lengths, because the column width is computed from it.
+A table with a nanoplot column needs `cell-inset` as a length or a dictionary of lengths, because a column named in `columns-width` takes the width of its plots from it.
 Where [`columns-width`](columns.qmd#columns-width) names the column, it must be a fixed length in `em` or `pt`, wider than the left and right cell insets together: the plot gets what the inset leaves.
+In such a column, each plot also gives up the width of the widest [footnote](table-parts.qmd#table-footnote) mark on a plot, so that the mark sits beside it.
+In the stub, each plot gives up the largest indent of a row with a plot too, and `stub-indent-step` must be a length.
+In a [combined column](columns.qmd#columns-combine), the plot keeps its own `width` instead, which must fit the column, and the text takes the rest.
+An end-aligned combined column starts its plots at different places, because the text beside them differs in width.
 
 ## Colour and zero {#colour-and-zero}
 
@@ -225,7 +233,7 @@ Bars are measured from zero rather than from the domain's low, because a bar dra
 
 ## Renderers of your own {#custom-renderers}
 
-A renderer is a dictionary with the keys `kind`, `draw`, `readings` and `axis`, so one written in a document works exactly as well as these.
+A renderer is a dictionary with the keys `kind`, `draw`, `readings` and `axis`, and optionally `ink-end`, so one written in a document works exactly as well as these.
 
 - `kind` is `"nanoplot-renderer"`.
 - `draw(value, domain: .., width: .., height: ..)` returns the content for one cell.
@@ -234,6 +242,7 @@ A renderer is a dictionary with the keys `kind`, `draw`, `readings` and `axis`, 
   It returns numbers only, so it does not return `none` for a gap.
   Keisen ignores a NaN reading, and an infinite reading is an error, with an explicit `domain` too.
 - `axis` is `none` in the shipped line, points and bar renderers; see [Axis](#axis) for a renderer that draws one.
+- `ink-end(value, domain: .., width: ..)` is optional and returns a length, the distance from the left edge of the plot to where its ink stops. A [footnote](table-parts.qmd#table-footnote) mark on the plot sits there, so what `draw` shows must not go past it. Without the key, the mark sits at the right edge of the plot. `nanoplot-value-bar` returns the end of its label, or of its bar with `label: none`. In right-to-left text, the mark stays on the far side of the plot and `ink-end` is not used.
 
 ## Renderers that read records {#records}
 

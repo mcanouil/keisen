@@ -149,7 +149,7 @@
 // `align: false`, it is not, so a pattern that cannot take a marker still has a
 // way to run. The markers are the same in every row, so one call serves the whole
 // column. `compound-cell` decides which rows keep the split.
-#let column-cells(spec, plot-text: (:)) = {
+#let column-cells(spec, plot-text: (:), rooms: (:)) = {
   let formatted(name) = apply-formats(
     spec.data,
     spec.formats,
@@ -158,6 +158,7 @@
     options: spec.options,
     widths: spec.widths,
     plot-text: plot-text,
+    room: rooms.at(name, default: (:)),
   )
 
   spec.columns.map(name => {
@@ -185,7 +186,7 @@
 //
 // Named here rather than written inside the renderer, so that rule is one call
 // and a test can read what the renderer emits.
-#let stub-cells(spec, plot-text: (:)) = {
+#let stub-cells(spec, plot-text: (:), rooms: (:)) = {
   if spec.stub.rowname == none { return () }
   apply-formats(
     spec.data,
@@ -195,6 +196,7 @@
     options: spec.options,
     widths: spec.widths,
     plot-text: plot-text,
+    room: rooms.at(spec.stub.rowname, default: (:)),
   ).map(slots-to-content)
 }
 

@@ -12,7 +12,7 @@
 ///! as an argument, so a directive cannot be handed one column's readings and
 ///! aimed at another.
 
-#import "../utils/errors.typ": check, check-domain, fail, fail-type
+#import "../utils/errors.typ": check, check-domain, check-type, fail, fail-type
 #import "number.typ": reading-of
 
 // One entry for each element, so that a reading keeps its position, and none
@@ -132,10 +132,13 @@
   }
 }
 
+// Whether the cell of this value draws a plot rather than staying empty.
+#let draws-plot(options, value) = _readings-of(options.plot.readings, value).len() > 0
+
 // The cell formatter, built once the column's domain is known. `apply-formats`
 // is what knows it, since it is what holds the column.
 #let nanoplot-cell(options, domain, width, plot-text: (:)) = value => {
-  if _readings-of(options.plot.readings, value).len() == 0 { return [] }
+  if not draws-plot(options, value) { return [] }
   in-table-text(plot-text, box(
     width: width,
     height: options.height,
@@ -189,6 +192,15 @@
       hint: "Give none for no axis.",
     )
   }
+  let ink-end = plot.at("ink-end", default: none)
+  check-type(
+    "format-nanoplot",
+    "ink-end",
+    ink-end,
+    (std.function, none),
+    "a function",
+    hint: "Leave the key out for a mark at the edge of the plot.",
+  )
   check-domain("format-nanoplot", domain)
   // A fractional width would have to be resolved inside the cell with layout(),
   // which forbids page breaking there; em and pt need no such thing.
